@@ -1,0 +1,1811 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Mapa de calor de circuitos e planejamento de POP/CTO GPON em Uberlandia (dados simulados).">
+<title>Malha GPON Uberlândia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* ── Tokens ────────────────────────────────────────────────────────────────
+   Claro é o padrão em :root; o escuro é redefinido duas vezes (media query
+   para o "sistema" e [data-theme] para a escolha explícita do leitor).      */
+:root{
+  color-scheme: light;
+  --bg:#EAEFF3; --surface:#FFFFFF; --surface-2:#F5F8FA; --surface-3:#E8EFF4;
+  --line:#D6E0E7; --line-2:#BFCEDA;
+  --ink:#0D1A22; --ink-2:#485C6A; --ink-3:#71889A;
+  --accent:#2a78d6; --accent-2:#1c5cab; --accent-soft:rgba(42,120,214,.10); --accent-line:rgba(42,120,214,.34);
+  --good:#0ca30c; --warn:#fab219; --serious:#ec835a; --crit:#d03b3b;
+  --good-bg:rgba(12,163,12,.12); --warn-bg:rgba(250,178,25,.18); --serious-bg:rgba(236,131,90,.16); --crit-bg:rgba(208,59,59,.12);
+  /* rampa sequencial de hue única (laranja) — densidade, do "quase zero" ao pico */
+  --heat-0:rgba(249,200,164,0); --heat-1:#fbdcc4; --heat-2:#f9c8a4; --heat-3:#f39c68; --heat-4:#eb6834; --heat-5:#c94f22; --heat-6:#9c3a17;
+  --map-bg:#DFE8EE; --map-land:#F0F5F8; --map-ring:#CFDCE5; --map-road:#D3DFE7; --map-road-2:#C1D1DC;
+  --map-water:#B7D2E3; --map-label:#8296A4; --map-halo:rgba(255,255,255,.86);
+  --dot:#1c5cab; --dot-edge:rgba(255,255,255,.9);
+  --shadow:0 1px 2px rgba(13,26,34,.06), 0 8px 24px -12px rgba(13,26,34,.18);
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#070C11; --surface:#0F171E; --surface-2:#131E26; --surface-3:#18242E;
+    --line-2:#2E4553;
+    --ink:#E8F0F5; --ink-2:#A0B3BF; --ink-3:#728896;
+    --accent:#3987e5; --accent-2:#86b6ef; --accent-soft:rgba(57,135,229,.14); --accent-line:rgba(57,135,229,.42);
+    --good-bg:rgba(12,163,12,.18); --warn-bg:rgba(250,178,25,.16); --serious-bg:rgba(236,131,90,.16); --crit-bg:rgba(208,59,59,.20);
+    --heat-0:rgba(122,58,26,0); --heat-1:#5c2b14; --heat-2:#7a3a1a; --heat-3:#b4551f; --heat-4:#e2762e; --heat-5:#f59a4e; --heat-6:#ffc785;
+    --map-bg:#0A1219; --map-land:#0E1A22; --map-ring:#1A2B36; --map-road:#1B2C38; --map-road-2:#263E4C;
+    --map-water:#123243; --map-label:#5F7887; --map-halo:rgba(8,14,19,.82);
+    --dot:#86b6ef; --dot-edge:rgba(10,18,25,.9);
+    --shadow:0 1px 2px rgba(0,0,0,.5), 0 10px 28px -14px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#070C11; --surface:#0F171E; --surface-2:#131E26; --surface-3:#18242E;
+  --line:#22323D; --line-2:#2E4553;
+  --ink:#E8F0F5; --ink-2:#A0B3BF; --ink-3:#728896;
+  --accent:#3987e5; --accent-2:#86b6ef; --accent-soft:rgba(57,135,229,.14); --accent-line:rgba(57,135,229,.42);
+  --good-bg:rgba(12,163,12,.18); --warn-bg:rgba(250,178,25,.16); --serious-bg:rgba(236,131,90,.16); --crit-bg:rgba(208,59,59,.20);
+  --heat-0:rgba(122,58,26,0); --heat-1:#5c2b14; --heat-2:#7a3a1a; --heat-3:#b4551f; --heat-4:#e2762e; --heat-5:#f59a4e; --heat-6:#ffc785;
+  --map-bg:#0A1219; --map-land:#0E1A22; --map-ring:#1A2B36; --map-road:#1B2C38; --map-road-2:#263E4C;
+  --map-water:#123243; --map-label:#5F7887; --map-halo:rgba(8,14,19,.82);
+  --dot:#86b6ef; --dot-edge:rgba(10,18,25,.9);
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 10px 28px -14px rgba(0,0,0,.8);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3{margin:0; text-wrap:balance; font-family:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif; font-weight:600; letter-spacing:.01em}
+button,input,select{font:inherit; color:inherit}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:4px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace; font-variant-numeric:tabular-nums}
+.eyebrow{
+  font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif; font-weight:600;
+  font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-3);
+}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ── Casca ───────────────────────────────────────────────────────────────── */
+.shell{max-width:1760px; margin:0 auto; padding:0 18px 56px}
+.topbar{
+  position:sticky; top:0; z-index:40; display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+  padding:12px 18px; margin:0 -18px 16px; background:color-mix(in srgb,var(--surface) 88%,transparent);
+  backdrop-filter:blur(10px); border-bottom:1px solid var(--line);
+}
+.brand{display:flex; align-items:center; gap:11px; min-width:0}
+.brand-mark{width:30px;height:30px;flex:none;color:var(--accent)}
+.brand h1{font-size:17px; line-height:1.15; letter-spacing:.005em}
+.brand p{margin:1px 0 0; font-size:11.5px; color:var(--ink-3)}
+.topbar-spacer{flex:1 1 auto}
+.chip{
+  display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border-radius:999px;
+  border:1px solid var(--line); background:var(--surface-2); font-size:11.5px; color:var(--ink-2); white-space:nowrap;
+}
+.chip .dot-live{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px var(--good-bg)}
+.search{position:relative; display:flex; align-items:center}
+.search input{
+  width:250px; padding:7px 11px 7px 30px; border-radius:8px; border:1px solid var(--line);
+  background:var(--surface-2); font-size:13px;
+}
+.search input::placeholder{color:var(--ink-3)}
+.search svg{position:absolute; left:9px; width:14px; height:14px; color:var(--ink-3); pointer-events:none}
+.seg{display:inline-flex; padding:2px; gap:2px; background:var(--surface-3); border-radius:9px; border:1px solid var(--line)}
+.seg button{
+  border:0; background:transparent; color:var(--ink-2); padding:5px 10px; border-radius:7px;
+  font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:5px;
+}
+.seg button[aria-pressed="true"]{background:var(--surface); color:var(--ink); box-shadow:var(--shadow)}
+.seg button:hover{color:var(--ink)}
+
+/* ── Grade principal ─────────────────────────────────────────────────────── */
+.grid{display:grid; grid-template-columns:288px minmax(0,1fr) 348px; gap:14px; align-items:start}
+.rail{display:flex; flex-direction:column; gap:14px; position:sticky; top:74px}
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden}
+.panel-head{display:flex; align-items:center; gap:8px; padding:11px 13px 9px; border-bottom:1px solid var(--line)}
+.panel-head h2{font-size:13px; letter-spacing:.02em}
+.panel-head .count{margin-left:auto; font-size:11px; color:var(--ink-3)}
+.panel-body{padding:12px 13px}
+.panel-body + .panel-body{border-top:1px solid var(--line)}
+
+/* ── Controles ───────────────────────────────────────────────────────────── */
+.field{display:flex; flex-direction:column; gap:5px; margin-bottom:11px}
+.field:last-child{margin-bottom:0}
+.field label{font-size:11.5px; color:var(--ink-2); display:flex; justify-content:space-between; gap:8px; align-items:baseline}
+.field label b{font-weight:500; color:var(--ink); font-family:"IBM Plex Mono",monospace; font-size:11.5px}
+select, .num{
+  width:100%; padding:6px 9px; border-radius:7px; border:1px solid var(--line);
+  background:var(--surface-2); font-size:12.5px;
+}
+input[type=range]{width:100%; accent-color:var(--accent); background:transparent}
+.checks{display:flex; flex-direction:column; gap:7px}
+.check{display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ink-2); cursor:pointer}
+.check input{accent-color:var(--accent); width:14px; height:14px; flex:none}
+.check .swatch{width:9px;height:9px;border-radius:2px;flex:none}
+.check .tail{margin-left:auto; font-family:"IBM Plex Mono",monospace; font-size:11px; color:var(--ink-3)}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; width:100%;
+  padding:8px 12px; border-radius:8px; border:1px solid var(--line-2); background:var(--surface-2);
+  color:var(--ink); font-size:12.5px; font-weight:500; cursor:pointer; transition:background .12s, border-color .12s;
+}
+.btn:hover{background:var(--surface-3); border-color:var(--ink-3)}
+.btn-primary{background:var(--accent); border-color:var(--accent); color:#fff}
+.btn-primary:hover{background:var(--accent-2); border-color:var(--accent-2); color:#fff}
+.btn-row{display:flex; gap:8px}
+.btn.sm{width:auto; padding:5px 9px; font-size:11.5px}
+.btn[aria-pressed="true"]{background:var(--accent-soft); border-color:var(--accent-line); color:var(--accent-2)}
+
+/* ── Lista de POPs ───────────────────────────────────────────────────────── */
+.pop-list{display:flex; flex-direction:column}
+.pop-item{
+  display:grid; grid-template-columns:26px 1fr auto; gap:9px; align-items:center; width:100%;
+  padding:9px 13px; border:0; border-bottom:1px solid var(--line); background:transparent;
+  text-align:left; cursor:pointer;
+}
+.pop-item:last-child{border-bottom:0}
+.pop-item:hover{background:var(--surface-2)}
+.pop-item[aria-pressed="true"]{background:var(--accent-soft)}
+.pop-badge{
+  width:26px;height:26px;border-radius:6px; display:grid; place-items:center; flex:none;
+  background:var(--accent); color:#fff; font-family:"IBM Plex Mono",monospace; font-weight:600; font-size:12px;
+}
+.pop-item.proposto .pop-badge{background:transparent; color:var(--accent); border:1.5px dashed var(--accent)}
+.pop-name{font-size:12.5px; font-weight:500; line-height:1.25}
+.pop-sub{font-size:11px; color:var(--ink-3); font-family:"IBM Plex Mono",monospace}
+.meter{width:62px}
+.meter-bar{height:5px; border-radius:3px; background:var(--surface-3); overflow:hidden; border:1px solid var(--line)}
+.meter-fill{height:100%; background:var(--accent)}
+.meter-fill.hot{background:var(--crit)}
+.meter-fill.mid{background:var(--warn)}
+.meter-txt{font-size:10.5px; color:var(--ink-3); font-family:"IBM Plex Mono",monospace; text-align:right; margin-top:2px}
+
+/* ── Mapa ────────────────────────────────────────────────────────────────── */
+.map-panel{position:relative; overflow:hidden}
+.map-wrap{position:relative; height:min(72vh,720px); min-height:460px; background:var(--map-bg); touch-action:none}
+#map{display:block; width:100%; height:100%; cursor:grab}
+#map.dragging{cursor:grabbing}
+#map.placing{cursor:crosshair}
+.map-ui{position:absolute; display:flex; gap:6px; z-index:5}
+.map-ui.tl{top:11px; left:11px; flex-direction:column; align-items:flex-start; max-width:calc(100% - 22px)}
+.map-ui.tr{top:11px; right:11px; flex-direction:column}
+.map-ui.br{right:11px; bottom:11px; flex-direction:column; align-items:flex-end}
+.map-ui.bl{left:11px; bottom:11px; align-items:flex-end}
+.zoom-btn{
+  width:31px;height:31px; display:grid; place-items:center; border-radius:8px;
+  border:1px solid var(--line); background:color-mix(in srgb,var(--surface) 92%,transparent);
+  color:var(--ink-2); cursor:pointer; backdrop-filter:blur(6px); font-size:15px; line-height:1;
+}
+.zoom-btn:hover{color:var(--ink); border-color:var(--ink-3)}
+.map-card{
+  border:1px solid var(--line); border-radius:9px; padding:9px 11px;
+  background:color-mix(in srgb,var(--surface) 92%,transparent); backdrop-filter:blur(8px); box-shadow:var(--shadow);
+}
+.map-mode{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--ink-2)}
+.map-hint{font-size:11.5px; color:var(--ink-2); max-width:280px}
+.map-hint b{color:var(--ink); font-weight:600}
+.scale-bar{display:flex; flex-direction:column; gap:3px; align-items:flex-start; font-size:10.5px; color:var(--ink-2)}
+.scale-line{height:6px; border:1px solid var(--ink-3); border-top:0; transition:width .12s}
+.legend{display:flex; flex-direction:column; gap:8px; min-width:186px}
+.legend-row{display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--ink-2)}
+.legend-ramp{height:8px; border-radius:2px; background:linear-gradient(90deg,var(--heat-1),var(--heat-2),var(--heat-3),var(--heat-4),var(--heat-5),var(--heat-6)); flex:1}
+.legend-scale{display:flex; justify-content:space-between; font-size:10px; color:var(--ink-3); font-family:"IBM Plex Mono",monospace}
+.legend-key{display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--ink-2)}
+.legend-key svg{width:15px;height:15px;flex:none}
+.tooltip{
+  position:absolute; z-index:20; pointer-events:none; opacity:0; transform:translate(-50%,-100%);
+  background:var(--surface); border:1px solid var(--line-2); border-radius:9px; box-shadow:var(--shadow);
+  padding:9px 11px; min-width:194px; max-width:262px; transition:opacity .1s;
+}
+.tooltip.on{opacity:1}
+.tt-title{font-family:"IBM Plex Mono",monospace; font-size:12px; font-weight:600; letter-spacing:-.01em}
+.tt-sub{font-size:11.5px; color:var(--ink-2); margin:1px 0 7px}
+.tt-grid{display:grid; grid-template-columns:auto 1fr; gap:2px 10px; font-size:11.5px}
+.tt-grid dt{color:var(--ink-3)}
+.tt-grid dd{margin:0; text-align:right; font-family:"IBM Plex Mono",monospace}
+
+/* ── Estado / badges ─────────────────────────────────────────────────────── */
+.pill{
+  display:inline-flex; align-items:center; gap:5px; padding:2px 8px 2px 6px; border-radius:999px;
+  font-size:11px; font-weight:500; white-space:nowrap; border:1px solid transparent;
+}
+.pill svg{width:11px;height:11px;flex:none}
+.pill.good{background:var(--good-bg); color:var(--good); border-color:color-mix(in srgb,var(--good) 30%,transparent)}
+.pill.warn{background:var(--warn-bg); color:#8a6100; border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.pill.serious{background:var(--serious-bg); color:#a8492a; border-color:color-mix(in srgb,var(--serious) 45%,transparent)}
+.pill.crit{background:var(--crit-bg); color:var(--crit); border-color:color-mix(in srgb,var(--crit) 35%,transparent)}
+:root[data-theme="dark"] .pill.warn, :root[data-theme="dark"] .pill.serious{color:#f0c078}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pill.warn,:root:not([data-theme="light"]) .pill.serious{color:#f0c078}}
+.pill.plan{background:var(--accent-soft); color:var(--accent-2); border-color:var(--accent-line)}
+
+/* ── KPIs ────────────────────────────────────────────────────────────────── */
+.kpis{display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--line)}
+.kpi{background:var(--surface); padding:11px 13px}
+.kpi .eyebrow{font-size:10px; letter-spacing:.1em}
+.kpi-val{font-family:"IBM Plex Mono",monospace; font-size:23px; font-weight:600; letter-spacing:-.02em; line-height:1.15; margin-top:3px}
+.kpi-val small{font-size:12px; font-weight:500; color:var(--ink-3); margin-left:4px}
+.kpi-sub{font-size:11px; color:var(--ink-3); margin-top:2px}
+.kpi.wide{grid-column:1/-1}
+.hero-num{
+  font-family:"IBM Plex Mono",monospace; font-size:34px; font-weight:600; letter-spacing:-.03em;
+  line-height:1; color:var(--accent-2);
+}
+
+/* ── Gráficos ────────────────────────────────────────────────────────────── */
+.chart{margin-top:2px}
+.chart-title{font-size:12.5px; font-weight:500; margin-bottom:2px}
+.chart-note{font-size:11px; color:var(--ink-3); margin-bottom:9px}
+.bars{display:flex; flex-direction:column; gap:7px}
+.bar-row{display:grid; grid-template-columns:1fr; gap:3px}
+.bar-label{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:11.5px}
+.bar-label .nm{color:var(--ink-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.bar-label .vl{font-family:"IBM Plex Mono",monospace; color:var(--ink); font-size:11.5px}
+.bar-track{height:9px; background:var(--surface-3); border-radius:2px; overflow:hidden; display:flex; gap:2px}
+.bar-fill{height:100%; background:var(--accent); border-radius:0 3px 3px 0; min-width:2px}
+.bar-fill.prop{background:transparent; border:1px solid var(--accent); background-image:repeating-linear-gradient(135deg,var(--accent-line) 0 3px,transparent 3px 6px)}
+svg.plot{display:block; width:100%; overflow:visible}
+svg.plot text{font-family:"IBM Plex Mono",monospace; font-size:9.5px; fill:var(--ink-3)}
+svg.plot .grid-line{stroke:var(--line); stroke-width:1}
+svg.plot .axis{stroke:var(--line-2); stroke-width:1}
+svg.plot .mark{fill:var(--accent)}
+svg.plot .mark.mut{fill:var(--surface-3)}
+svg.plot .thr{stroke:var(--crit); stroke-width:1.5; stroke-dasharray:3 3}
+svg.plot .thr-txt{fill:var(--crit); font-size:9.5px}
+.hit{fill:transparent; cursor:pointer}
+.hit:hover + .mark, .mark:hover{fill:var(--accent-2)}
+
+/* ── Tabelas ─────────────────────────────────────────────────────────────── */
+.tables{display:grid; grid-template-columns:minmax(0,1fr); gap:14px; margin-top:14px}
+.table-scroll{overflow-x:auto; max-height:340px; overflow-y:auto}
+table{width:100%; min-width:520px; border-collapse:collapse; font-size:12px}
+td.motivo{color:var(--ink-2); white-space:nowrap}
+#tbl-mig th:nth-child(2), #tbl-cto th:nth-child(2){width:100%}
+#tbl-mig td:first-child, #tbl-mig td:nth-child(3), #tbl-mig td:nth-child(4){white-space:nowrap}
+td:first-child, th:first-child{padding-left:13px} td:last-child, th:last-child{padding-right:13px}
+thead th{
+  position:sticky; top:0; z-index:1; background:var(--surface-2); text-align:left; font-weight:500;
+  font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3);
+  padding:8px 10px; border-bottom:1px solid var(--line); white-space:nowrap; cursor:pointer; user-select:none;
+}
+thead th.num, td.num{text-align:right; font-family:"IBM Plex Mono",monospace; font-variant-numeric:tabular-nums}
+thead th[aria-sort="descending"]::after{content:" ↓"; color:var(--accent)}
+thead th[aria-sort="ascending"]::after{content:" ↑"; color:var(--accent)}
+tbody tr{border-bottom:1px solid var(--line)}
+tbody tr:hover{background:var(--surface-2)}
+tbody tr.sel{background:var(--accent-soft)}
+td{padding:7px 10px; vertical-align:middle}
+td.id{font-family:"IBM Plex Mono",monospace; font-size:11.5px; white-space:nowrap}
+.trend{font-family:"IBM Plex Mono",monospace; font-size:11.5px; color:var(--good)}
+.empty{padding:26px 14px; text-align:center; color:var(--ink-3); font-size:12.5px}
+
+/* ── Rodapé ──────────────────────────────────────────────────────────────── */
+.foot{margin-top:26px; padding-top:14px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; gap:14px 26px; font-size:11.5px; color:var(--ink-3)}
+.foot dl{margin:0; display:grid; grid-template-columns:auto auto; gap:2px 8px}
+.foot dt{color:var(--ink-3)} .foot dd{margin:0; color:var(--ink-2); font-family:"IBM Plex Mono",monospace}
+
+/* ── Responsivo ──────────────────────────────────────────────────────────── */
+@media (max-width:1400px){ .grid{grid-template-columns:262px minmax(0,1fr) 316px} }
+@media (max-width:1180px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .rail{position:static}
+  .rail.left{order:2} .map-col{order:1} .rail.right{order:3}
+  .rail{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); align-items:start}
+  .tables{grid-template-columns:1fr}
+}
+@media (max-width:720px){
+  .shell{padding:0 11px 40px} .topbar{padding:10px 11px; margin:0 -11px 12px}
+  .search input{width:150px} .map-wrap{height:60vh}
+  .kpis{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){ *{animation-duration:.001ms !important; transition-duration:.001ms !important} }
+</style>
+
+</head>
+<body>
+<div class="shell">
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <path d="M4 24c6-1 8-9 12-9s6 8 12 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M4 17c6-1 8-9 12-9s6 8 12 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".45"/>
+      <circle cx="16" cy="15" r="3.4" fill="currentColor"/>
+      <circle cx="16" cy="15" r="6.6" stroke="currentColor" stroke-width="1.2" opacity=".35"/>
+    </svg>
+    <div>
+      <h1>Malha GPON &middot; Uberlândia</h1>
+      <p>Planejamento de POP, CTO e migração de circuitos</p>
+    </div>
+  </div>
+  <div class="topbar-spacer"></div>
+  <span class="chip"><span class="dot-live"></span>Base simulada &middot; 2026</span>
+  <label class="search">
+    <span class="sr">Buscar circuito, cliente ou endereço</span>
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <input id="q" type="search" placeholder="CIR-00000, cliente, rua…" autocomplete="off">
+  </label>
+  <div class="seg" role="group" aria-label="Tema">
+    <button type="button" data-theme-set="light" aria-pressed="false">Claro</button>
+    <button type="button" data-theme-set="system" aria-pressed="true">Sistema</button>
+    <button type="button" data-theme-set="dark" aria-pressed="false">Escuro</button>
+  </div>
+</header>
+
+<div class="grid">
+  <!-- ── Trilho esquerdo: filtros, camadas, POPs ────────────────────────── -->
+  <aside class="rail left">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Filtros da consulta</h2>
+        <button type="button" class="btn sm" id="btn-clear" style="margin-left:auto">Limpar</button>
+      </div>
+      <div class="panel-body">
+        <div class="field">
+          <label for="f-bairro">Bairro</label>
+          <select id="f-bairro"><option value="">Todos os bairros</option></select>
+        </div>
+        <div class="field">
+          <label for="f-pop">POP de origem</label>
+          <select id="f-pop"><option value="">Todos os POPs</option></select>
+        </div>
+        <div class="field">
+          <label for="f-tec">Tecnologia de acesso</label>
+          <select id="f-tec"><option value="">Todas</option></select>
+        </div>
+        <div class="field">
+          <label for="f-status">Estado do circuito</label>
+          <select id="f-status"><option value="">Todos</option></select>
+        </div>
+        <div class="field">
+          <label for="f-banda">Banda contratada mínima <b id="f-banda-v">0 Mbps</b></label>
+          <input id="f-banda" type="range" min="0" max="1000" step="50" value="0">
+        </div>
+        <div class="field">
+          <label for="f-dist">Distância máx. ao POP atual <b id="f-dist-v">sem limite</b></label>
+          <input id="f-dist" type="range" min="500" max="12000" step="250" value="12000">
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Camadas do mapa</h2></div>
+      <div class="panel-body">
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="l-heat" checked><span>Mapa de calor (densidade)</span></label>
+          <label class="check"><input type="checkbox" id="l-dots" checked><span>Circuitos (piscando)</span></label>
+          <label class="check"><input type="checkbox" id="l-cluster" checked><span>Agrupar ao reduzir o zoom</span></label>
+          <label class="check"><input type="checkbox" id="l-links"><span>Linha circuito → POP atual</span></label>
+          <label class="check"><input type="checkbox" id="l-cov" checked><span>Raio de cobertura do POP</span></label>
+          <label class="check"><input type="checkbox" id="l-vor" checked><span>Áreas de influência (proximidade)</span></label>
+          <label class="check"><input type="checkbox" id="l-cto" checked><span>CTOs sugeridas</span></label>
+          <label class="check"><input type="checkbox" id="l-base" checked><span>Vias e rótulos de bairro</span></label>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="field">
+          <label for="f-color">Colorir circuitos por</label>
+          <select id="f-color">
+            <option value="status">Estado operacional</option>
+            <option value="dist">Distância ao POP</option>
+            <option value="tec">Elegibilidade GPON</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>POPs da cidade</h2><span class="count" id="pop-count"></span></div>
+      <div class="pop-list" id="pop-list"></div>
+      <div class="panel-body" style="font-size:11.5px;color:var(--ink-3)">
+        Ocupação = portas PON em uso / portas instaladas na OLT. Clique para focar o POP no mapa e filtrar seus circuitos.
+      </div>
+    </section>
+  </aside>
+
+  <!-- ── Centro: mapa + tabelas ─────────────────────────────────────────── -->
+  <main class="map-col" style="display:flex;flex-direction:column;gap:14px;min-width:0">
+    <section class="panel map-panel">
+      <div class="panel-head">
+        <h2>Mapa de calor dos circuitos</h2>
+        <span class="count" id="map-count">—</span>
+      </div>
+      <div class="map-wrap" id="map-wrap">
+        <canvas id="map"></canvas>
+        <div class="map-ui tl">
+          <div class="map-card map-hint" id="map-hint">
+            Arraste para navegar, role para dar zoom. <b>Reduza o zoom</b> e os circuitos se agrupam por quantidade.
+          </div>
+        </div>
+        <div class="map-ui tr">
+          <button type="button" class="zoom-btn" id="z-in" title="Aproximar" aria-label="Aproximar">+</button>
+          <button type="button" class="zoom-btn" id="z-out" title="Afastar" aria-label="Afastar">−</button>
+          <button type="button" class="zoom-btn" id="z-reset" title="Enquadrar a cidade" aria-label="Enquadrar a cidade">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="map-ui bl">
+          <div class="map-card scale-bar">
+            <span class="mono" id="scale-txt">1 km</span>
+            <div class="scale-line" id="scale-line" style="width:80px"></div>
+          </div>
+        </div>
+        <div class="map-ui br">
+          <div class="map-card legend">
+            <div>
+              <div class="eyebrow" style="margin-bottom:5px">Densidade de circuitos</div>
+              <div class="legend-row"><span class="legend-ramp"></span></div>
+              <div class="legend-scale"><span>baixa</span><span id="heat-max">alta</span></div>
+            </div>
+            <div class="legend-key">
+              <svg viewBox="0 0 16 16" fill="none"><rect x="2.5" y="2.5" width="11" height="11" rx="3" fill="var(--accent)"/><text x="8" y="11.4" text-anchor="middle" font-size="8" font-family="IBM Plex Mono" fill="#fff">A</text></svg>
+              POP ativo
+            </div>
+            <div class="legend-key">
+              <svg viewBox="0 0 16 16" fill="none"><rect x="2.5" y="2.5" width="11" height="11" rx="3" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="2.6 2"/></svg>
+              POP proposto (simulação)
+            </div>
+            <div class="legend-key">
+              <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="3.4" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="2.4 1.8"/><circle cx="8" cy="8" r="1.3" fill="var(--accent)"/></svg>
+              CTO sugerida
+            </div>
+            <div class="legend-key">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M2 12.5c3.2 0 3.2-9 6-9s3.2 9 6 9" stroke="var(--ink-3)" stroke-width="1.3" stroke-dasharray="3 2.4"/></svg>
+              Divisa entre áreas de POP
+            </div>
+            <div class="legend-key" id="legend-dots"></div>
+          </div>
+        </div>
+        <div class="tooltip" id="tip" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="tables">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Plano de migração</h2>
+          <span class="count" id="mig-count"></span>
+          <button type="button" class="btn sm" id="btn-csv" style="margin-left:8px">Copiar CSV</button>
+        </div>
+        <div class="table-scroll">
+          <table id="tbl-mig">
+            <thead><tr>
+              <th data-sort="id">Circuito</th>
+              <th data-sort="bairro">Bairro</th>
+              <th data-sort="de">De</th>
+              <th data-sort="para">Para</th>
+              <th class="num" data-sort="ganho" aria-sort="descending">Encurta</th>
+              <th data-sort="motivo">Motivo</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>CTOs sugeridas</h2>
+          <span class="count" id="cto-count"></span>
+        </div>
+        <div class="table-scroll">
+          <table id="tbl-cto">
+            <thead><tr>
+              <th data-sort="id">CTO</th>
+              <th data-sort="bairro">Bairro / referência</th>
+              <th class="num" data-sort="clientes" aria-sort="descending">Clientes</th>
+              <th class="num" data-sort="ocup">Portas</th>
+              <th class="num" data-sort="fibra">Fibra poupada</th>
+              <th class="num" data-sort="margem">Margem óptica</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ── Trilho direito: KPIs, otimização, gráficos ─────────────────────── -->
+  <aside class="rail right">
+    <section class="panel">
+      <div class="panel-head"><h2>Resumo da seleção</h2></div>
+      <div class="kpis" id="kpis"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Motor de otimização</h2></div>
+      <div class="panel-body">
+        <div class="field">
+          <label for="o-raio">Raio de atendimento da CTO <b id="o-raio-v">180 m</b></label>
+          <input id="o-raio" type="range" min="80" max="400" step="20" value="180">
+        </div>
+        <div class="field">
+          <label for="o-portas">Splitter da CTO <b id="o-portas-v">1:16</b></label>
+          <input id="o-portas" type="range" min="0" max="2" step="1" value="1">
+        </div>
+        <div class="field">
+          <label for="o-limiar">Migrar quando o ganho passar de <b id="o-limiar-v">600 m</b></label>
+          <input id="o-limiar" type="range" min="100" max="3000" step="100" value="600">
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btn-run">Sugerir POP e CTOs</button>
+          <button type="button" class="btn" id="btn-place" aria-pressed="false" title="Clique no mapa para testar uma posição">Testar no mapa</button>
+        </div>
+      </div>
+      <div class="panel-body" id="opt-out"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Carga por POP</h2></div>
+      <div class="panel-body">
+        <div class="chart">
+          <div class="chart-title">Circuitos atendidos e ocupação de portas PON</div>
+          <div class="chart-note">Barra cheia = hoje. Barra hachurada = depois do plano de migração.</div>
+          <div class="bars" id="chart-pop"></div>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="chart">
+          <div class="chart-title">Distância do circuito até o POP</div>
+          <div class="chart-note" id="hist-note">Eixo horizontal em km até o POP. A linha tracejada marca 3 km, o alvo de projeto da ODN.</div>
+          <svg class="plot" id="chart-hist" viewBox="0 0 320 132" role="img" aria-label="Histograma de distância dos circuitos até o POP"></svg>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="chart">
+          <div class="chart-title">Consumo de fibra: hoje x proposta</div>
+          <div class="chart-note">Soma dos trechos POP → cliente contra feeder POP → CTO mais os drops.</div>
+          <div class="bars" id="chart-fibra"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="detail-panel">
+      <div class="panel-head"><h2>Circuito selecionado</h2></div>
+      <div class="panel-body" id="detail"></div>
+    </section>
+  </aside>
+</div>
+
+<footer class="foot">
+  <dl>
+    <dt>Base</dt><dd id="foot-n">—</dd>
+    <dt>Perda por km (1490 nm)</dt><dd>0,35 dB</dd>
+    <dt>Splitter 1:8 / 1:16 / 1:32</dt><dd>10,5 / 13,5 / 17,0 dB</dd>
+  </dl>
+  <dl>
+    <dt>Orçamento óptico B+</dt><dd>28,0 dB</dd>
+    <dt>Emendas e conectores</dt><dd>2,0 dB</dd>
+    <dt>Custo de lançamento</dt><dd>R$ 4,20/m drop · R$ 18,00/m feeder</dd>
+  </dl>
+  <p style="max-width:38ch;margin:0">
+    Dados de circuitos, POPs e endereços são simulados para estudo de rede — nenhum registro de cliente real é usado.
+    A geometria da cidade é uma simplificação para leitura do mapa.
+  </p>
+</footer>
+</div>
+
+<script>
+"use strict";
+/* ══════════════════════════════════════════════════════════════════════════
+   Malha GPON · Uberlândia — estudo de POP, CTO e migração de circuitos
+   Todos os dados são SIMULADOS: a consulta de circuitos do sistema da
+   operadora é substituída aqui por um gerador determinístico (semente fixa),
+   para que o mesmo mapa seja reproduzido a cada abertura.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Aleatório determinístico e utilitários geográficos ───────────────── */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rnd = mulberry32(20260823);
+const gauss = () => { let u=0,v=0; while(!u)u=rnd(); while(!v)v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+const pick = arr => arr[Math.floor(rnd()*arr.length)];
+const clamp = (v,a,b) => v<a?a:v>b?b:v;
+
+const REF = {lat:-18.9186, lng:-48.2772};              // centro de Uberlândia
+const M_LAT = 110574, M_LNG = 111320*Math.cos(REF.lat*Math.PI/180);
+const toXY = (lat,lng) => ({x:(lng-REF.lng)*M_LNG, y:-(lat-REF.lat)*M_LAT});   // metros, y para baixo
+const toLL = (x,y) => ({lat:REF.lat - y/M_LAT, lng:REF.lng + x/M_LNG});
+const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);                            // metros no plano local
+
+const nf = new Intl.NumberFormat('pt-BR');
+const nf1 = new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const fmtM  = m => m>=1000 ? nf1.format(m/1000)+' km' : Math.round(m)+' m';
+const fmtBRL = v => v>=1e6 ? 'R$ '+nf1.format(v/1e6)+' mi' : v>=1000 ? 'R$ '+nf.format(Math.round(v/1000))+' mil' : 'R$ '+nf.format(Math.round(v));
+
+/* ── 2. Premissas de engenharia óptica e custo ───────────────────────────── */
+const ENG = {
+  dbPorKm:0.35, dbFixo:2.0, orcamento:28.0,        // classe B+
+  splitter:{8:10.5,16:13.5,32:17.0},
+  custoDropM:4.20, custoFeederM:18.00,
+  custoCTO:1450, custoPortaPON:320, custoPortaP2P:980,
+  sinuosidade:1.32                                  // fator rota real / linha reta
+};
+const rotaM = d => d*ENG.sinuosidade;
+const perdaDb = (metros, split) => ENG.dbFixo + ENG.dbPorKm*rotaM(metros)/1000 + ENG.splitter[split];
+
+/* ── 3. Geografia simplificada da cidade ─────────────────────────────────── */
+const BAIRROS = [
+  ['Centro',            -18.9186,-48.2772, 46,'corp'], ['Fundinho',        -18.9238,-48.2812, 16,'corp'],
+  ['Martins',           -18.9245,-48.2872, 26,'res'],  ['Osvaldo Rezende', -18.9112,-48.2842, 24,'res'],
+  ['Brasil',            -18.9078,-48.2902, 22,'res'],  ['Daniel Fonseca',  -18.9132,-48.2722, 20,'res'],
+  ['Lídice',            -18.9252,-48.2745, 18,'res'],  ['Tabajaras',       -18.9292,-48.2812, 20,'res'],
+  ['N. Sra. Aparecida', -18.9162,-48.2642, 22,'res'],  ['Santa Mônica',    -18.9128,-48.2562, 52,'uni'],
+  ['Segismundo Pereira',-18.9312,-48.2472, 34,'res'],  ['Tibery',          -18.8992,-48.2642, 30,'res'],
+  ['Custódio Pereira',  -18.9022,-48.2382, 24,'res'],  ['Umuarama',        -18.8862,-48.2622, 26,'uni'],
+  ['Jardim Brasília',   -18.8862,-48.2802, 22,'res'],  ['Pres. Roosevelt', -18.9272,-48.2962, 20,'res'],
+  ['Jardim Patrícia',   -18.8962,-48.3262, 26,'res'],  ['Luizote de Freitas',-18.9082,-48.3182,36,'res'],
+  ['Guarani',           -18.9162,-48.3082, 18,'res'],  ['Tocantins',       -18.9372,-48.3172, 24,'res'],
+  ['Morada Nova',       -18.9442,-48.3062, 22,'res'],  ['Jardim Canaã',    -18.9552,-48.2852, 30,'res'],
+  ['Shopping Park',     -18.9702,-48.2762, 34,'res'],  ['Granja Marileusa',-18.8792,-48.2212, 24,'corp'],
+  ['Distrito Industrial',-18.9432,-48.2322,28,'ind'],  ['Nova Uberlândia', -18.9332,-48.2962, 18,'res'],
+  ['Santa Luzia',       -18.9422,-48.2622, 20,'res'],  ['Pampulha',        -18.9362,-48.2672, 18,'res'],
+  ['Alvorada',          -18.9492,-48.2472, 22,'res'],  ['Jardim Karaíba',  -18.9542,-48.2962, 20,'corp'],
+  ['Cidade Jardim',     -18.9422,-48.2832, 22,'res'],  ['Laranjeiras',     -18.8912,-48.2452, 20,'res']
+].map(b => ({nome:b[0], lat:b[1], lng:b[2], peso:b[3], perfil:b[4], ...toXY(b[1],b[2])}));
+
+const VIAS = [
+  ['Av. Rondon Pacheco', 2, [[-18.8992,-48.2972],[-18.9082,-48.2892],[-18.9182,-48.2782],[-18.9272,-48.2652],[-18.9352,-48.2532]]],
+  ['Av. João Naves de Ávila', 2, [[-18.8802,-48.2662],[-18.9002,-48.2672],[-18.9152,-48.2722],[-18.9302,-48.2762],[-18.9552,-48.2792]]],
+  ['Av. Segismundo Pereira', 1, [[-18.9152,-48.2582],[-18.9252,-48.2512],[-18.9342,-48.2442]]],
+  ['Av. Anselmo A. dos Santos', 1, [[-18.9022,-48.2552],[-18.9132,-48.2582],[-18.9232,-48.2612]]],
+  ['Av. Nicomedes A. dos Santos', 1, [[-18.9192,-48.2872],[-18.9132,-48.3072],[-18.9092,-48.3242]]],
+  ['Av. Cesário Alvim', 1, [[-18.9112,-48.2712],[-18.9202,-48.2802],[-18.9282,-48.2892]]],
+  ['Av. Floriano Peixoto', 1, [[-18.9082,-48.2802],[-18.9222,-48.2732],[-18.9342,-48.2682]]],
+  ['BR-365', 2, [[-18.8672,-48.3312],[-18.8892,-48.3092],[-18.9062,-48.2982],[-18.9182,-48.2902]]],
+  ['BR-050', 2, [[-18.9822,-48.2582],[-18.9542,-48.2402],[-18.9222,-48.2242],[-18.8862,-48.2122]]],
+  ['Anel Viário Ayrton Senna', 2, [[-18.8712,-48.2892],[-18.8642,-48.2542],[-18.8792,-48.2222],[-18.9202,-48.2062],[-18.9622,-48.2262],[-18.9782,-48.2712],[-18.9642,-48.3082],[-18.9282,-48.3352],[-18.8912,-48.3382],[-18.8712,-48.2892]]],
+  ['Av. Mário Palmério', 1, [[-18.9382,-48.3212],[-18.9452,-48.2982],[-18.9502,-48.2782]]],
+  ['Av. José Fonseca e Silva', 1, [[-18.9622,-48.2822],[-18.9482,-48.2712],[-18.9392,-48.2582]]]
+].map(v => ({nome:v[0], classe:v[1], pts:v[2].map(p => toXY(p[0],p[1]))}));
+
+const RIO = [[-18.9782,-48.2432],[-18.9602,-48.2492],[-18.9422,-48.2592],[-18.9282,-48.2682],[-18.9162,-48.2792],
+             [-18.9042,-48.2892],[-18.8912,-48.2992],[-18.8772,-48.3092],[-18.8652,-48.3212]].map(p => toXY(p[0],p[1]));
+
+const MANCHA = [[-18.8632,-48.2872],[-18.8592,-48.2512],[-18.8712,-48.2272],[-18.8922,-48.2102],[-18.9242,-48.2072],
+                [-18.9522,-48.2222],[-18.9672,-48.2432],[-18.9782,-48.2712],[-18.9702,-48.2992],[-18.9482,-48.3212],
+                [-18.9192,-48.3372],[-18.8882,-48.3352],[-18.8692,-48.3162]].map(p => toXY(p[0],p[1]));
+
+/* Malha secundária: traços curtos alinhados aos dois ângulos dominantes da
+   cidade, só para dar textura urbana ao fundo (não representa ruas reais). */
+const MALHA = (() => {
+  const segs=[], ang=[0.79, 0.79+Math.PI/2];
+  for(let i=0;i<230;i++){
+    const b = BAIRROS[Math.floor(rnd()*BAIRROS.length)];
+    const a = ang[i%2] + (rnd()-.5)*0.14, L = 380+rnd()*900;
+    const ox = b.x+gauss()*620, oy = b.y+gauss()*620;
+    segs.push([ox-Math.cos(a)*L/2, oy-Math.sin(a)*L/2, ox+Math.cos(a)*L/2, oy+Math.sin(a)*L/2]);
+  }
+  return segs;
+})();
+
+/* ── 4. POPs existentes (simulados a partir do cadastro do sistema) ──────── */
+const POPS = [
+  ['POP-A','POP Centro',        -18.9192,-48.2795, 512, 'Rua Olegário Maciel, 340'],
+  ['POP-B','POP Santa Mônica',  -18.9145,-48.2585, 384, 'Av. Anselmo A. dos Santos, 1210'],
+  ['POP-C','POP Luizote',       -18.9095,-48.3140, 256, 'Av. Nicomedes A. dos Santos, 2870'],
+  ['POP-D','POP Industrial',    -18.9425,-48.2340, 256, 'Rod. BR-050, km 128'],
+  ['POP-E','POP Marileusa',     -18.8815,-48.2245, 320, 'Av. Floripes M. de Andrade, 90']
+].map((p,i) => ({id:p[0], letra:p[0].slice(-1), nome:p[1], lat:p[2], lng:p[3], portas:p[4], endereco:p[5], proposto:false, ...toXY(p[2],p[3])}));
+
+/* ── 5. Consulta de circuitos (simulada) ─────────────────────────────────── */
+const RUAS = ['Rua Rio Grande do Sul','Av. Afonso Pena','Rua Machado de Assis','Rua Bernardo Guimarães','Av. Belo Horizonte',
+  'Rua Antônio Crescêncio','Av. Vasconcelos Costa','Rua Goiás','Rua Duque de Caxias','Av. Cipriano Del Fávero','Rua Tenente Virmondes',
+  'Rua Padre Pio','Av. Anselmo Alves dos Santos','Rua Alaska','Rua Ipiranga','Av. Monsenhor Eduardo','Rua Barão de Camargos',
+  'Rua Coronel Antônio Alves','Av. Paes Leme','Rua Wilson Alvarenga','Rua Piauí','Av. Getúlio Vargas','Rua Arthur Bernardes'];
+const SUF_CORP = ['Distribuidora','Logística','Indústria','Comércio','Serviços','Tecnologia','Alimentos','Agropecuária','Transportes','Clínica'];
+const NOM_CORP = ['Triângulo','Uberabinha','Cerrado','Mineira','Planalto','Do Brasil','Sudeste','Vale Verde','Bandeirantes','Central'];
+const NOM_RES  = ['Condomínio','Residencial','Edifício','Portal','Villa','Parque'];
+const NOM_RES2 = ['das Acácias','do Lago','Monte Verde','Bela Vista','Ipê Amarelo','Jacarandá','Alto do Cerrado','São Lucas'];
+const TECS = {P2P:'Fibra dedicada P2P', GPON:'GPON', METRO:'Metro Ethernet', EOC:'EoC legado'};
+
+function nearestPop(c, lista){
+  let best=null, bd=Infinity;
+  for(const p of lista){ const d=dist(c,p); if(d<bd){bd=d; best=p;} }
+  return {pop:best, d:bd};
+}
+
+const CIRCUITOS = (() => {
+  const out=[]; let seq=10480;
+  const pesoTotal = BAIRROS.reduce((s,b)=>s+b.peso,0);
+  const ALVO = 620;
+  for(const b of BAIRROS){
+    const n = Math.max(4, Math.round(ALVO*b.peso/pesoTotal));
+    // A demanda de uma ISP não é uniforme: ela se concentra em polos de rua
+    // (quadra comercial, condomínio, conjunto). Cada bairro ganha alguns polos
+    // e os circuitos se espalham pouco em volta deles.
+    const espalha = b.perfil==='corp'?520:b.perfil==='ind'?760:640;
+    const polos = Array.from({length: Math.max(2, Math.round(b.peso/7))}, () => ({
+      x: b.x+gauss()*espalha, y: b.y+gauss()*espalha, raio: 60+rnd()*90
+    }));
+    for(let i=0;i<n;i++){
+      const disperso = rnd()<0.16;                       // atendimentos isolados
+      const polo = polos[Math.floor(rnd()*polos.length)];
+      const x = disperso ? b.x+gauss()*espalha : polo.x+gauss()*polo.raio;
+      const y = disperso ? b.y+gauss()*espalha : polo.y+gauss()*polo.raio;
+      const ll = toLL(x,y);
+      const r = rnd();
+      let tec = r<0.44?'P2P' : r<0.78?'GPON' : r<0.92?'METRO':'EOC';
+      if(b.perfil==='ind' && r<0.62) tec='METRO';
+      const corp = b.perfil==='corp'||b.perfil==='ind'||rnd()<0.22;
+      const banda = corp ? pick([100,200,300,500,700,1000]) : pick([300,400,500,600,800]);
+      const cliente = corp ? `${pick(NOM_CORP)} ${pick(SUF_CORP)}` : `${pick(NOM_RES)} ${pick(NOM_RES2)}`;
+      const c = {
+        id:'CIR-'+(seq++), cliente, bairro:b.nome, perfil:b.perfil,
+        endereco:`${pick(RUAS)}, ${100+Math.floor(rnd()*1800)}`,
+        lat:+ll.lat.toFixed(6), lng:+ll.lng.toFixed(6), x, y,
+        tec, banda, sla: corp ? (banda>=700?'Ouro':'Prata') : 'Bronze',
+        mrr: Math.round(corp ? banda*3.4+380 : banda*0.62+90)
+      };
+      // POP de origem: o mais próximo, mas 28% carregam alocação histórica no 2º mais próximo
+      const ord = POPS.map(p=>({p,d:dist(c,p)})).sort((a,b2)=>a.d-b2.d);
+      const escolhido = (rnd()<0.28 && ord[1]) ? ord[1] : ord[0];
+      c.pop = escolhido.p.id; c.dPop = escolhido.d;
+      c.perda = perdaDb(c.dPop, c.tec==='GPON'?16:8);
+      const risco = (c.perda>ENG.orcamento-3?0.42:0) + (c.tec==='EOC'?0.30:0) + (c.dPop>6000?0.16:0);
+      const rs = rnd();
+      c.status = rs < 0.055 ? 'instalando' : rs < 0.055+risco*0.55 ? (rs<0.09?'critico':'degradado')
+               : rs > 0.94 ? 'degradado' : 'ativo';
+      // elegibilidade para consolidação em CTO GPON
+      c.eleg = (c.tec!=='GPON') && !(c.tec==='METRO' && c.banda>=700) && c.sla!=='Ouro';
+      out.push(c);
+    }
+  }
+  return out;
+})();
+
+const STATUS = {
+  ativo:      {rot:'Ativo',        cls:'good',    cor:'#0ca30c', icone:'M2 6l3 3 5-6'},
+  degradado:  {rot:'Degradado',    cls:'warn',    cor:'#fab219', icone:'M6 1.5l5 9H1z'},
+  critico:    {rot:'Crítico',      cls:'crit',    cor:'#d03b3b', icone:'M6 1.5v6M6 10v.8'},
+  instalando: {rot:'Em instalação',cls:'serious', cor:'#ec835a', icone:'M6 2v4l2.5 2'}
+};
+</script>
+
+<script>
+"use strict";
+/* ── 6. Estado da aplicação ──────────────────────────────────────────────── */
+const S = {
+  q:'', bairro:'', pop:'', tec:'', status:'', banda:0, dmax:12000,
+  cor:'status',
+  camadas:{heat:true, dots:true, cluster:true, links:false, cov:true, vor:true, cto:true, base:true},
+  raioCTO:180, splitter:16, limiar:600,
+  sel:null, hover:null, posicionando:false,
+  ctos:[], popProposto:null, plano:[], analise:null
+};
+const REDUZIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CLUSTER_ATE = 0.115;          // px por metro: abaixo disso agrupa por quantidade
+
+/* ── 7. Câmera do mapa ───────────────────────────────────────────────────── */
+const cv = document.getElementById('map'), ctx = cv.getContext('2d');
+const wrap = document.getElementById('map-wrap');
+const view = {cx:0, cy:0, scale:0.05};
+let W=0, H=0, DPR=1, estaticoSujo=true;
+const estatico = document.createElement('canvas'), ectx = estatico.getContext('2d');
+const heatCv = document.createElement('canvas'), hctx = heatCv.getContext('2d', {willReadFrequently:true});
+
+const px = p => ({x:(p.x-view.cx)*view.scale + W/2, y:(p.y-view.cy)*view.scale + H/2});
+const unpx = (sx,sy) => ({x:(sx-W/2)/view.scale + view.cx, y:(sy-H/2)/view.scale + view.cy});
+
+function bbox(pts){const b={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};for(const p of pts){b.x0=Math.min(b.x0,p.x);b.y0=Math.min(b.y0,p.y);b.x1=Math.max(b.x1,p.x);b.y1=Math.max(b.y1,p.y)}return b}
+function enquadrar(pts, pad){
+  const b = bbox(pts);
+  view.cx=(b.x0+b.x1)/2; view.cy=(b.y0+b.y1)/2;
+  view.scale = Math.min(W/((b.x1-b.x0)*(1+pad)), H/((b.y1-b.y0)*(1+pad)));
+  sujar();
+}
+function sujar(){ estaticoSujo = true; }
+
+function redimensionar(){
+  DPR = Math.min(devicePixelRatio||1, 2);
+  const r = wrap.getBoundingClientRect();
+  W = Math.round(r.width); H = Math.round(r.height);
+  for(const c of [cv, estatico]){ c.width=W*DPR; c.height=H*DPR; }
+  cv.style.width=W+'px'; cv.style.height=H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0); ectx.setTransform(DPR,0,0,DPR,0,0);
+  sujar();
+}
+
+/* ── 8. Cores lidas dos tokens (o tema troca sem recompilar nada) ────────── */
+let T = {};
+function lerTokens(){
+  const cs = getComputedStyle(document.documentElement);
+  const v = n => cs.getPropertyValue(n).trim();
+  T = {
+    bg:v('--map-bg'), land:v('--map-land'), ring:v('--map-ring'), road:v('--map-road'), road2:v('--map-road-2'),
+    water:v('--map-water'), label:v('--map-label'), halo:v('--map-halo'),
+    accent:v('--accent'), accent2:v('--accent-2'), ink:v('--ink'), ink2:v('--ink-2'), ink3:v('--ink-3'),
+    line:v('--line'), surface:v('--surface'), dotEdge:v('--dot-edge'), muted:v('--surface-3'),
+    heat:[v('--heat-1'),v('--heat-2'),v('--heat-3'),v('--heat-4'),v('--heat-5'),v('--heat-6')],
+    escuro: matchMedia('(prefers-color-scheme: dark)').matches
+            ? document.documentElement.getAttribute('data-theme')!=='light'
+            : document.documentElement.getAttribute('data-theme')==='dark'
+  };
+  T.rampaDist = T.escuro ? ['#184f95','#256abf','#3987e5','#6da7ec','#cde2fb']
+                         : ['#9ec5f4','#5598e7','#2a78d6','#1c5cab','#0d366b'];
+  T.lut = montarLUT(T.heat);
+  sujar();
+}
+function hex2rgb(h){
+  h=h.trim();
+  if(h.startsWith('rgb')){const m=h.match(/[\d.]+/g);return [+m[0],+m[1],+m[2]];}
+  if(h.length===4) h='#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3];
+  return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+}
+function montarLUT(stops){
+  const rgb = stops.map(hex2rgb), lut = new Uint8ClampedArray(256*4);
+  for(let i=0;i<256;i++){
+    const t=i/255, f=t*(rgb.length-1), k=Math.min(rgb.length-2, Math.floor(f)), m=f-k;
+    for(let c=0;c<3;c++) lut[i*4+c] = rgb[k][c]+(rgb[k+1][c]-rgb[k][c])*m;
+    lut[i*4+3] = 255*Math.min(1, Math.pow(t,0.72)*1.05);   // baixa densidade recua para o fundo
+  }
+  return lut;
+}
+
+/* ── 9. Camada estática: base, calor, cobertura, CTOs ────────────────────── */
+function traco(c, pts, fechar){
+  c.beginPath();
+  pts.forEach((p,i) => { const q=px(p); i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y); });
+  if(fechar) c.closePath();
+}
+function desenharBase(c){
+  c.fillStyle=T.bg; c.fillRect(0,0,W,H);
+  traco(c, MANCHA, true); c.fillStyle=T.land; c.fill();
+  c.strokeStyle=T.ring; c.lineWidth=1; c.stroke();
+  if(S.camadas.base && view.scale>0.028){
+    c.strokeStyle=T.road; c.lineWidth=clamp(view.scale*9, .5, 2.2); c.globalAlpha=clamp(.62-view.scale*.4,.2,.62);
+    c.beginPath();
+    for(const s of MALHA){
+      const a=px({x:s[0],y:s[1]}), b=px({x:s[2],y:s[3]});
+      if(Math.max(a.x,b.x)<-50||Math.min(a.x,b.x)>W+50||Math.max(a.y,b.y)<-50||Math.min(a.y,b.y)>H+50) continue;
+      c.moveTo(a.x,a.y); c.lineTo(b.x,b.y);
+    }
+    c.stroke(); c.globalAlpha=1;
+  }
+  c.lineJoin=c.lineCap='round';
+  traco(c, RIO, false); c.strokeStyle=T.water; c.lineWidth=clamp(view.scale*55, 2, 26); c.stroke();
+  for(const v of VIAS){
+    traco(c, v.pts, false);
+    c.strokeStyle = v.classe===2 ? T.road2 : T.road;
+    c.lineWidth = clamp(view.scale*(v.classe===2?21:13), v.classe===2?1.6:1, 22);
+    c.stroke();
+  }
+  if(S.camadas.base && view.scale>0.075){
+    c.font='500 10.5px "IBM Plex Sans Condensed", sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+    for(const b of BAIRROS){
+      const p=px(b); if(p.x<-40||p.x>W+40||p.y<-20||p.y>H+20) continue;
+      c.lineWidth=3; c.strokeStyle=T.halo; c.strokeText(b.nome.toUpperCase(), p.x, p.y);
+      c.fillStyle=T.label; c.fillText(b.nome.toUpperCase(), p.x, p.y);
+    }
+  }
+}
+function desenharCalor(c, pts){
+  if(!pts.length) return;
+  const w=Math.max(1,Math.ceil(W/2)), h=Math.max(1,Math.ceil(H/2));
+  heatCv.width=w; heatCv.height=h;
+  hctx.clearRect(0,0,w,h); hctx.globalCompositeOperation='lighter';
+  const raio = clamp(view.scale*380, 15, 52);
+  for(const q of pts){
+    const p=px(q), x=p.x/2, y=p.y/2;
+    if(x<-raio||x>w+raio||y<-raio||y>h+raio) continue;
+    const g=hctx.createRadialGradient(x,y,0,x,y,raio);
+    g.addColorStop(0,'rgba(255,255,255,0.24)'); g.addColorStop(1,'rgba(255,255,255,0)');
+    hctx.fillStyle=g; hctx.beginPath(); hctx.arc(x,y,raio,0,6.2832); hctx.fill();
+  }
+  hctx.globalCompositeOperation='source-over';
+  const img=hctx.getImageData(0,0,w,h), d=img.data;
+  for(let i=0;i<d.length;i+=4){
+    const a=d[i+3]; if(!a){continue}
+    const k=a*4;
+    d[i]=T.lut[k]; d[i+1]=T.lut[k+1]; d[i+2]=T.lut[k+2]; d[i+3]=T.lut[k+3]*0.86;
+  }
+  hctx.putImageData(img,0,0);
+  const fade = clamp((0.42-view.scale)/0.20, 0.16, 1);
+  c.save(); c.globalAlpha=(T.escuro?0.9:0.82)*fade;
+  c.imageSmoothingEnabled=true; c.drawImage(heatCv,0,0,W,H); c.restore();
+}
+function desenharCobertura(c){
+  for(const p of POPS.concat(S.popProposto?[S.popProposto]:[])){
+    const q=px(p), r=3000*view.scale;
+    c.beginPath(); c.arc(q.x,q.y,r,0,6.2832);
+    c.fillStyle=T.accent; c.globalAlpha=.05; c.fill(); c.globalAlpha=1;
+    c.strokeStyle=T.accent; c.globalAlpha=.34; c.lineWidth=1; c.setLineDash([4,5]); c.stroke();
+    c.setLineDash([]); c.globalAlpha=1;
+  }
+}
+function desenharLinks(c, lista){
+  c.strokeStyle=T.accent; c.globalAlpha=.16; c.lineWidth=.7; c.beginPath();
+  const mapaPop = {}; for(const p of POPS) mapaPop[p.id]=p;
+  for(const k of lista){
+    const p=px(k), o=px(mapaPop[k.pop]||POPS[0]);
+    c.moveTo(p.x,p.y); c.lineTo(o.x,o.y);
+  }
+  c.stroke(); c.globalAlpha=1;
+}
+/* Divisa das áreas de influência: para cada célula da tela, qual POP está mais
+   perto. Onde células vizinhas discordam, existe uma divisa — é o "mapa de
+   proximidade" que diz de quem é cada quadra. */
+function desenharAreas(c){
+  const pops = popsAtivos(); if(pops.length<2) return;
+  const cel=6, nx=Math.ceil(W/cel)+1, ny=Math.ceil(H/cel)+1, dono=new Int8Array(nx*ny);
+  for(let j=0;j<ny;j++){
+    for(let i=0;i<nx;i++){
+      const p=unpx(i*cel, j*cel);
+      let bi=0, bd=Infinity;
+      for(let k=0;k<pops.length;k++){ const d=(pops[k].x-p.x)**2+(pops[k].y-p.y)**2; if(d<bd){bd=d;bi=k;} }
+      dono[j*nx+i]=bi;
+    }
+  }
+  c.save(); c.strokeStyle=T.ink3; c.globalAlpha=.42; c.lineWidth=1; c.setLineDash([3.5,3]);
+  c.beginPath();
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){
+    const d=dono[j*nx+i];
+    if(i+1<nx && dono[j*nx+i+1]!==d){ c.moveTo((i+.5)*cel, j*cel-cel/2); c.lineTo((i+.5)*cel, j*cel+cel/2); }
+    if(j+1<ny && dono[(j+1)*nx+i]!==d){ c.moveTo(i*cel-cel/2, (j+.5)*cel); c.lineTo(i*cel+cel/2, (j+.5)*cel); }
+  }
+  c.stroke(); c.restore();
+}
+function desenharCTOs(c){
+  for(const t of S.ctos){
+    const q=px(t), r=Math.max(4, t.raio*view.scale);
+    c.beginPath(); c.arc(q.x,q.y,r,0,6.2832);
+    c.strokeStyle=T.accent; c.globalAlpha=.62; c.lineWidth=1.2; c.setLineDash([3,2.4]); c.stroke();
+    c.setLineDash([]); c.globalAlpha=.08; c.fillStyle=T.accent; c.fill(); c.globalAlpha=1;
+    c.beginPath(); c.arc(q.x,q.y,2.6,0,6.2832); c.fillStyle=T.accent; c.fill();
+  }
+}
+function rotulosCTO(c){
+  if(!S.camadas.cto || view.scale<=0.22) return;
+  c.font='600 9.5px "IBM Plex Mono", monospace'; c.textAlign='center'; c.textBaseline='bottom';
+  for(const t of S.ctos){
+    const q=px(t), r=Math.max(4, t.raio*view.scale);
+    if(q.x<-60||q.x>W+60||q.y<-40||q.y>H+40) continue;
+    const rot = view.scale>0.4 ? `${t.id} · ${t.clientes}/${t.splitter}` : `${t.clientes}/${t.splitter}`;
+    c.lineWidth=3.4; c.strokeStyle=T.halo; c.strokeText(rot, q.x, q.y-r-3);
+    c.fillStyle=T.accent2; c.fillText(rot, q.x, q.y-r-3);
+  }
+}
+function montarEstatico(lista){
+  ectx.clearRect(0,0,W,H);
+  desenharBase(ectx);
+  if(S.camadas.heat) desenharCalor(ectx, lista);
+  if(S.camadas.vor)  desenharAreas(ectx);
+  if(S.camadas.cov)  desenharCobertura(ectx);
+  if(S.camadas.links) desenharLinks(ectx, lista);
+  if(S.camadas.cto)  desenharCTOs(ectx);
+  estaticoSujo=false;
+}
+
+/* ── 10. Camada dinâmica: circuitos, agrupamentos, POPs ──────────────────── */
+function corDoCircuito(k){
+  if(S.cor==='status') return STATUS[k.status].cor;
+  if(S.cor==='dist'){ const t=clamp(k.dPop/7000,0,1); return T.rampaDist[Math.min(4,Math.floor(t*5))]; }
+  return k.eleg ? T.accent : T.ink3;
+}
+function agrupar(lista){
+  const cel=58, mapa=new Map();
+  for(const k of lista){
+    const p=px(k);
+    if(p.x<-cel||p.x>W+cel||p.y<-cel||p.y>H+cel) continue;
+    const key=((p.x/cel)|0)+':'+((p.y/cel)|0);
+    let g=mapa.get(key); if(!g){g={x:0,y:0,n:0,itens:[]}; mapa.set(key,g);}
+    g.x+=p.x; g.y+=p.y; g.n++; g.itens.push(k);
+  }
+  return [...mapa.values()].map(g=>({x:g.x/g.n, y:g.y/g.n, n:g.n, itens:g.itens}));
+}
+function desenharAgrupamentos(grupos){
+  const max = grupos.reduce((m,g)=>Math.max(m,g.n),1);
+  for(const g of grupos){
+    const r = 9 + 15*Math.sqrt(g.n/max);
+    const passo = Math.min(5, 1+Math.floor(g.n/max*4));
+    ctx.beginPath(); ctx.arc(g.x,g.y,r,0,6.2832);
+    ctx.fillStyle=T.heat[passo]; ctx.globalAlpha=.9; ctx.fill(); ctx.globalAlpha=1;
+    ctx.lineWidth=1.4; ctx.strokeStyle=T.surface; ctx.stroke();
+    ctx.font='600 '+(g.n>99?10:11)+'px "IBM Plex Mono", monospace';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    // rótulo sempre legível sobre o passo da rampa em que a bolha caiu
+    ctx.fillStyle = T.escuro ? (passo>=3?'#0A1219':'#E8F0F5') : (passo>=3?'#FFFFFF':'#4a2410');
+    ctx.fillText(g.n, g.x, g.y+.5);
+  }
+}
+function desenharCircuitos(lista, t){
+  const R = view.scale>0.4 ? 4 : 3.2;
+  for(const k of lista){
+    const p=px(k);
+    if(p.x<-8||p.x>W+8||p.y<-8||p.y>H+8) continue;
+    const cor=corDoCircuito(k);
+    if(!REDUZIDO && S.camadas.dots){
+      const fase=((t/1500)+k.fase)%1;
+      ctx.beginPath(); ctx.arc(p.x,p.y, R+fase*9, 0, 6.2832);
+      ctx.strokeStyle=cor; ctx.globalAlpha=(1-fase)*0.42; ctx.lineWidth=1.3; ctx.stroke(); ctx.globalAlpha=1;
+    }
+    if(S.cor==='tec' && !k.eleg){                       // codificação secundária: forma
+      ctx.fillStyle=cor; ctx.strokeStyle=T.dotEdge; ctx.lineWidth=1.1;
+      ctx.beginPath(); ctx.rect(p.x-R+.5,p.y-R+.5,R*2-1,R*2-1); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(p.x,p.y,R,0,6.2832);
+      ctx.fillStyle=cor; ctx.fill(); ctx.strokeStyle=T.dotEdge; ctx.lineWidth=1.1; ctx.stroke();
+    }
+  }
+}
+function desenharPOP(p, t, proposto){
+  const q=px(p), s=proposto?26:24;
+  if(proposto){
+    const fase=REDUZIDO?0:((t/1800)%1);
+    ctx.beginPath(); ctx.arc(q.x,q.y, s*0.7 + fase*26, 0, 6.2832);
+    ctx.strokeStyle=T.accent; ctx.globalAlpha=(1-fase)*0.45; ctx.lineWidth=1.6; ctx.stroke(); ctx.globalAlpha=1;
+  }
+  ctx.save();
+  ctx.shadowColor='rgba(0,0,0,.35)'; ctx.shadowBlur=6; ctx.shadowOffsetY=1;
+  ctx.beginPath(); ctx.roundRect(q.x-s/2, q.y-s/2, s, s, 7);
+  if(proposto){
+    ctx.fillStyle=T.surface; ctx.globalAlpha=.94; ctx.fill(); ctx.globalAlpha=1;
+    ctx.setLineDash([3.4,2.6]); ctx.lineWidth=1.8; ctx.strokeStyle=T.accent; ctx.stroke(); ctx.setLineDash([]);
+  } else { ctx.fillStyle=T.accent; ctx.fill(); }
+  ctx.restore();
+  ctx.font='600 12px "IBM Plex Mono", monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle = proposto ? T.accent : '#fff';
+  ctx.fillText(proposto?'★':p.letra, q.x, q.y+.5);
+  if(view.scale>0.06){
+    ctx.font='600 10px "IBM Plex Sans Condensed", sans-serif'; ctx.textBaseline='top';
+    ctx.lineWidth=3.2; ctx.strokeStyle=T.halo; ctx.strokeText(p.nome, q.x, q.y+s/2+3);
+    ctx.fillStyle=T.ink2; ctx.fillText(p.nome, q.x, q.y+s/2+3);
+  }
+}
+function desenharDestaque(k){
+  const p=px(k);
+  ctx.beginPath(); ctx.arc(p.x,p.y,10,0,6.2832);
+  ctx.strokeStyle=T.accent; ctx.lineWidth=2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(p.x,p.y,10,0,6.2832);
+  ctx.strokeStyle=T.surface; ctx.lineWidth=.8; ctx.stroke();
+}
+
+let visiveis = [], grupos = [], agrupado=false;
+function desenhar(t){
+  if(!W) return;
+  if(estaticoSujo) montarEstatico(visiveis);
+  ctx.clearRect(0,0,W,H);
+  ctx.drawImage(estatico, 0,0, W,H);
+  agrupado = S.camadas.cluster && view.scale < CLUSTER_ATE;
+  if(S.camadas.dots){
+    if(agrupado){ grupos = agrupar(visiveis); desenharAgrupamentos(grupos); }
+    else { grupos=[]; desenharCircuitos(visiveis, t); }
+  }
+  rotulosCTO(ctx);
+  for(const p of POPS) desenharPOP(p, t, false);
+  if(S.popProposto) desenharPOP(S.popProposto, t, true);
+  if(S.sel) desenharDestaque(S.sel);
+  if(S.hover && S.hover!==S.sel) desenharDestaque(S.hover);
+  atualizarEscala();
+}
+let raf=null;
+function laco(t){ desenhar(t||0); raf=requestAnimationFrame(laco); }
+function pintar(){ if(!raf) desenhar(performance.now()); }
+
+/* ── 11. Barra de escala ─────────────────────────────────────────────────── */
+const passos=[100,200,500,1000,2000,5000,10000];
+function atualizarEscala(){
+  let m=passos[0];
+  for(const p of passos){ if(p*view.scale<=110) m=p; }
+  document.getElementById('scale-line').style.width = Math.round(m*view.scale)+'px';
+  document.getElementById('scale-txt').textContent = m>=1000 ? (m/1000)+' km' : m+' m';
+}
+
+/* ── 12. Interação com o mapa ────────────────────────────────────────────── */
+let arrastando=false, moveu=false, px0=0, py0=0;
+cv.addEventListener('pointerdown', e => {
+  if(S.posicionando) return;
+  arrastando=true; moveu=false; px0=e.clientX; py0=e.clientY;
+  cv.setPointerCapture(e.pointerId); cv.classList.add('dragging');
+});
+cv.addEventListener('pointermove', e => {
+  const r=cv.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+  if(arrastando){
+    const dx=e.clientX-px0, dy=e.clientY-py0;
+    if(Math.abs(dx)+Math.abs(dy)>3) moveu=true;
+    view.cx -= dx/view.scale; view.cy -= dy/view.scale;
+    px0=e.clientX; py0=e.clientY; sujar(); pintar(); esconderTip();
+    return;
+  }
+  aoPassar(mx,my);
+});
+addEventListener('pointerup', () => { arrastando=false; cv.classList.remove('dragging'); });
+cv.addEventListener('pointerleave', () => { S.hover=null; esconderTip(); pintar(); });
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r=cv.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+  const antes=unpx(mx,my);
+  const f=Math.exp(-e.deltaY*0.0016);
+  view.scale=clamp(view.scale*f, 0.022, 2.2);
+  const depois=unpx(mx,my);
+  view.cx += antes.x-depois.x; view.cy += antes.y-depois.y;
+  sujar(); pintar();
+}, {passive:false});
+cv.addEventListener('dblclick', e => {
+  const r=cv.getBoundingClientRect();
+  const alvo=unpx(e.clientX-r.left, e.clientY-r.top);
+  view.scale=clamp(view.scale*1.9,0.022,2.2); view.cx=alvo.x; view.cy=alvo.y; sujar(); pintar();
+});
+cv.addEventListener('click', e => {
+  if(moveu) return;
+  const r=cv.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+  if(S.posicionando){ posicionarPOP(unpx(mx,my)); return; }
+  if(agrupado){
+    const g=grupoEm(mx,my);
+    if(g){ view.scale=clamp(view.scale*2.2,0.022,2.2); const c=unpx(g.x,g.y); view.cx=c.x; view.cy=c.y; sujar(); pintar(); return; }
+  }
+  const k=circuitoEm(mx,my);
+  S.sel = k || null; renderDetalhe(); marcarLinha(); pintar();
+});
+function circuitoEm(mx,my){
+  let best=null, bd=13;
+  for(const k of visiveis){ const p=px(k), d=Math.hypot(p.x-mx,p.y-my); if(d<bd){bd=d;best=k;} }
+  return best;
+}
+function grupoEm(mx,my){
+  for(const g of grupos){ if(Math.hypot(g.x-mx,g.y-my) < 9+15*0.8) return g; }
+  return null;
+}
+const tip=document.getElementById('tip');
+function esconderTip(){ tip.classList.remove('on'); }
+function aoPassar(mx,my){
+  if(agrupado){
+    const g=grupoEm(mx,my);
+    S.hover=null;
+    if(g){
+      const porBairro={}; for(const k of g.itens) porBairro[k.bairro]=(porBairro[k.bairro]||0)+1;
+      const top=Object.entries(porBairro).sort((a,b)=>b[1]-a[1]).slice(0,3);
+      const banda=g.itens.reduce((s,k)=>s+k.banda,0);
+      tip.innerHTML = `<div class="tt-title">${g.n} circuitos</div>
+        <div class="tt-sub">${top.map(t=>t[0]).join(' · ')}</div>
+        <dl class="tt-grid">
+          <dt>Banda somada</dt><dd>${nf.format(banda)} Mbps</dd>
+          <dt>Elegíveis a GPON</dt><dd>${g.itens.filter(k=>k.eleg).length}</dd>
+          <dt>Receita/mês</dt><dd>${fmtBRL(g.itens.reduce((s,k)=>s+k.mrr,0))}</dd>
+        </dl>
+        <div class="tt-sub" style="margin:6px 0 0">Clique para aproximar</div>`;
+      posicionarTip(g.x,g.y);
+    } else esconderTip();
+    pintar(); return;
+  }
+  const k=circuitoEm(mx,my);
+  S.hover=k||null;
+  if(k){
+    const st=STATUS[k.status];
+    tip.innerHTML = `<div class="tt-title">${k.id}</div>
+      <div class="tt-sub">${k.cliente} — ${k.endereco}, ${k.bairro}</div>
+      <dl class="tt-grid">
+        <dt>Acesso</dt><dd>${TECS[k.tec]}</dd>
+        <dt>Banda</dt><dd>${k.banda} Mbps</dd>
+        <dt>POP atual</dt><dd>${k.pop}</dd>
+        <dt>Distância</dt><dd>${fmtM(k.dPop)}</dd>
+        <dt>Perda estimada</dt><dd>${nf1.format(k.perda)} dB</dd>
+        <dt>Estado</dt><dd>${st.rot}</dd>
+      </dl>`;
+    const p=px(k); posicionarTip(p.x,p.y);
+  } else esconderTip();
+  pintar();
+}
+function posicionarTip(x,y){
+  tip.classList.add('on');
+  const w=tip.offsetWidth, h=tip.offsetHeight;
+  tip.style.left = clamp(x, w/2+8, W-w/2-8)+'px';
+  tip.style.top  = (y-14 < h+10 ? y+h+26 : y-10)+'px';
+}
+document.getElementById('z-in').onclick  = ()=>{ view.scale=clamp(view.scale*1.5,0.022,2.2); sujar(); pintar(); };
+document.getElementById('z-out').onclick = ()=>{ view.scale=clamp(view.scale/1.5,0.022,2.2); sujar(); pintar(); };
+document.getElementById('z-reset').onclick = ()=>{ enquadrar(MANCHA,0.06); pintar(); };
+</script>
+
+<script>
+"use strict";
+/* ── 13. Filtro da consulta ──────────────────────────────────────────────── */
+function filtrar(){
+  const q = S.q.trim().toLowerCase();
+  return CIRCUITOS.filter(k =>
+    (!S.bairro || k.bairro===S.bairro) &&
+    (!S.pop    || k.pop===S.pop) &&
+    (!S.tec    || k.tec===S.tec) &&
+    (!S.status || k.status===S.status) &&
+    k.banda >= S.banda &&
+    k.dPop <= S.dmax &&
+    (!q || k.id.toLowerCase().includes(q) || k.cliente.toLowerCase().includes(q)
+        || k.endereco.toLowerCase().includes(q) || k.bairro.toLowerCase().includes(q))
+  );
+}
+
+/* ── 14. Motor: CTOs, POP proposto e plano de migração ───────────────────── */
+function dentroDaMancha(p){
+  let dentro=false;
+  for(let i=0,j=MANCHA.length-1;i<MANCHA.length;j=i++){
+    const a=MANCHA[i], b=MANCHA[j];
+    if((a.y>p.y)!==(b.y>p.y) && p.x < (b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x) dentro=!dentro;
+  }
+  return dentro;
+}
+const popsAtivos = () => S.popProposto ? POPS.concat([S.popProposto]) : POPS;
+
+function sugerirCTOs(lista, raio, splitter){
+  const cand = lista.filter(k => k.eleg);
+  const viz = cand.map(k => ({k, n:0}));
+  for(let i=0;i<viz.length;i++)
+    for(let j=i+1;j<viz.length;j++)
+      if(dist(viz[i].k, viz[j].k) <= raio){ viz[i].n++; viz[j].n++; }
+  viz.sort((a,b)=>b.n-a.n);
+  const usado=new Set(), ctos=[]; let seq=1;
+  for(const v of viz){
+    if(usado.has(v.k.id)) continue;
+    const perto = cand.filter(k => !usado.has(k.id) && dist(k, v.k) <= raio)
+                      .sort((a,b)=>dist(a,v.k)-dist(b,v.k))
+                      .slice(0, splitter);
+    if(perto.length < 3){ usado.add(v.k.id); continue; }
+    perto.forEach(k => usado.add(k.id));
+    const cx = perto.reduce((s,k)=>s+k.x,0)/perto.length;
+    const cy = perto.reduce((s,k)=>s+k.y,0)/perto.length;
+    const c = {x:cx, y:cy, itens:perto, clientes:perto.length, splitter};
+    const ll = toLL(cx,cy); c.lat=+ll.lat.toFixed(6); c.lng=+ll.lng.toFixed(6);
+    c.raio = Math.max(45, ...perto.map(k=>dist(k,c)));
+    const np = nearestPop(c, popsAtivos());
+    c.pop = np.pop; c.feeder = np.d;
+    c.drops = perto.reduce((s,k)=>s+dist(k,c),0);
+    c.maiorDrop = Math.max(...perto.map(k=>dist(k,c)));
+    c.fibraAntes = perto.reduce((s,k)=>s+rotaM(k.dPop),0);
+    c.fibraDepois = rotaM(c.feeder) + rotaM(c.drops);
+    c.economiaFibra = c.fibraAntes - c.fibraDepois;
+    c.perda = perdaDb(c.feeder + c.maiorDrop, splitter);
+    c.margem = ENG.orcamento - c.perda;
+    c.portasLiberadas = perto.length - 1;
+    c.capex = ENG.custoCTO + ENG.custoPortaPON + rotaM(c.feeder)*ENG.custoFeederM*0.12;
+    c.economia = c.economiaFibra*ENG.custoDropM*0.35 + c.portasLiberadas*ENG.custoPortaP2P;
+    const cont={}; perto.forEach(k=>cont[k.bairro]=(cont[k.bairro]||0)+1);
+    c.bairro = Object.entries(cont).sort((a,b)=>b[1]-a[1])[0][0];
+    c.id = 'CTO-'+String(seq++).padStart(3,'0');
+    c.ref = perto[0].endereco.replace(/,\s*\d+$/,'');
+    ctos.push(c);
+  }
+  return ctos.sort((a,b)=>b.clientes-a.clientes);
+}
+
+function sugerirPOP(lista){
+  const b = bbox(MANCHA), passo = 480;
+  let melhor=null;
+  const alvo = lista.filter(k => k.dPop > 1200);
+  if(alvo.length < 12) return null;
+  for(let x=b.x0; x<=b.x1; x+=passo){
+    for(let y=b.y0; y<=b.y1; y+=passo){
+      const c={x,y};
+      if(!dentroDaMancha(c)) continue;
+      let ganho=0, atendidos=0, gm=0;
+      for(const k of alvo){
+        const d=dist(k,c);
+        const g=k.dPop-d;
+        if(g > S.limiar){ ganho += g*(1+k.banda/1400); atendidos++; gm += g; }
+      }
+      if(atendidos>=10 && ganho>(melhor?melhor.ganho:0)) melhor={x, y, ganho, atendidos, ganhoM:gm};
+    }
+  }
+  if(!melhor) return null;
+  // refino local em passo de 120 m
+  for(let i=0;i<2;i++){
+    const p = i?120:240; let base=melhor;
+    for(let dx=-2;dx<=2;dx++) for(let dy=-2;dy<=2;dy++){
+      const c={x:base.x+dx*p, y:base.y+dy*p};
+      if(!dentroDaMancha(c)) continue;
+      let ganho=0, atendidos=0, gm=0;
+      for(const k of alvo){ const g=k.dPop-dist(k,c); if(g>S.limiar){ ganho+=g*(1+k.banda/1400); atendidos++; gm+=g; } }
+      if(atendidos>=10 && ganho>melhor.ganho) melhor={x:c.x, y:c.y, ganho, atendidos, ganhoM:gm};
+    }
+  }
+  const ll = toLL(melhor.x, melhor.y);
+  let bairro=BAIRROS[0], bd=Infinity;
+  for(const b2 of BAIRROS){ const d=dist(melhor,b2); if(d<bd){bd=d;bairro=b2;} }
+  return {
+    id:'POP-N', letra:'N', nome:'POP proposto · '+bairro.nome, proposto:true,
+    x:melhor.x, y:melhor.y, lat:+ll.lat.toFixed(6), lng:+ll.lng.toFixed(6),
+    portas:256, endereco:`${bairro.nome} (referência: ${fmtM(bd)} do centroide do bairro)`,
+    atendidos:melhor.atendidos, ganhoM:melhor.ganhoM, bairro:bairro.nome
+  };
+}
+
+function montarPlano(lista){
+  const alvos = popsAtivos(), mapa={}; for(const p of POPS) mapa[p.id]=p;
+  const plano=[];
+  for(const k of lista){
+    const atual = mapa[k.pop];
+    const {pop:melhor, d} = nearestPop(k, alvos);
+    const ganho = k.dPop - d;
+    if(melhor.id===k.pop || ganho <= S.limiar) continue;
+    plano.push({
+      c:k, de:k.pop, deNome:atual?atual.nome:k.pop, para:melhor.id, paraNome:melhor.nome,
+      ganho, dNovo:d, proposto:!!melhor.proposto,
+      motivo: melhor.proposto ? 'POP proposto'
+            : k.perda > ENG.orcamento-4 ? 'Orçamento óptico'
+            : 'Alocação histórica',
+      detalhe: melhor.proposto ? 'O POP proposto fica mais perto do que qualquer POP atual'
+            : k.perda > ENG.orcamento-4 ? 'Perda no limite do orçamento óptico de 28 dB'
+            : 'Circuito ficou em POP diferente do mais próximo por alocação histórica'
+    });
+  }
+  return plano.sort((a,b)=>b.ganho-a.ganho);
+}
+
+function rodarAnalise(){
+  const lista = filtrar();
+  S.popProposto = sugerirPOP(lista);
+  S.ctos = sugerirCTOs(lista, S.raioCTO, S.splitter);
+  S.plano = montarPlano(lista);
+  S.analise = resumo(lista);
+  sujar();
+}
+function resumo(lista){
+  const ctos=S.ctos, plano=S.plano;
+  const fibraHoje = lista.reduce((s,k)=>s+rotaM(k.dPop),0);
+  const emCTO = new Set(); ctos.forEach(c=>c.itens.forEach(k=>emCTO.add(k.id)));
+  const fibraDepois = ctos.reduce((s,c)=>s+c.fibraDepois,0)
+                    + lista.filter(k=>!emCTO.has(k.id)).reduce((s,k)=>{
+                        const {d} = nearestPop(k, popsAtivos());
+                        const ganho = k.dPop-d;
+                        return s + rotaM(ganho>S.limiar ? d : k.dPop);
+                      },0);
+  return {
+    n:lista.length,
+    fibraHoje, fibraDepois, economiaFibra:fibraHoje-fibraDepois,
+    ctos:ctos.length, emCTO:emCTO.size,
+    portas:ctos.reduce((s,c)=>s+c.portasLiberadas,0),
+    capex:ctos.reduce((s,c)=>s+c.capex,0),
+    economia:ctos.reduce((s,c)=>s+c.economia,0),
+    migracoes:plano.length,
+    ganhoMedio: plano.length ? plano.reduce((s,p)=>s+p.ganho,0)/plano.length : 0,
+    distMedia: lista.length ? lista.reduce((s,k)=>s+k.dPop,0)/lista.length : 0,
+    distDepois: lista.length ? lista.reduce((s,k)=>{
+      const {d}=nearestPop(k, popsAtivos()); return s + Math.min(k.dPop, d);
+    },0)/lista.length : 0,
+    fora3k: lista.filter(k=>k.dPop>3000).length,
+    elegiveis: lista.filter(k=>k.eleg).length,
+    criticos: lista.filter(k=>k.status==='critico'||k.status==='degradado').length
+  };
+}
+function posicionarPOP(pt){
+  if(!dentroDaMancha(pt)) return;
+  const ll=toLL(pt.x,pt.y);
+  let bairro=BAIRROS[0], bd=Infinity;
+  for(const b of BAIRROS){ const d=dist(pt,b); if(d<bd){bd=d;bairro=b;} }
+  const lista=filtrar();
+  const atendidos = lista.filter(k => k.dPop - dist(k,pt) > S.limiar);
+  S.popProposto = {
+    id:'POP-N', letra:'N', nome:'POP testado · '+bairro.nome, proposto:true,
+    x:pt.x, y:pt.y, lat:+ll.lat.toFixed(6), lng:+ll.lng.toFixed(6), portas:256,
+    endereco:`${bairro.nome} — posição escolhida no mapa`, bairro:bairro.nome,
+    atendidos:atendidos.length, ganhoM:atendidos.reduce((s,k)=>s+(k.dPop-dist(k,pt)),0)
+  };
+  S.ctos = sugerirCTOs(lista, S.raioCTO, S.splitter);
+  S.plano = montarPlano(lista);
+  S.analise = resumo(lista);
+  S.posicionando=false;
+  document.getElementById('btn-place').setAttribute('aria-pressed','false');
+  cv.classList.remove('placing');
+  sujar(); renderTudo();
+}
+</script>
+
+<script>
+"use strict";
+/* ── 15. Painéis: KPIs, POPs, gráficos, tabelas ──────────────────────────── */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function pill(cls, rot, d){ return `<span class="pill ${cls}"><svg viewBox="0 0 12 12" fill="none"><path d="${d}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>${rot}</span>`; }
+function pillStatus(st){ const s=STATUS[st]; return pill(s.cls, s.rot, s.icone); }
+function pillMargem(db){
+  return db>=6 ? pill('good','+'+nf1.format(db)+' dB','M2 6l3 3 5-6')
+       : db>=3 ? pill('warn','+'+nf1.format(db)+' dB','M6 1.5l5 9H1z')
+               : pill('crit', nf1.format(db)+' dB','M6 1.5v6M6 10v.8');
+}
+
+function renderKPIs(a){
+  const el=$('#kpis');
+  const delta = a.distMedia - a.distDepois;
+  el.innerHTML = `
+    <div class="kpi wide">
+      <div class="eyebrow">Circuitos na consulta</div>
+      <div class="hero-num">${nf.format(a.n)}</div>
+      <div class="kpi-sub">${nf.format(a.elegiveis)} elegíveis a consolidação GPON · ${nf.format(a.criticos)} com estado degradado ou crítico</div>
+    </div>
+    <div class="kpi">
+      <div class="eyebrow">Distância média ao POP</div>
+      <div class="kpi-val">${fmtM(a.distMedia)}</div>
+      <div class="kpi-sub">${delta>1 ? '→ '+fmtM(a.distDepois)+' com o plano' : 'sem ganho no plano atual'}</div>
+    </div>
+    <div class="kpi">
+      <div class="eyebrow">Fora do alvo de 3 km</div>
+      <div class="kpi-val">${nf.format(a.fora3k)}<small>circuitos</small></div>
+      <div class="kpi-sub">${a.n?Math.round(a.fora3k/a.n*100):0}% da consulta</div>
+    </div>
+    <div class="kpi">
+      <div class="eyebrow">Fibra dedicada hoje</div>
+      <div class="kpi-val">${nf1.format(a.fibraHoje/1000)}<small>km</small></div>
+      <div class="kpi-sub">soma dos trechos POP → cliente</div>
+    </div>
+    <div class="kpi">
+      <div class="eyebrow">Depois das CTOs</div>
+      <div class="kpi-val">${nf1.format(a.fibraDepois/1000)}<small>km</small></div>
+      <div class="kpi-sub">−${nf1.format(a.economiaFibra/1000)} km de lançamento</div>
+    </div>
+    <div class="kpi wide">
+      <div class="eyebrow">Consolidação proposta em CTOs</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:5px">
+        <div><div class="kpi-val">${a.ctos}</div><div class="kpi-sub">caixas 1:${S.splitter}</div></div>
+        <div><div class="kpi-val">${a.emCTO}</div><div class="kpi-sub">clientes atendidos</div></div>
+        <div><div class="kpi-val">${a.portas}</div><div class="kpi-sub">portas liberadas</div></div>
+      </div>
+      <div class="kpi-sub" style="margin-top:7px">CAPEX ${fmtBRL(a.capex)} · evita ${fmtBRL(a.economia)} em porta dedicada e lançamento de drop</div>
+    </div>`;
+}
+
+function destinoDe(k){ const m=S.plano.find(p=>p.c.id===k.id); return m?m.para:k.pop; }
+/* Portas de OLT em uso: cada circuito dedicado consome uma porta; clientes GPON
+   dividem uma porta PON por splitter; cada CTO proposta ocupa uma única PON. */
+function portasDe(pop, lista, depois){
+  const emCTO = new Set(); S.ctos.forEach(c=>c.itens.forEach(k=>emCTO.add(k.id)));
+  const doPop = lista.filter(k => (depois?destinoDe(k):k.pop)===pop.id);
+  if(!depois){
+    const ded = doPop.filter(k=>k.tec!=='GPON').length;
+    return ded + Math.ceil(doPop.filter(k=>k.tec==='GPON').length/16);
+  }
+  const soltos = doPop.filter(k=>!emCTO.has(k.id));
+  const ded = soltos.filter(k=>k.tec!=='GPON').length;
+  const gpon = Math.ceil(soltos.filter(k=>k.tec==='GPON').length/S.splitter);
+  return ded + gpon + S.ctos.filter(c=>c.pop.id===pop.id).length;
+}
+function renderPOPs(lista){
+  const el=$('#pop-list');
+  const linhas = popsAtivos().map(p => {
+    const n = lista.filter(k=>k.pop===p.id).length;
+    const nd = lista.filter(k=>destinoDe(k)===p.id).length;
+    const ph = portasDe(p, lista, false), pd = portasDe(p, lista, true);
+    const ocup = Math.min(100, Math.round(pd/p.portas*100));
+    const cls = ocup>85?'hot':ocup>65?'mid':'';
+    return `<button type="button" class="pop-item ${p.proposto?'proposto':''}" data-pop="${p.id}"
+        aria-pressed="${S.pop===p.id}" title="${esc(p.endereco)} — ${pd} de ${p.portas} portas em uso depois do plano">
+      <span class="pop-badge">${p.proposto?'★':p.letra}</span>
+      <span>
+        <span class="pop-name">${esc(p.nome)}</span><br>
+        <span class="pop-sub">${p.proposto?'0':n} → ${nd} circuitos</span>
+      </span>
+      <span class="meter">
+        <span class="meter-bar"><span class="meter-fill ${cls}" style="width:${ocup}%"></span></span>
+        <span class="meter-txt">${pd}/${p.portas}</span>
+      </span>
+    </button>`;
+  }).join('');
+  el.innerHTML = linhas;
+  $('#pop-count').textContent = popsAtivos().length + (S.popProposto?' (1 proposto)':'');
+  el.querySelectorAll('.pop-item').forEach(b => b.onclick = () => {
+    const id=b.dataset.pop, p=popsAtivos().find(x=>x.id===id);
+    if(id!=='POP-N'){ S.pop = S.pop===id ? '' : id; $('#f-pop').value=S.pop; }
+    view.cx=p.x; view.cy=p.y; view.scale=Math.max(view.scale,0.18);
+    sujar(); renderTudo();
+  });
+}
+function renderGraficoPOP(lista){
+  const dados = popsAtivos().map(p => {
+    const hoje = lista.filter(k=>k.pop===p.id).length;
+    const dep  = lista.filter(k=>destinoDe(k)===p.id).length;
+    return {p, hoje, dep};
+  });
+  const max = Math.max(1, ...dados.map(d=>Math.max(d.hoje,d.dep)));
+  $('#chart-pop').innerHTML = dados.map(d => `
+    <div class="bar-row">
+      <div class="bar-label">
+        <span class="nm">${d.p.proposto?'★':d.p.letra} · ${esc(d.p.nome.replace('POP ',''))}</span>
+        <span class="vl">${d.hoje} → ${d.dep}</span>
+      </div>
+      <div class="bar-track"><span class="bar-fill" style="width:${d.hoje/max*100}%"></span></div>
+      <div class="bar-track"><span class="bar-fill prop" style="width:${d.dep/max*100}%"></span></div>
+    </div>`).join('');
+}
+
+function renderHistograma(lista){
+  const faixas=[0,500,1000,1500,2000,2500,3000,4000,5000,6000,Infinity];
+  const rot=['0,5','1','1,5','2','2,5','3','4','5','6','6+'];
+  const marcados=[0,2,4,6,9];
+  const cont=new Array(faixas.length-1).fill(0);
+  for(const k of lista){ for(let i=0;i<cont.length;i++) if(k.dPop<faixas[i+1]){cont[i]++;break;} }
+  const max=Math.max(1,...cont), Wp=320, Hp=132, L=26, B=18, T2=22, R=6;
+  const pw=(Wp-L-R)/cont.length, ph=Hp-B-T2;
+  const y = v => T2 + ph - v/max*ph;
+  let g='';
+  for(let i=0;i<=3;i++){ const v=Math.round(max*i/3), yy=y(v);
+    g += `<line class="grid-line" x1="${L}" y1="${yy}" x2="${Wp-R}" y2="${yy}"/><text x="${L-5}" y="${yy+3}" text-anchor="end">${v}</text>`; }
+  let b='';
+  cont.forEach((v,i) => {
+    const h=v/max*ph, x=L+i*pw+1.5, w=pw-3;
+    b += `<g><title>${v} circuitos entre ${i?rot[i-1]:'0'} e ${rot[i]} km do POP</title>
+      <rect class="mark" x="${x}" y="${y(v)}" width="${w}" height="${Math.max(h,v?1.5:0)}" rx="3"/>
+      <rect class="hit" x="${x-1.5}" y="${T2}" width="${pw}" height="${ph}"/></g>`;
+    if(marcados.includes(i)) b += `<text x="${x+w/2}" y="${Hp-B+12}" text-anchor="middle">${rot[i]}</text>`;
+  });
+  const xt = L + 6*pw;
+  const alvo = `<line class="thr" x1="${xt}" y1="${T2-4}" x2="${xt}" y2="${T2+ph}"/>
+                <text class="thr-txt" x="${xt+4}" y="${T2-7}">alvo 3 km</text>
+                <text x="${L}" y="${T2-7}" >${nf.format(lista.filter(k=>k.dPop>3000).length)} acima do alvo</text>`;
+  $('#chart-hist').innerHTML = `${g}<line class="axis" x1="${L}" y1="${T2+ph}" x2="${Wp-R}" y2="${T2+ph}"/>${b}${alvo}`;
+}
+function renderFibra(a){
+  const max=Math.max(a.fibraHoje,a.fibraDepois,1);
+  $('#chart-fibra').innerHTML = `
+    <div class="bar-row">
+      <div class="bar-label"><span class="nm">Hoje · fibra dedicada por cliente</span><span class="vl">${nf1.format(a.fibraHoje/1000)} km</span></div>
+      <div class="bar-track"><span class="bar-fill" style="width:${a.fibraHoje/max*100}%"></span></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label"><span class="nm">Proposta · feeder + CTO + drops</span><span class="vl">${nf1.format(a.fibraDepois/1000)} km</span></div>
+      <div class="bar-track"><span class="bar-fill prop" style="width:${a.fibraDepois/max*100}%"></span></div>
+    </div>
+    <div class="bar-label" style="margin-top:2px">
+      <span class="nm">Redução</span>
+      <span class="trend">−${nf1.format(a.economiaFibra/1000)} km (${Math.round(a.economiaFibra/Math.max(a.fibraHoje,1)*100)}%)</span>
+    </div>`;
+}
+
+function renderOtimizacao(a){
+  const p=S.popProposto;
+  $('#opt-out').innerHTML = p ? `
+    <div class="eyebrow" style="margin-bottom:6px">Posição sugerida</div>
+    <div style="font-size:13px;font-weight:500;margin-bottom:2px">${esc(p.nome)}</div>
+    <div class="mono" style="font-size:11.5px;color:var(--ink-3)">${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</div>
+    <dl class="tt-grid" style="margin-top:9px">
+      <dt>Circuitos que se aproximam</dt><dd>${nf.format(p.atendidos)}</dd>
+      <dt>Encurtamento somado</dt><dd>${nf1.format(p.ganhoM/1000)} km</dd>
+      <dt>Migrações no plano</dt><dd>${nf.format(a.migracoes)}</dd>
+      <dt>Ganho médio por circuito</dt><dd>${fmtM(a.ganhoMedio)}</dd>
+      <dt>CTOs sugeridas</dt><dd>${a.ctos} · splitter 1:${S.splitter}</dd>
+    </dl>
+    <p style="font-size:11.5px;color:var(--ink-2);margin:10px 0 0">
+      A posição maximiza o encurtamento somado dos trechos, ponderado pela banda contratada, dentro da mancha urbana.
+      Arraste o mapa e use <b>Testar no mapa</b> para comparar com um imóvel disponível.
+    </p>
+    <button type="button" class="btn sm" id="btn-drop" style="margin-top:10px">Descartar proposta</button>
+  ` : `<p style="font-size:12.5px;color:var(--ink-2);margin:0">
+      Nenhuma proposta ativa. Rode a análise para o motor varrer a mancha urbana em passos de 480 m
+      e apontar onde um novo POP encurta mais fibra, ou use <b>Testar no mapa</b> para avaliar um endereço específico.
+    </p>`;
+  const d=$('#btn-drop');
+  if(d) d.onclick = () => { S.popProposto=null; S.plano=montarPlano(filtrar()); S.analise=resumo(filtrar()); sujar(); renderTudo(); };
+}
+
+/* ── 16. Tabelas ─────────────────────────────────────────────────────────── */
+const ordem = {mig:{col:'ganho',dir:-1}, cto:{col:'clientes',dir:-1}};
+function renderPlano(){
+  const o=ordem.mig, linhas=[...S.plano];
+  const val = {id:p=>p.c.id, bairro:p=>p.c.bairro, de:p=>p.de, para:p=>p.para, ganho:p=>p.ganho, motivo:p=>p.motivo};
+  linhas.sort((a,b)=>{ const x=val[o.col](a), y=val[o.col](b); return (x>y?1:x<y?-1:0)*o.dir; });
+  const corpo=$('#tbl-mig tbody');
+  $('#mig-count').textContent = S.plano.length ? nf.format(S.plano.length)+' circuitos' : '';
+  if(!linhas.length){ corpo.innerHTML = `<tr><td colspan="6" class="empty">Nenhum circuito com ganho acima de ${fmtM(S.limiar)} na consulta atual.</td></tr>`; return; }
+  corpo.innerHTML = linhas.slice(0,250).map(p => `
+    <tr data-id="${p.c.id}" class="${S.sel&&S.sel.id===p.c.id?'sel':''}">
+      <td class="id">${p.c.id}</td>
+      <td>${esc(p.c.bairro)}</td>
+      <td class="id">${p.de}</td>
+      <td class="id">${p.para}${p.proposto?' ★':''}</td>
+      <td class="num trend">−${fmtM(p.ganho)}</td>
+      <td class="motivo" title="${esc(p.detalhe)}">${esc(p.motivo)}</td>
+    </tr>`).join('') + (linhas.length>250 ? `<tr><td colspan="6" class="empty">+ ${nf.format(linhas.length-250)} linhas — refine a consulta para ver o restante.</td></tr>` : '');
+  corpo.querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => {
+    const k=CIRCUITOS.find(c=>c.id===tr.dataset.id);
+    S.sel=k; view.cx=k.x; view.cy=k.y; view.scale=Math.max(view.scale,0.5);
+    sujar(); renderDetalhe(); renderPlano(); pintar();
+  });
+}
+function renderCTOs(){
+  const o=ordem.cto, linhas=[...S.ctos];
+  const val = {id:c=>c.id, bairro:c=>c.bairro, clientes:c=>c.clientes, ocup:c=>c.clientes/c.splitter, fibra:c=>c.economiaFibra, margem:c=>c.margem};
+  linhas.sort((a,b)=>{ const x=val[o.col](a), y=val[o.col](b); return (x>y?1:x<y?-1:0)*o.dir; });
+  $('#cto-count').textContent = S.ctos.length ? nf.format(S.ctos.length)+' caixas' : '';
+  const corpo=$('#tbl-cto tbody');
+  if(!linhas.length){ corpo.innerHTML = `<tr><td colspan="6" class="empty">Nenhum agrupamento com 3 ou mais clientes elegíveis dentro de ${S.raioCTO} m.</td></tr>`; return; }
+  corpo.innerHTML = linhas.slice(0,250).map(c => `
+    <tr data-cto="${c.id}">
+      <td class="id">${c.id}</td>
+      <td>${esc(c.bairro)}<br><span style="color:var(--ink-3);font-size:11px">${esc(c.ref)}</span></td>
+      <td class="num">${c.clientes}</td>
+      <td class="num">${c.clientes}/${c.splitter}</td>
+      <td class="num trend">${nf1.format(c.economiaFibra/1000)} km</td>
+      <td class="num">${pillMargem(c.margem)}</td>
+    </tr>`).join('');
+  corpo.querySelectorAll('tr[data-cto]').forEach(tr => tr.onclick = () => {
+    const c=S.ctos.find(x=>x.id===tr.dataset.cto);
+    view.cx=c.x; view.cy=c.y; view.scale=Math.max(view.scale,0.7); sujar(); pintar();
+  });
+}
+document.querySelectorAll('#tbl-mig thead th, #tbl-cto thead th').forEach(th => {
+  th.onclick = () => {
+    const tabela = th.closest('table').id==='tbl-mig' ? 'mig' : 'cto';
+    const o=ordem[tabela], col=th.dataset.sort;
+    o.dir = o.col===col ? -o.dir : -1; o.col=col;
+    th.closest('thead').querySelectorAll('th').forEach(x=>x.removeAttribute('aria-sort'));
+    th.setAttribute('aria-sort', o.dir===-1?'descending':'ascending');
+    tabela==='mig' ? renderPlano() : renderCTOs();
+  };
+});
+$('#btn-csv').onclick = async () => {
+  const linhas = [['circuito','cliente','endereco','bairro','lat','lng','pop_atual','pop_destino','ganho_m','motivo']]
+    .concat(S.plano.map(p => [p.c.id,p.c.cliente,p.c.endereco,p.c.bairro,p.c.lat,p.c.lng,p.de,p.para,Math.round(p.ganho),p.motivo]));
+  const csv = linhas.map(l => l.map(v => /[,";]/.test(String(v)) ? '"'+String(v).replace(/"/g,'""')+'"' : v).join(';')).join('\n');
+  const btn=$('#btn-csv'); const antes=btn.textContent;
+  try{ await navigator.clipboard.writeText(csv); btn.textContent='Copiado ✓'; }
+  catch(e){ btn.textContent='Copie da console'; console.log(csv); }
+  setTimeout(()=>btn.textContent=antes, 1800);
+};
+
+/* ── 17. Detalhe do circuito ─────────────────────────────────────────────── */
+function renderDetalhe(){
+  const el=$('#detail'), k=S.sel;
+  if(!k){
+    el.innerHTML = `<p style="font-size:12.5px;color:var(--ink-2);margin:0">
+      Clique em um ponto do mapa ou em uma linha do plano para ver o circuito, a rota até o POP e a recomendação.</p>`;
+    return;
+  }
+  const mig = S.plano.find(p=>p.c.id===k.id);
+  const cto = S.ctos.find(c=>c.itens.some(i=>i.id===k.id));
+  el.innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
+      <span class="mono" style="font-size:13px;font-weight:600">${k.id}</span>${pillStatus(k.status)}
+    </div>
+    <div style="font-size:12.5px">${esc(k.cliente)}</div>
+    <div style="font-size:11.5px;color:var(--ink-3);margin-bottom:9px">${esc(k.endereco)} — ${esc(k.bairro)}</div>
+    <dl class="tt-grid">
+      <dt>Coordenada</dt><dd>${k.lat.toFixed(5)}, ${k.lng.toFixed(5)}</dd>
+      <dt>Acesso</dt><dd>${TECS[k.tec]}</dd>
+      <dt>Banda / SLA</dt><dd>${k.banda} Mbps · ${k.sla}</dd>
+      <dt>POP atual</dt><dd>${k.pop} · ${fmtM(k.dPop)}</dd>
+      <dt>Rota estimada</dt><dd>${fmtM(rotaM(k.dPop))}</dd>
+      <dt>Perda no enlace</dt><dd>${nf1.format(k.perda)} dB</dd>
+      <dt>Receita/mês</dt><dd>${fmtBRL(k.mrr)}</dd>
+    </dl>
+    <div style="margin-top:11px;padding-top:10px;border-top:1px solid var(--line)">
+      <div class="eyebrow" style="margin-bottom:5px">Recomendação</div>
+      ${mig ? `<div style="font-size:12.5px">Migrar para <b>${mig.para}</b> — ${esc(mig.paraNome)}, encurtando <span class="trend">${fmtM(mig.ganho)}</span>.</div>
+              <div style="font-size:11.5px;color:var(--ink-3);margin-top:3px">${esc(mig.motivo)}</div>`
+            : `<div style="font-size:12.5px;color:var(--ink-2)">Já está no POP mais próximo — sem ganho acima do limiar de ${fmtM(S.limiar)}.</div>`}
+      ${cto ? `<div style="font-size:12.5px;margin-top:7px">Entra na <b>${cto.id}</b> com ${cto.clientes} clientes (1:${cto.splitter}), margem óptica de ${nf1.format(cto.margem)} dB.</div>`
+            : k.eleg ? `<div style="font-size:12.5px;color:var(--ink-2);margin-top:7px">Elegível a GPON, mas isolado: não há 3 clientes elegíveis em ${S.raioCTO} m.</div>`
+                     : `<div style="font-size:12.5px;color:var(--ink-2);margin-top:7px">Permanece dedicado — ${k.sla==='Ouro'?'SLA Ouro':'banda contratada alta'} exige fibra ponto a ponto.</div>`}
+    </div>`;
+}
+function marcarLinha(){
+  document.querySelectorAll('#tbl-mig tbody tr').forEach(tr =>
+    tr.classList.toggle('sel', !!S.sel && tr.dataset.id===S.sel.id));
+}
+</script>
+
+<script>
+"use strict";
+/* ── 18. Legenda dos pontos (acompanha o critério de cor) ────────────────── */
+function renderLegendaPontos(){
+  const el=$('#legend-dots');
+  if(S.cor==='status'){
+    el.innerHTML = `<div style="display:flex;flex-direction:column;gap:4px">
+      <span class="eyebrow">Estado do circuito</span>
+      ${Object.entries(STATUS).map(([k,s]) => `<span style="display:flex;align-items:center;gap:6px">
+        <svg viewBox="0 0 12 12" width="12" height="12"><circle cx="6" cy="6" r="3.6" fill="${s.cor}"/></svg>${s.rot}</span>`).join('')}
+    </div>`;
+  } else if(S.cor==='dist'){
+    el.innerHTML = `<div style="display:flex;flex-direction:column;gap:4px;width:100%">
+      <span class="eyebrow">Distância ao POP</span>
+      <span class="legend-ramp" style="background:linear-gradient(90deg,${T.rampaDist.join(',')})"></span>
+      <span class="legend-scale" style="width:100%"><span>0</span><span>7 km+</span></span>
+    </div>`;
+  } else {
+    el.innerHTML = `<div style="display:flex;flex-direction:column;gap:4px">
+      <span class="eyebrow">Elegibilidade GPON</span>
+      <span style="display:flex;align-items:center;gap:6px"><svg viewBox="0 0 12 12" width="12" height="12"><circle cx="6" cy="6" r="3.6" fill="var(--accent)"/></svg>Consolidável em CTO</span>
+      <span style="display:flex;align-items:center;gap:6px"><svg viewBox="0 0 12 12" width="12" height="12"><rect x="2.6" y="2.6" width="6.8" height="6.8" fill="var(--ink-3)"/></svg>Permanece dedicado</span>
+    </div>`;
+  }
+}
+
+/* ── 19. Ciclo de render ─────────────────────────────────────────────────── */
+let renderizando=false;
+function renderTudo(){
+  if(renderizando) return; renderizando=true;
+  visiveis = filtrar();
+  S.ctos  = sugerirCTOs(visiveis, S.raioCTO, S.splitter);
+  S.plano = montarPlano(visiveis);
+  const a  = S.analise = resumo(visiveis);
+  renderKPIs(a); renderPOPs(visiveis); renderGraficoPOP(visiveis); renderHistograma(visiveis);
+  renderFibra(a); renderOtimizacao(a); renderPlano(); renderCTOs(); renderDetalhe(); renderLegendaPontos();
+  $('#map-count').textContent = `${nf.format(visiveis.length)} de ${nf.format(CIRCUITOS.length)} circuitos`;
+  $('#heat-max').textContent = 'alta';
+  $('#foot-n').textContent = `${nf.format(CIRCUITOS.length)} circuitos · ${POPS.length} POPs · ${BAIRROS.length} bairros`;
+  marcarLinha(); sujar(); pintar();
+  renderizando=false;
+}
+
+/* ── 20. Controles ───────────────────────────────────────────────────────── */
+function popular(sel, itens){
+  const el=$(sel);
+  el.insertAdjacentHTML('beforeend', itens.map(i => `<option value="${i[0]}">${i[1]}</option>`).join(''));
+}
+popular('#f-bairro', [...new Set(CIRCUITOS.map(k=>k.bairro))].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(b=>[b,b]));
+popular('#f-pop', POPS.map(p=>[p.id, `${p.letra} · ${p.nome}`]));
+popular('#f-tec', Object.entries(TECS));
+popular('#f-status', Object.entries(STATUS).map(([k,v])=>[k,v.rot]));
+
+let deb=null;
+$('#q').addEventListener('input', e => { S.q=e.target.value; clearTimeout(deb); deb=setTimeout(renderTudo,180); });
+$('#f-bairro').onchange = e => { S.bairro=e.target.value; renderTudo(); };
+$('#f-pop').onchange    = e => { S.pop=e.target.value; renderTudo(); };
+$('#f-tec').onchange    = e => { S.tec=e.target.value; renderTudo(); };
+$('#f-status').onchange = e => { S.status=e.target.value; renderTudo(); };
+$('#f-color').onchange  = e => { S.cor=e.target.value; renderLegendaPontos(); pintar(); };
+$('#f-banda').oninput = e => {
+  S.banda=+e.target.value; $('#f-banda-v').textContent = S.banda ? S.banda+' Mbps' : 'qualquer'; renderTudo();
+};
+$('#f-dist').oninput = e => {
+  S.dmax=+e.target.value;
+  $('#f-dist-v').textContent = S.dmax>=12000 ? 'sem limite' : fmtM(S.dmax);
+  renderTudo();
+};
+$('#o-raio').oninput = e => { S.raioCTO=+e.target.value; $('#o-raio-v').textContent=S.raioCTO+' m'; renderTudo(); };
+$('#o-portas').oninput = e => {
+  S.splitter=[8,16,32][+e.target.value]; $('#o-portas-v').textContent='1:'+S.splitter; renderTudo();
+};
+$('#o-limiar').oninput = e => { S.limiar=+e.target.value; $('#o-limiar-v').textContent=fmtM(S.limiar); renderTudo(); };
+for(const [id,chave] of [['l-heat','heat'],['l-dots','dots'],['l-cluster','cluster'],['l-links','links'],['l-cov','cov'],['l-vor','vor'],['l-cto','cto'],['l-base','base']]){
+  $('#'+id).onchange = e => { S.camadas[chave]=e.target.checked; sujar(); pintar(); };
+}
+$('#btn-clear').onclick = () => {
+  Object.assign(S, {q:'', bairro:'', pop:'', tec:'', status:'', banda:0, dmax:12000, sel:null});
+  $('#q').value=''; ['#f-bairro','#f-pop','#f-tec','#f-status'].forEach(s=>$(s).value='');
+  $('#f-banda').value=0; $('#f-banda-v').textContent='qualquer';
+  $('#f-dist').value=12000; $('#f-dist-v').textContent='sem limite';
+  enquadrar(MANCHA,0.06); renderTudo();
+};
+$('#btn-run').onclick = () => {
+  const btn=$('#btn-run'); btn.textContent='Calculando…';
+  setTimeout(() => {
+    rodarAnalise(); renderTudo();
+    if(S.popProposto){ view.cx=S.popProposto.x; view.cy=S.popProposto.y; view.scale=Math.max(view.scale,0.09); sujar(); pintar(); }
+    btn.textContent='Sugerir POP e CTOs';
+  }, 30);
+};
+$('#btn-place').onclick = () => {
+  S.posicionando=!S.posicionando;
+  $('#btn-place').setAttribute('aria-pressed', String(S.posicionando));
+  cv.classList.toggle('placing', S.posicionando);
+  $('#map-hint').innerHTML = S.posicionando
+    ? '<b>Clique no mapa</b> para testar um POP nessa posição. O plano de migração recalcula na hora.'
+    : 'Arraste para navegar, role para dar zoom. <b>Reduza o zoom</b> e os circuitos se agrupam por quantidade.';
+};
+
+/* ── 21. Tema ────────────────────────────────────────────────────────────── */
+const raiz=document.documentElement;
+function aplicarTema(t){
+  if(t==='system') raiz.removeAttribute('data-theme'); else raiz.setAttribute('data-theme',t);
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet===t)));
+  try{ localStorage.setItem('gpon-tema', t); }catch(e){}
+  requestAnimationFrame(() => { lerTokens(); renderLegendaPontos(); pintar(); });
+}
+document.querySelectorAll('[data-theme-set]').forEach(b => b.onclick = () => aplicarTema(b.dataset.themeSet));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { lerTokens(); renderLegendaPontos(); pintar(); });
+
+/* ── 22. Início ──────────────────────────────────────────────────────────── */
+CIRCUITOS.forEach((k,i) => { k.fase = (i*0.6180339887)%1; });
+let temaInicial='system';
+try{ temaInicial = localStorage.getItem('gpon-tema') || 'system'; }catch(e){}
+if(temaInicial!=='system') raiz.setAttribute('data-theme', temaInicial);
+document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet===temaInicial)));
+
+lerTokens();
+redimensionar();
+enquadrar(MANCHA, 0.06);
+rodarAnalise();
+renderTudo();
+new ResizeObserver(() => { redimensionar(); pintar(); }).observe(wrap);
+if(!REDUZIDO) laco(0); else pintar();
+</script>
+
+</body>
+</html>
