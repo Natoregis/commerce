@@ -7,7 +7,7 @@ import { bandeira } from './mundo.js'
 import { desenhoPeca, efeitoPeca, nomePeca, limparPecas } from './pecas.js'
 import { abrirPodio, fecharPodio } from './podio.js'
 import { VOLTAS_RANK, ranking, recorde, anotar, juntar, pacote, pacotes } from './recordes.js'
-import { Fantasma, fantasma, melhorFantasma, gravar, juntarFantasma, pacoteFantasma, pacotesFantasma } from './fantasma.js'
+import { Fantasma, fantasma, melhorFantasma, fantasmaCasa, gravar, juntarFantasma, pacoteFantasma, pacotesFantasma } from './fantasma.js'
 import { PASSA_DUPLA, nomeChave, chaveDupla, novaDupla, limparDupla, lerDupla, guardarDupla, maisLonge } from './dupla.js'
 import { CONQUISTAS, quandoGanhar, tem, quanto, total, ganhar, somar, visitar } from './conquistas.js'
 import { Tela } from './render.js'
@@ -136,7 +136,7 @@ function receber(m) {
 function largar(m) {
   const js = m.grid.map((id) => estado.js.find((j) => j.id === id)).filter(Boolean), pista = montarPista(m.idx, m.sorteio), p = m.grid.includes(meuId) ? eu() : null
   corrida?.fim(); demo = null
-  const id = pista.def.id, f = estado.relogio ? fantasma(id, fantDe) || melhorFantasma(id) : null; rival = f && { nome: f.nome, tempo: f.tempo }
+  const id = pista.def.id, f = estado.relogio ? fantasma(id, fantDe) || melhorFantasma(id) || fantasmaCasa(pista) : null; rival = f && { nome: f.nome, tempo: f.tempo }
   corrida = new Corrida({ tela, pista, eu: p, js, voltas: m.voltas, manda, recorde: recorde(id, 'v')?.[3], relogio: estado.relogio, fantasma: f && new Fantasma(f), aoGravar: (tempo, q) => {
     if (gravar(id, { nome: p.nome, look: p.look, tempo, q }) && con) { if (sala) sala.todos(pacoteFantasma(id)); else con.enviar(pacoteFantasma(id)) }
   } }); if (location.hash === '#teste') window.corrida = corrida
@@ -425,7 +425,7 @@ function anotarRecordes() {
 function escolhaFantasma(id) {
   const a = fantasma(id, 'meu'), b = fantasma(id, 'turma'), txt = (f, n) => `${n} ${tempoTxt(f.tempo)}`
   if (a && b) return h('div.chips.quem', {}, ...[['meu', txt(a, 'Eu')], ['turma', txt(b, b.nome)]].map(([k, t]) => h('button.chip', { type: 'button', 'aria-pressed': String(k === fantDe), onclick: () => { som.fx('clique'); fantDe = k; desenharRecordes() } }, t)))
-  return h('p.rec', {}, a || b ? `👻 ${txt(a || b, a ? 'Seu fantasma:' : b.nome + ':')}` : '👻 Corra 3 voltas para gravar o seu')
+  return h('p.rec', {}, a || b ? `👻 ${txt(a || b, a ? 'Seu fantasma:' : b.nome + ':')}` : '👻 Ainda sem o seu: corra com o da casa')
 }
 function abrirRecordes() { desenharRecordes(); mostrar('recordes') }
 function desenharRecordes() {
@@ -446,7 +446,7 @@ function desenharRelogio() {
   const u = estado.ultimo, l = u.linhas[0], df = rival && l.tempo ? l.tempo - rival.tempo : null, r = recorde(PISTAS[u.idx].id, 'c')
   $('resTit').textContent = !l.tempo ? PISTAS[u.idx].nome : df === null ? 'Fantasma gravado!' : df < 0 ? 'Fantasma vencido!' : 'O fantasma ganhou'
   const linha = (cl, t, v) => h('tr' + cl, {}, h('td', {}, t), h('td', {}, v))
-  $('tabRes').replaceChildren(...[linha('.eu', 'Seu tempo', l.tempo ? tempoTxt(l.tempo) : 'não chegou'), rival && linha('', `Fantasma (${rival.nome})`, tempoTxt(rival.tempo)), df !== null && linha(df < 0 ? '.bom' : '.mau', 'Diferença', `${df < 0 ? '−' : '+'}${segundos(df)} s`), linha('', 'Sua melhor volta', l.volta ? tempoTxt(l.volta) : '—'), r && linha('', `Recorde (${r[0]})`, tempoTxt(r[3]))].filter(Boolean))
+  $('tabRes').replaceChildren(...[linha('.eu', 'Seu tempo', l.tempo ? tempoTxt(l.tempo) : 'não chegou'), rival && linha('', rival.nome === 'Fantasma' ? 'Fantasma da casa' : `Fantasma (${rival.nome})`, tempoTxt(rival.tempo)), df !== null && linha(df < 0 ? '.bom' : '.mau', 'Diferença', `${df < 0 ? '−' : '+'}${segundos(df)} s`), linha('', 'Sua melhor volta', l.volta ? tempoTxt(l.volta) : '—'), r && linha('', `Recorde (${r[0]})`, tempoTxt(r[3]))].filter(Boolean))
   $('bSeguir').hidden = false; $('bSeguir').textContent = 'De novo'
 }
 function desenharResultado() {

@@ -6,6 +6,16 @@ import { sprite, spritesCarro, fundo, tela, tom, FUNDO_W, FUNDO_H, CARRO_W, CARR
 const VISAO = 170, CAM_H = 1050, CAM_D = 0.84, FRENTE = 1120
 const CARRO_MUNDO = 470 // largura do sprite inteiro, com folga lateral
 
+// Fantasma: o mesmo carro, puxado para o azul claro.
+const palidos = new WeakMap()
+function palido(im) {
+  if (!palidos.has(im)) {
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(200,244,255,.5)'; g.fillRect(0, 0, c.width, c.height); palidos.set(im, c)
+  }
+  return palidos.get(im)
+}
+
 export class Tela {
   constructor(canvas) {
     this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false })
@@ -158,7 +168,7 @@ export class Tela {
       for (; q < atras.length && atras[q].d / SEG >= n; q++) {
         const { o, d } = atras[q], i = Math.min(V - 1, Math.max(0, d / SEG - f0)), a = Math.floor(i), f = i - a, k = CAM_D / Math.max(330, d)
         const px = X[a] + (X[a + 1] - X[a]) * f, py = Y[a] + (Y[a + 1] - Y[a]) * f, rw = (S[a] + (S[a + 1] - S[a]) * f) * ROAD * ex
-        g.globalAlpha = o.fantasma || 1; cola(spritesCarro(o.look).frente, px + rw * o.x, Math.min(H + 4, py) - (o.y || 0) * k * ey, CARRO_MUNDO * 1.25 * k * ex, C[a] + 4); g.globalAlpha = 1
+        g.globalAlpha = o.fantasma || 1; cola(o.fantasma ? palido(spritesCarro(o.look).frente) : spritesCarro(o.look).frente, px + rw * o.x, Math.min(H + 4, py) - (o.y || 0) * k * ey, CARRO_MUNDO * 1.25 * k * ex, C[a] + 4); g.globalAlpha = 1
       }
     }
   }
@@ -193,7 +203,7 @@ export class Tela {
     if (o.look.neon) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 + Math.sin(this.t * 6) * 0.08; g.fillStyle = o.look.neon; g.beginPath(); g.ellipse(x, y, sh * 1.18, h * 0.13, 0, 0, 7); g.fill(); g.restore() }
     g.save(); g.globalAlpha *= 0.42; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y - 1, sh, h * 0.08, 0, 0, 7); g.fill(); g.restore()
     const e = o.dir > 0.3 ? 1 : o.dir < -0.3 ? -1 : 0
-    const im = spritesCarro(o.look)[e + ',' + (o.freio ? 1 : 0)]
+    const im0 = spritesCarro(o.look)[e + ',' + (o.freio ? 1 : 0)], im = o.fantasma ? palido(im0) : im0
     const pulo = o.y ? 0 : Math.sin(this.t * 42 + x) * (o.vel > 1500 ? 0.45 : 0)
     const X = Math.round(x - w / 2), Y = Math.round(y - h - sobe + pulo), some = Math.max(0, y - sobe - corte)
     g.imageSmoothingEnabled = w < CARRO_W * 0.85 // reduzido sem suavizar, o carro perde linhas do desenho
@@ -208,7 +218,7 @@ export class Tela {
     if (o.pulso && w > 8) { g.strokeStyle = '#ffe45c'; g.lineWidth = 1; for (let i = 0; i < 3; i++) { g.beginPath(); let a = x + (Math.random() - 0.5) * w * 0.8, b = B - h; g.moveTo(a, b); for (let j = 0; j < 4; j++) { a += (Math.random() - 0.5) * w * 0.25; b += h * 0.28; g.lineTo(a, b) } g.stroke() } }
     if (o.eu) { this.euX = x; this.euY = B; this.euW = w }
     else if (o.nome && comNome && w > 13) {
-      const t = Math.max(10, Math.min(20, Math.round((w / 5) / 10) * 10)); g.font = `${t}px "Jersey 10"`; g.textAlign = 'center'
+      const t = Math.max(10, Math.min(20, Math.round((w / 5) / 10) * 10)); g.font = `${t}px "Jersey 10"`; g.textAlign = 'center'; if (o.fantasma) g.globalAlpha = Math.min(1, g.globalAlpha * 1.6) // o nome continua legível
       const y0 = Math.round(B - h - 3); g.fillStyle = '#14121f'; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.fillText(o.nome, Math.round(x) + a, y0 + b)
       g.fillStyle = o.par ? '#ffc81f' : o.fantasma ? '#ffffff' : tom(o.look.c1, 0.55); g.fillText(o.nome, Math.round(x), y0)
     }
