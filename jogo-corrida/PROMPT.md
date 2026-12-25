@@ -35,7 +35,8 @@ Crie um jogo de corrida multiplayer completo para navegador, no estilo dos clás
 - Vácuo atrás de outro carro, batidas, dano que reduz a velocidade e largada perfeita.
 
 **Controles**
-- Celular: botões de esquerda, direita, acelerar, frear, nitro, item, buzina e olhar para trás, com vários dedos ao mesmo tempo.
+- Quando o primeiro cruza a chegada, a corrida acaba sozinha em 10 segundos; quem não completou é classificado pela posição na pista.
+- Celular: analógico para virar (nasce onde o dedo encosta, no canto esquerdo) e botões de acelerar, frear, nitro, item, buzina e olhar para trás, com vários dedos ao mesmo tempo.
 - Olhar para trás abre um retrovisor no alto da tela, com os carros de trás vistos de frente.
 - Teclado e controle Bluetooth. Funciona com o celular deitado ou em pé.
 

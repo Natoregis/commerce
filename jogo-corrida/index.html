@@ -74,7 +74,7 @@
   <div class="h-top"><div><small>Volta</small><b id="volta">1/3</b></div><div><small>Tempo</small><b id="tempo">0:00.00</b></div><div class="so-pil"><small>Dinheiro</small><b id="grana">$0</b></div></div>
   <div class="h-dir"><canvas id="mapa" width="132" height="132" aria-hidden="true"></canvas><button class="tx" data-abre="ajustes" aria-label="Ajustes">☰</button></div>
   <canvas id="retrovisor" width="240" height="72" role="img" aria-label="Retrovisor"></canvas>
-  <div class="h-msg" aria-live="polite"><b id="msg"></b><span id="submsg"></span></div>
+  <div class="h-msg" aria-live="polite"><em id="fimEm" aria-live="off"></em><b id="msg"></b><span id="submsg"></span></div>
   <div id="flutua" aria-hidden="true"></div>
   <div id="item" class="so-pil"><span id="itemIc"></span><small id="itemNm"></small></div>
   <div class="h-pai so-pil">
@@ -82,7 +82,8 @@
     <div class="barras"><div><small>Nitro</small><span id="nitros"></span></div><div><small>Dano</small><i id="dano"></i></div></div>
   </div>
   <div class="toque so-pil">
-    <div class="t-esq"><button data-t="retro" class="p" aria-label="Olhar para trás">ATRÁS</button><button data-t="buzina" class="p" aria-label="Buzina">📣</button><button data-t="esq" aria-label="Virar à esquerda">◀</button><button data-t="dir" aria-label="Virar à direita">▶</button></div>
+    <div class="alav" role="img" aria-label="Analógico: arraste para os lados para virar"><div class="aro"><b></b></div></div>
+    <div class="t-esq"><button data-t="retro" class="p" aria-label="Olhar para trás">ATRÁS</button><button data-t="buzina" class="p" aria-label="Buzina">📣</button></div>
     <div class="t-dir"><button data-t="item" class="p" id="tItem" aria-label="Usar item">·</button><button data-t="nitro" class="nit" aria-label="Nitro">NITRO<i id="tNitroN">3</i></button><button data-t="freio" class="fre" aria-label="Freio">FREIO</button><button data-t="gas" class="gas" aria-label="Acelerar">ACELERA</button></div>
   </div>
 </section>
@@ -94,7 +95,7 @@
   <table class="teclas">
     <tr><td>Dirigir</td><td><kbd>←</kbd> <kbd>→</kbd> ou <kbd>A</kbd> <kbd>D</kbd></td></tr><tr><td>Acelerar / frear</td><td><kbd>↑</kbd> <kbd>↓</kbd> ou <kbd>W</kbd> <kbd>S</kbd></td></tr>
     <tr><td>Nitro</td><td><kbd>Espaço</kbd></td></tr><tr><td>Usar item</td><td><kbd>E</kbd> ou <kbd>Shift</kbd></td></tr><tr><td>Olhar para trás (retrovisor)</td><td><kbd>C</kbd></td></tr><tr><td>Buzina</td><td><kbd>H</kbd></td></tr></table>
-  <p>No celular, os botões aparecem na tela. Controle Bluetooth também funciona.</p>
+  <p>No celular, encoste o dedo no canto esquerdo e arraste para os lados para virar. Os outros botões aparecem na tela. Controle Bluetooth também funciona.</p>
   <ul>
     <li><b>Dinheiro</b>: o primeiro que passa leva; some para quem vem atrás e volta na volta seguinte.</li>
     <li><b>Óleo</b>: a tela borra e o carro escorrega.</li>
@@ -102,6 +103,7 @@
     <li><b>Rampa</b>: no ar você passa por cima de tudo.</li>
     <li><b>Caixa roxa</b>: dá um item. Quem está atrás tira itens melhores.</li>
     <li><b>Vácuo</b>: cole atrás de outro carro para ganhar velocidade.</li>
+    <li><b>Fim da corrida</b>: quando o primeiro chega, os outros têm 10 segundos. Quem não completar pontua pela posição na pista.</li>
     <li><b>Largada perfeita</b>: aperte o acelerador (ou o nitro) logo antes do “JÁ!”.</li>
   </ul></div><form method="dialog"><button class="bt pri">Entendi</button></form></dialog>
 <dialog id="ajustes"><h2>Ajustes</h2>
