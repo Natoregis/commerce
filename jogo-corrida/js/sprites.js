@@ -46,14 +46,36 @@ const FORMA = {
 }
 export const CARRO_W = 124, CARRO_H = 78
 
+// números da placa em traços retos, para não borrar em nenhum tamanho
+const TRACO = [0x77, 0x24, 0x5d, 0x6d, 0x2e, 0x6b, 0x7b, 0x25, 0x7f, 0x6f]
+function algarismo(g, n, x, y) {
+  if (n === 7) ret(g, '#1b1a28', x, y, 2, 1);
+  [[1, 0, 3, 1], [0, 0, 1, 4], [4, 0, 1, 4], [1, 3, 3, 1], [0, 3, 1, 4], [4, 3, 1, 4], [1, 6, 3, 1]].forEach((r, i) => { if (TRACO[n] >> i & 1) ret(g, '#1b1a28', x + r[0], y + r[1], r[2], r[3]) })
+}
+
 function carro(v, esterco, freio, frente) {
   const F = FORMA[v.car], c = tela(CARRO_W, CARRO_H), g = c.getContext('2d')
-  const cx = CARRO_W / 2, chao = CARRO_H - 3, vao = F.vao || 3
-  // quanto mais alto o ponto, mais ele desloca: dá a impressão de o carro virar
-  const X = (x, y) => cx + x + esterco * (chao - y) * 0.2
+  const chao = CARRO_H - 3, vao = F.vao || 3, e = esterco
+  // Virando: a traseira inteira (com rodas) vai para um lado, a lateral aparece do outro
+  // e a cabine, que fica mais à frente, desloca um pouco para dentro da curva.
+  const cx = CARRO_W / 2 - e * 5, cab = chao - vao - F.alt
+  let rigido = false
+  const X = (x, y) => cx + x + (rigido ? 0 : e * Math.max(0, cab - y) * 0.2)
   const P = (cor, ...p) => { const q = []; for (let i = 0; i < p.length; i += 2) q.push(X(p[i], p[i + 1]), p[i + 1]); pol(g, cor, ...q) }
   const { c1, c2 } = v, claro = tom(c1, 0.38), esc = tom(c1, -0.32), esc2 = tom(c1, -0.58)
   const baixo = chao - vao, topo = baixo - F.alt, teto = topo - F.th, b = F.b
+  // roda da frente e lateral, só do lado que a curva mostra
+  if (e || F.f1) for (const l of F.f1 ? [-1, 1] : [e]) {
+    const w = F.f1 ? 13 : 9, x = F.f1 ? l * 38 + e * 9 : e * (b + 5), h = F.ph * 0.8
+    ret(g, '#101017', cx + x - w / 2, chao - 5 - h, w, h); ret(g, '#2a2a35', cx + x - w / 2 + 1, chao - 5 - h, w - 2, 2)
+  }
+  if (e && !F.f1) {
+    pol(g, esc, cx + e * (b - 9), topo, cx + e * (b + 5), topo + 2, cx + e * (b + 10), topo + 6, cx + e * (b + 10), baixo - 9, cx + e * (b - 5), baixo - 1)
+    pol(g, esc2, cx + e * (b - 2), baixo - 8, cx + e * (b + 10), baixo - 13, cx + e * (b + 10), baixo - 9, cx + e * (b - 5), baixo - 1)
+    ret(g, '#101017', cx + e * (b + 6) - 4, chao - 5 - F.ph * 0.62, 8, F.ph * 0.62)
+    P(esc2, e * (F.tt - 2), teto, e * (F.tt + 5), teto + 2, e * (F.tb + 9), topo + 2, e * (F.tb - 2), topo + 2)
+    P('#16223a', e * F.tt, teto + 4, e * (F.tt + 4), teto + 5, e * (F.tb + 6), topo - 1, e * F.tb, topo - 1)
+  }
   // pneus
   for (const l of [-1, 1]) {
     const x = l * (b - (F.f1 ? -14 : F.pw / 2 - 1)) - F.pw / 2
@@ -114,15 +136,20 @@ function carro(v, esterco, freio, frente) {
     }
     // placa com o número
     if (!frente) ret(g, '#f4f1e4', X(-10, baixo - 10) | 0, baixo - 12, 20, 9)
-    g.fillStyle = '#1b1a28'; g.font = '11px "Jersey 10", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'
-    if (!frente) g.fillText(String(v.num).padStart(2, '0'), X(0, baixo - 8), baixo - 7)
+    if (!frente) [...String(v.num).padStart(2, '0')].forEach((n, i) => algarismo(g, +n, (X(-10, baixo) | 0) + 4 + i * 7, baixo - 11))
     // escapamentos
     const es = F.esc === 1 ? [20] : F.esc === 2 ? [-22, 22] : [-6, 0, 6]
     if (frente) for (let y = 0; y < 3; y++) P('#0e0e15', -15, baixo - 14 + y * 3, -15, baixo - 16 + y * 3, 15, baixo - 16 + y * 3, 15, baixo - 14 + y * 3) // grade
     else for (const x of es) { bola(g, '#c9ccd6', cx + x, baixo - 1, 3); bola(g, '#1a1a22', cx + x, baixo - 1, 1.7) }
-    // aerofólio
+    // aerofólio (peça rígida; nos carros altos vai em cima do teto, para não tampar o vidro)
+    rigido = true
+    const alto = F.th >= 20
     if (v.asa === 'baixo') { P(esc2, -b + 9, topo + 1, -b + 7, topo - 4, b - 7, topo - 4, b - 9, topo + 1); P(c1, -b + 7, topo - 2, -b + 6, topo - 5, b - 6, topo - 5, b - 7, topo - 2) }
-    if (v.asa === 'gt') {
+    if (v.asa === 'gt' && alto) {
+      const d = e * F.th * 0.2, m = F.tt + 3, y = teto - 4, A = (cor, x0, y0, w, h) => ret(g, cor, Math.round(cx + d + x0), y0, w, h)
+      A('#1c1c26', -16, y, 4, 6); A('#1c1c26', 12, y, 4, 6); A(tom(c2, -0.35), -m, y, m * 2, 3); A(c2, -m, y - 3, m * 2, 3); A(esc2, -m - 2, y - 5, 3, 10); A(esc2, m - 1, y - 5, 3, 10)
+    }
+    if (v.asa === 'gt' && !alto) {
       const y = Math.min(topo - 11, teto + 6)
       P('#1c1c26', -22, topo + 1, -22, y, -18, y, -18, topo + 1); P('#1c1c26', 18, topo + 1, 18, y, 22, y, 22, topo + 1)
       P(tom(c2, -0.35), -b + 2, y + 3, -b + 2, y - 1, b - 2, y - 1, b - 2, y + 3); P(c2, -b + 2, y, -b + 2, y - 3, b - 2, y - 3, b - 2, y)

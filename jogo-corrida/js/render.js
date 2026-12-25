@@ -121,7 +121,11 @@ export class Tela {
           const mx = this.cx[n] + (this.cx[n + 1] - this.cx[n]) * f, my = this.cy[n] + (this.cy[n + 1] - this.cy[n]) * f
           const X = W / 2 + (mx + x * ROAD - camX) * kk * this.ex, Y = hor + (camY - my) * kk * this.ey
           if (obj.mancha) this.mancha(X, Y, kk, corte[n], 'oleo')
-          else this.carro(obj, X, Y, kk, corte[n], v)
+          else {
+            // com o celular em pé sobra tela embaixo: quem ficou para trás some aos poucos, em vez de passar gigante sob os botões
+            const some = W < H && !obj.eu ? Math.max(0, Math.min(1, (zz - 800) / 220)) : 1, al = g.globalAlpha
+            if (some > 0) { g.globalAlpha = al * some; this.carro(obj, X, Y, kk, corte[n], v, zz > FRENTE - 200); g.globalAlpha = al }
+          }
         }
       }
     }
@@ -182,7 +186,7 @@ export class Tela {
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y2 - h * 0.9); g.lineTo(x + w * 0.4, y - (y - y2 + h) * 0.3); g.lineTo(x - w * 0.4, y - (y - y2 + h) * 0.3); g.fill()
   }
 
-  carro(o, x, y, k, corte, v) {
+  carro(o, x, y, k, corte, v, comNome = true) {
     const g = this.g, w = CARRO_MUNDO * 1.32 * k * this.ex, h = (w * CARRO_H) / CARRO_W
     if (w < 2 || x < -w || x > this.W + w || y > corte + h) return
     const sobe = (o.y || 0) * k * this.ey, sh = w * 0.4
@@ -192,7 +196,9 @@ export class Tela {
     const im = spritesCarro(o.look)[e + ',' + (o.freio ? 1 : 0)]
     const pulo = o.y ? 0 : Math.sin(this.t * 42 + x) * (o.vel > 1500 ? 0.45 : 0)
     const X = Math.round(x - w / 2), Y = Math.round(y - h - sobe + pulo), some = Math.max(0, y - sobe - corte)
+    g.imageSmoothingEnabled = w < CARRO_W * 0.85 // reduzido sem suavizar, o carro perde linhas do desenho
     if (some < h) g.drawImage(im, 0, 0, CARRO_W, CARRO_H * (1 - some / h), X, Y, Math.round(w), Math.round(h * (1 - some / h)))
+    g.imageSmoothingEnabled = false
     const B = y - sobe
     if (o.nitro && w > 8) for (const l of o.look.car === 'cometa' ? [0] : [-0.18, 0.18]) {
       const c = w * (0.12 + Math.random() * 0.12); g.fillStyle = '#2a9dff'; g.beginPath(); g.ellipse(x + l * w, B - h * 0.1, w * 0.06, c, 0, 0, 7); g.fill()
@@ -201,7 +207,7 @@ export class Tela {
     if (o.escudo) { g.save(); g.globalAlpha = 0.28 + Math.sin(this.t * 9) * 0.1; g.fillStyle = '#5cf0ff'; g.beginPath(); g.ellipse(x, B - h * 0.42, w * 0.52, h * 0.62, 0, 0, 7); g.fill(); g.globalAlpha = 0.9; g.strokeStyle = '#d8fbff'; g.lineWidth = 1; g.stroke(); g.restore() }
     if (o.pulso && w > 8) { g.strokeStyle = '#ffe45c'; g.lineWidth = 1; for (let i = 0; i < 3; i++) { g.beginPath(); let a = x + (Math.random() - 0.5) * w * 0.8, b = B - h; g.moveTo(a, b); for (let j = 0; j < 4; j++) { a += (Math.random() - 0.5) * w * 0.25; b += h * 0.28; g.lineTo(a, b) } g.stroke() } }
     if (o.eu) { this.euX = x; this.euY = B; this.euW = w }
-    else if (o.nome && w > 13) {
+    else if (o.nome && comNome && w > 13) {
       const t = Math.max(10, Math.min(20, Math.round((w / 5) / 10) * 10)); g.font = `${t}px "Jersey 10"`; g.textAlign = 'center'
       const y0 = Math.round(B - h - 3); g.fillStyle = '#14121f'; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.fillText(o.nome, Math.round(x) + a, y0 + b)
       g.fillStyle = tom(o.look.c1, 0.55); g.fillText(o.nome, Math.round(x), y0)

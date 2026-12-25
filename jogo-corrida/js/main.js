@@ -36,8 +36,13 @@ function manda(m, rapido) { if (sala) sala.msg('eu', m); else con?.enviar(m, rap
 
 // ---------- navegação ----------
 const TELAS = ['inicio', 'sala', 'oficina', 'espera', 'resultado', 'final', 'hud']
+// Cada tela tem abas: só um painel aparece por vez, para tudo caber sem rolar.
+function aba(tela, nome) {
+  for (const b of $(tela).querySelectorAll('[data-aba]')) b.setAttribute('aria-pressed', String(b.dataset.aba === nome))
+  for (const p of $(tela).querySelectorAll('[data-painel]')) p.hidden = p.dataset.painel !== nome
+}
+document.querySelectorAll('[data-aba]').forEach((b) => (b.onclick = () => { som.fx('clique'); aba(b.closest('.tela').id, b.dataset.aba) }))
 function mostrar(t) {
-  if (t !== telaAtual) $(t).scrollTop = 0
   telaAtual = t; for (const k of TELAS) $(k).hidden = k !== t
   entrada.ativa = t === 'hud'
   if (t !== 'hud' && t !== 'espera') som.musica('menu')
@@ -65,7 +70,7 @@ async function criar(sozinho) {
   try {
     if (!sozinho) { ocupado(true, 'Abrindo a sala…'); con = await rede.abrirSala(ev, { nome: 'Sala de ' + perfil.nome, n: 1 }) }
     rm = new Sala({ codigo: con?.codigo || '', solo: sozinho, enviar: (pid, m, r) => { if (pid === 'eu') queueMicrotask(() => sala === rm && receber(m)); else con?.enviar(pid, m, r) }, chutar: (pid) => con?.chutar(pid), mudou: (s) => con?.info({ nome: 'Sala de ' + perfil.nome, n: s.js.filter((j) => !j.bot).length }) })
-    sala = rm; codigo = rm.codigo; rm.msg('eu', ola())
+    sala = rm; codigo = rm.codigo; if (location.hash === '#teste') window.sala = rm; rm.msg('eu', ola())
   } catch (e) { con = null; erro(e.message) } finally { ocupado(false) }
 }
 async function entrar(cod, volta) {
@@ -118,7 +123,7 @@ function largar(m) {
 function aplicar(antes) {
   const f = estado.fase
   if (f !== 'corrida' && corrida) { corrida.fim(); corrida = null }
-  if (f === 'sala') { if (antes !== 'sala') demonstrar(estado.cfg.pistas[0]); desenharSala(); if (telaAtual !== 'sala') mostrar('sala') }
+  if (f === 'sala') { if (antes !== 'sala') { demonstrar(estado.cfg.pistas[0]); aba('sala', souDono() && !solo ? 'gente' : 'carro') } desenharSala(); if (telaAtual !== 'sala') mostrar('sala') }
   if (f === 'oficina') { if (antes !== f) demonstrar(estado.pistas[estado.etapa]); desenharOficina(antes !== f); if (telaAtual !== 'oficina') mostrar('oficina') }
   if (f === 'corrida' && !corrida) { demonstrar(estado.pistas[estado.etapa]); mostrar('espera') }
   if (f === 'resultado') { if (antes !== f) demonstrar(estado.ultimo.idx); desenharResultado(); mostrar('resultado') }
@@ -127,9 +132,9 @@ function aplicar(antes) {
 }
 let prazo = 0
 setInterval(() => {
-  const s = prazo ? Math.max(0, Math.ceil((prazo - Date.now()) / 1000)) : 0, t = s ? ` · ${s} s` : ''
-  if (telaAtual === 'oficina') $('ofProntos').textContent = textoProntos() + t
-  if (telaAtual === 'resultado') $('resDica').textContent = (souDono() ? '' : 'Esperando o dono da sala') + t
+  const s = prazo ? Math.max(0, Math.ceil((prazo - Date.now()) / 1000)) : 0, junta = (x) => [x, s ? s + ' s' : ''].filter(Boolean).join(' · ')
+  if (telaAtual === 'oficina') $('ofProntos').textContent = junta(textoProntos())
+  if (telaAtual === 'resultado') $('resDica').textContent = junta(souDono() ? '' : 'Esperando o dono')
 }, 500)
 
 // ---------- cena de fundo dos menus ----------
@@ -161,25 +166,30 @@ const pistasProntas = new Map(), pistaDe = (i) => { if (!pistasProntas.has(i)) p
 function desenhaTracado(cv, idx, n, grosso) { cv.width = cv.height = n; const g = cv.getContext('2d'), m = pistaDe(idx).mapa, k = n - grosso * 3, o = grosso * 1.5, d = PISTAS[idx].cor; for (const [w, c] of [[grosso * 1.7, d.zebra[0]], [grosso, '#f4f1e4']]) { g.lineWidth = w; g.strokeStyle = c; g.lineJoin = 'round'; g.beginPath(); m.forEach((q, i) => i % 8 === 0 && g.lineTo(o + q[0] * k, o + q[1] * k)); g.closePath(); g.stroke() } return cv }
 const chips = (l, atual, fn, trava) => h('div.chips', {}, ...l.map((o) => h('button.chip', { type: 'button', 'aria-pressed': String(o.id === atual), disabled: trava, onclick: () => { som.fx('clique'); fn(o.id) } }, o.nome)))
 
-let pose = 0
+let pose = 0, parte = 'c1'
+const PARTES = [['c1', 'Cor'], ['c2', 'Detalhe'], ['pint', 'Pintura'], ['asa', 'Aerofólio'], ['neon', 'Neon'], ['num', 'Número'], ['buz', 'Buzina']]
 function mudarVisual(m) { Object.assign(perfil.look, m); perfil.look = limparVisual(perfil.look); guarda.por('perfil', perfil); desenharGaragem(); clearTimeout(mudarVisual.t); mudarVisual.t = setTimeout(() => manda({ t: 'perfil', nome: perfil.nome, look: perfil.look }), 120) }
 function desenharGaragem() {
   const g = $('garagem'), l = perfil.look, c = carById(l.car), i = CARS.indexOf(c), preso = estado && estado.fase !== 'sala'
   const foco = g.contains(document.activeElement) ? document.activeElement.dataset.f : null
   const troca = (d) => { som.fx('clique'); mudarVisual({ car: CARS[(i + d + CARS.length) % CARS.length].id }) }
-  const cor = (k, t) => h('div.gr', {}, h('span', {}, t), h('div.cores', {}, ...CORES.map((x) => h('button', { type: 'button', style: 'background:' + x, 'aria-label': 'Cor ' + x, 'aria-pressed': String(x === l[k]), 'data-f': k + x, onclick: () => { som.fx('clique'); mudarVisual({ [k]: x }) } })), h('label', { title: 'Outra cor' }, h('input', { type: 'color', value: l[k], 'aria-label': t + ' personalizada', onchange: (e) => mudarVisual({ [k]: e.target.value }) }))))
-  g.replaceChildren(h('div.gar', {},
-    h('div.vitrine', {}, h('button', { type: 'button', 'aria-label': 'Carro anterior', 'data-f': 'a', hidden: preso, onclick: () => troca(-1) }, '◀'), Object.assign(desenhaCarro(h('canvas', { id: 'vit' }), l, pose)), h('button', { type: 'button', 'aria-label': 'Próximo carro', 'data-f': 'p', hidden: preso, onclick: () => troca(1) }, '▶')),
-    h('div.ficha', {}, h('div', {}, h('h3', {}, c.nome), h('small', {}, c.desc)), h('div', {}, ...[['Velocidade', c.vel], ['Arrancada', c.acel], ['Curva', c.grip], ['Nitro', c.nitro], ['Lataria', c.forca]].map(([t, n]) => h('div.nota', {}, t, h('i', { style: '--n:' + n, title: n + ' de 5' }))))),
-    cor('c1', 'Cor'), cor('c2', 'Detalhe'),
-    h('div.gr', {}, h('span', {}, 'Pintura'), chips(PINTURAS, l.pint, (x) => mudarVisual({ pint: x }))),
-    h('div.gr', {}, h('span', {}, 'Aerofólio'), chips(ASAS, l.asa, (x) => mudarVisual({ asa: x }))),
-    h('div.gr', {}, h('span', {}, 'Neon'), chips(NEONS, l.neon, (x) => mudarVisual({ neon: x }))),
-    h('div.gr', {}, h('span', {}, 'Buzina'), chips(BUZINAS.map((n, k) => ({ id: k, nome: n })), l.buz, (x) => { som.fx('buzina', x); mudarVisual({ buz: x }) })),
-    h('div.gr', {}, h('span', {}, 'Número'), h('input', { id: 'num', type: 'text', inputmode: 'numeric', maxlength: 2, value: l.num, 'aria-label': 'Número do carro', 'data-f': 'num', onchange: (e) => mudarVisual({ num: e.target.value }) }))))
+  const cores = (k) => h('div.cores', {}, ...CORES.map((x) => h('button', { type: 'button', style: 'background:' + x, 'aria-label': 'Cor ' + x, 'aria-pressed': String(x === l[k]), 'data-f': k + x, onclick: () => { som.fx('clique'); mudarVisual({ [k]: x }) } })), h('label', { title: 'Outra cor' }, h('input', { type: 'color', value: l[k], 'aria-label': 'Outra cor', onchange: (e) => mudarVisual({ [k]: e.target.value }) })))
+  const soma = (d) => h('button.chip', { type: 'button', 'data-f': 'n' + d, 'aria-label': (d > 0 ? 'Somar ' : 'Tirar ') + Math.abs(d), onclick: () => { som.fx('clique'); mudarVisual({ num: (l.num + d + 100) % 100 }) } }, (d > 0 ? '+' : '−') + Math.abs(d))
+  const opcoes = {
+    c1: () => cores('c1'), c2: () => cores('c2'), pint: () => chips(PINTURAS, l.pint, (x) => mudarVisual({ pint: x })), asa: () => chips(ASAS, l.asa, (x) => mudarVisual({ asa: x })),
+    neon: () => chips(NEONS, l.neon, (x) => mudarVisual({ neon: x })), buz: () => chips(BUZINAS.map((n, k) => ({ id: k, nome: n })), l.buz, (x) => { som.fx('buzina', x); mudarVisual({ buz: x }) }),
+    num: () => h('div.chips.numero', {}, soma(-10), soma(-1), h('b', {}, String(l.num).padStart(2, '0')), soma(1), soma(10)),
+  }
+  g.replaceChildren(
+    h('div.cx.carro', {},
+      h('div.vitrine', {}, h('button', { type: 'button', 'aria-label': 'Carro anterior', 'data-f': 'a', hidden: preso, onclick: () => troca(-1) }, '◀'), desenhaCarro(h('canvas', { id: 'vit' }), l, pose), h('button', { type: 'button', 'aria-label': 'Próximo carro', 'data-f': 'p', hidden: preso, onclick: () => troca(1) }, '▶')),
+      h('div.ficha', {}, h('div', {}, h('h3', {}, c.nome), h('small', {}, c.desc)), h('div', {}, ...[['Velocidade', c.vel], ['Arrancada', c.acel], ['Curva', c.grip], ['Nitro', c.nitro], ['Lataria', c.forca]].map(([t, n]) => h('div.nota', {}, t, h('i', { style: '--n:' + n, title: n + ' de 5' })))))),
+    h('div.cx.partes', {},
+      h('div.menu', {}, ...PARTES.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(k === parte), 'data-f': 'm' + k, onclick: () => { som.fx('clique'); parte = k; desenharGaragem() } }, t))),
+      h('div.escolha', {}, opcoes[parte]())))
   if (foco) g.querySelector(`[data-f="${CSS.escape(foco)}"]`)?.focus()
 }
-setInterval(() => { const v = $('vit'); if (v && (telaAtual === 'sala' || $('detVis').open)) { pose = [0, 1, 0, -1][(performance.now() / 1100 | 0) % 4]; desenhaCarro(v, perfil.look, pose, pose ? 0 : 0) } }, 300)
+setInterval(() => { const v = $('vit'); if (v?.offsetParent) { pose = [0, 1, 0, -1][(performance.now() / 1100 | 0) % 4]; desenhaCarro(v, perfil.look, pose) } }, 300)
 
 // ---------- sala ----------
 function linkSala() { const b = servidor && ['localhost', '127.0.0.1'].includes(location.hostname) && servidor.enderecos[0] ? servidor.enderecos[0] + '/' : location.origin + location.pathname; return b + '?sala=' + codigo + (new URLSearchParams(location.search).get('sinal') ? '&sinal=' + new URLSearchParams(location.search).get('sinal') : '') }
@@ -191,21 +201,21 @@ function desenhaQR() {
 function desenharSala() {
   if ($('garagem').parentNode !== $('lugarGar1')) { $('lugarGar1').append($('garagem')); desenharGaragem() }
   const gente = estado.js.filter((j) => !j.bot), dono = souDono(), cfg = estado.cfg
-  $('salaTit').textContent = solo ? 'Treino' : 'Sala'; $('convite').hidden = solo
+  $('convite').hidden = solo
   if (!solo) { $('codGrande').textContent = codigo; desenhaQR(); $('endereco').textContent = linkSala().replace(/^https?:\/\//, '') }
   $('nPil').textContent = `${estado.js.length}/${MAX_JOGADORES}`
   $('pilotos').replaceChildren(...[...estado.js].sort((a, b) => a.bot - b.bot).map((j) => h('li' + (j.id === meuId ? '.eu' : ''), {}, desenhaCarro(h('canvas'), j.look), h('b', {}, j.nome),
     h('em' + (j.pronto && !j.bot ? '.ok' : ''), {}, j.bot ? 'bot' : j.dono ? 'dono' : j.pronto ? 'pronto' : 'escolhendo'), dono && !j.bot && !j.dono && h('button', { type: 'button', 'aria-label': 'Tirar ' + j.nome, onclick: () => manda({ t: 'chutar', id: j.id }) }, '✕'))))
   const muda = (c) => { som.fx('clique'); manda({ t: 'cfg', cfg: c }) }, lst = (a) => a.map((n) => ({ id: n, nome: String(n) }))
+  $('cxPistas').replaceChildren(h('div.pistas', {}, ...PISTAS.map((p, i) => h('button', { type: 'button', 'aria-pressed': String(cfg.pistas.includes(i)), disabled: !dono, onclick: () => muda({ pistas: cfg.pistas.includes(i) ? cfg.pistas.filter((x) => x !== i) : [...cfg.pistas, i] }) }, desenhaTracado(h('canvas'), i, 88, 7), h('span', {}, p.nome)))))
   $('cfg').replaceChildren(
     h('div.opc', {}, h('span', {}, 'Voltas'), chips(lst([1, 2, 3, 5]), cfg.voltas, (v) => muda({ voltas: v }), !dono)),
     h('div.opc', {}, h('span', {}, 'Bots'), chips(lst([0, 1, 3, 5, 7]), cfg.bots, (v) => muda({ bots: v }), !dono)),
-    h('div.opc', {}, h('span', {}, 'Dificuldade'), chips(DIFICULDADES, cfg.dif, (v) => muda({ dif: v }), !dono)),
-    h('div.opc', {}, h('span', {}, `Pistas: ${cfg.pistas.length}`), dono && h('div.chips', {}, h('button.chip', { type: 'button', onclick: () => muda({ pistas: PISTAS.map((_, i) => i) }) }, 'Todas'), h('button.chip', { type: 'button', onclick: () => muda({ pistas: [...PISTAS.keys()].sort(() => Math.random() - 0.5).slice(0, 3) }) }, 'Sortear 3'))),
-    h('div.pistas', {}, ...PISTAS.map((p, i) => h('button', { type: 'button', 'aria-pressed': String(cfg.pistas.includes(i)), disabled: !dono, onclick: () => muda({ pistas: cfg.pistas.includes(i) ? cfg.pistas.filter((x) => x !== i) : [...cfg.pistas, i] }) }, desenhaTracado(h('canvas'), i, 88, 7), p.nome))))
+    h('div.opc', {}, h('span', {}, 'Nível'), chips(DIFICULDADES, cfg.dif, (v) => muda({ dif: v }), !dono)),
+    h('div.opc', {}, h('span', {}, `${cfg.pistas.length} pista${cfg.pistas.length > 1 ? 's' : ''}`), dono && h('div.chips', {}, h('button.chip', { type: 'button', onclick: () => muda({ pistas: PISTAS.map((_, i) => i) }) }, 'Todas'), h('button.chip', { type: 'button', onclick: () => muda({ pistas: [...PISTAS.keys()].sort(() => Math.random() - 0.5).slice(0, 3) }) }, 'Sortear 3'))))
   const eue = eu(), faltam = gente.filter((j) => !j.pronto && !j.dono).length
-  $('bComecar').textContent = dono ? 'Começar a copa' : eue?.pronto ? 'Esperar, não estou pronto' : 'Estou pronto!'
-  $('salaDica').textContent = dono ? (solo ? '' : gente.length < 2 ? 'Os amigos entram pelo QR code ou pelo código' : faltam ? faltam === 1 ? 'Falta 1 piloto ficar pronto' : `Faltam ${faltam} pilotos ficarem prontos` : 'Todo mundo pronto!') : 'O dono da sala começa a corrida'
+  $('bComecar').textContent = dono ? 'Começar' : eue?.pronto ? 'Esperar' : 'Pronto!'
+  $('salaDica').textContent = dono ? (solo ? '' : gente.length < 2 ? 'Chame os amigos em Pilotos' : faltam ? `Falta${faltam > 1 ? 'm' : ''} ${faltam}` : 'Todos prontos!') : eue?.pronto ? 'Esperando o dono' : ''
 }
 
 // ---------- oficina ----------
@@ -214,12 +224,14 @@ function textoProntos() { if (!estado) return ''; const g = estado.js.filter((j)
 function desenharOficina(nova) {
   const j = eu(); if (!j) return
   if ($('garagem').parentNode !== $('lugarGar2')) { $('lugarGar2').append($('garagem')); desenharGaragem() }
-  if (nova) $('detVis').open = false
+  if (nova) aba('oficina', 'pecas')
   const idx = estado.pistas[estado.etapa], p = PISTAS[idx]
   $('ofGrana').textContent = dinheiro(j.grana)
-  $('proxima').replaceChildren(desenhaTracado(h('canvas'), idx, 260, 13), h('small', {}, `Corrida ${estado.etapa + 1} de ${estado.pistas.length} · ${p.lugar}`), h('h3', {}, p.nome), h('p.clima', {}, CLIMA[p.clima]), h('p', {}, p.dica), h('div.tags', {}, ...Object.keys(PERIGOS).filter((k) => p.obj[k]).map((k) => h('span', {}, PERIGOS[k]))))
+  $('proxima').replaceChildren(
+    h('div.prox', {}, desenhaTracado(h('canvas'), idx, 200, 12), h('div', {}, h('small', {}, `Corrida ${estado.etapa + 1} de ${estado.pistas.length} · ${p.lugar}`), h('h3', {}, p.nome), h('p.clima', {}, CLIMA[p.clima]))),
+    h('p.dica', {}, p.dica), h('div.tags', {}, ...Object.keys(PERIGOS).filter((k) => p.obj[k]).map((k) => h('span', {}, PERIGOS[k]))),
+    h('div.pneus', {}, h('span', {}, 'Pneu'), ...COMPOSTOS.map((c) => h('button.chip', { type: 'button', 'aria-pressed': String(c.id === j.tire), onclick: () => { som.fx('clique'); manda({ t: 'pneu', id: c.id }) } }, c.nome, h('small', {}, c.desc)))))
   $('pecas').replaceChildren(...PECAS.map((q) => { const n = j.up[q.id], custo = precoPeca(q.id, n), cheio = n >= NIVEL_MAX; return h('div.peca', {}, h('div', {}, h('b', {}, q.nome), h('small', {}, q.desc)), h('div.nv', { role: 'img', 'aria-label': `Nível ${n} de ${NIVEL_MAX}` }, ...Array.from({ length: NIVEL_MAX }, (_, i) => h(i < n ? 'i.on' : 'i'))), h('button.bt', { type: 'button', disabled: cheio || j.grana < custo, 'aria-label': `Melhorar ${q.nome} por ${custo}`, onclick: () => { som.fx('ok'); manda({ t: 'comprar', id: q.id }) } }, cheio ? 'Máximo' : dinheiro(custo))) }))
-  $('pneus').replaceChildren(...COMPOSTOS.map((c) => h('button.chip', { type: 'button', 'aria-pressed': String(c.id === j.tire), onclick: () => { som.fx('clique'); manda({ t: 'pneu', id: c.id }) } }, c.nome + ' ', h('small', {}, c.desc))))
   $('bPronto').textContent = solo ? 'Correr!' : j.pronto ? 'Esperando…' : 'Pronto!'; $('ofProntos').textContent = textoProntos()
 }
 
@@ -240,7 +252,7 @@ function desenharFinal() {
   }
   g.restore()
   $('tabFim').replaceChildren(h('tr', {}, ...['', 'Piloto', 'Vitórias', 'Pontos'].map((t) => h('th', {}, t))), ...cl.map((j, i) => h('tr' + (j.id === meuId ? '.eu' : ''), {}, h('td', {}, i + 1 + 'º'), h('td', {}, h('i', { style: 'background:' + j.look.c1 }), j.nome), h('td', {}, String(j.vit)), h('td', {}, String(j.pts)))))
-  $('bDenovo').hidden = !souDono(); $('fimDica').textContent = souDono() ? '' : 'Esperando o dono da sala'
+  $('bDenovo').hidden = !souDono(); $('fimDica').textContent = souDono() ? '' : 'Esperando o dono'
   if (cl[0]?.id === meuId) som.fx('chegada')
 }
 
@@ -253,6 +265,7 @@ setInterval(() => { if (servidor && telaAtual === 'inicio' && !document.hidden) 
 function aplicarAuto() { entrada.auto = ajustes.auto; $('hud').querySelector('.toque').classList.toggle('auto', ajustes.auto) }
 
 $('nome').value = perfil.nome
+$('bEmPe').onclick = () => { document.body.classList.add('em-pe') }
 const conv = rede.limparCodigo(new URLSearchParams(location.search).get('sala'))
 if (conv) { $('codigo').value = conv; $('bEntrar').classList.add('pri'); $('bCriar').classList.remove('pri') }
 $('bCriar').onclick = () => criar(false); $('bSolo').onclick = () => criar(true); $('fInicio').onsubmit = (e) => { e.preventDefault(); entrar($('codigo').value) }
