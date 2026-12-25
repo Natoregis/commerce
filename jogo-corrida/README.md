@@ -13,7 +13,9 @@ Feito em HTML, CSS e JavaScript puros: não tem build nem banco de dados.
 
 1. Um amigo toca em **Criar sala**. Aparecem um código de 4 letras e um QR code.
 2. Os outros leem o QR code (ou digitam o código) e escolhem nome, carro, cor e acessórios.
-3. O dono da sala toca em **Começar a copa**.
+3. O dono da sala escolhe as pistas na aba **Corrida** e toca em **Começar**.
+
+Jogue com o celular **deitado**. No iPhone, para ficar sem a barra do Safari: Compartilhar → **Adicionar à Tela de Início**.
 
 Quem criou a sala precisa ficar com o jogo aberto: o aparelho dele comanda a partida. Se ele sair, a sala fecha.
 

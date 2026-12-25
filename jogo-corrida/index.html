@@ -6,6 +6,9 @@
 <title>Copa Nitro — corrida no Wi-Fi com os amigos</title>
 <meta name="description" content="Crie uma sala, chame os amigos do mesmo Wi-Fi e dispute 10 pistas no estilo dos clássicos 16-bit.">
 <meta name="theme-color" content="#12101f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icone.png">
 <link rel="apple-touch-icon" href="icone.png">
@@ -34,43 +37,36 @@
   </div>
 </main>
 
-<section id="sala" class="tela" hidden>
-  <header class="topo"><button class="tx" data-sair>← Sair</button><h2 id="salaTit">Sala</h2><button class="tx" data-abre="ajustes">Ajustes</button></header>
-  <div class="grade3">
-    <div class="cx" id="convite">
-      <div class="conv"><div><small>Código da sala</small><strong id="codGrande"></strong></div><canvas id="qr" width="148" height="148" role="img" aria-label="QR code para entrar na sala"></canvas></div>
-      <button class="bt" id="bChamar">Chamar amigos</button>
-      <p class="dica" id="endereco"></p>
-    </div>
-    <div class="cx" id="cxPilotos"><h3>Pilotos <span id="nPil"></span></h3><ul id="pilotos"></ul></div>
-    <div class="cx" id="lugarGar1"></div>
-    <div class="cx" id="cxCfg"><h3>Corrida</h3><div id="cfg"></div></div>
+<section id="sala" class="tela jogo" hidden>
+  <header class="barra"><button class="tx" data-sair>Sair</button>
+    <nav class="abas" aria-label="Partes da sala"><button data-aba="carro">Carro</button><button data-aba="gente">Pilotos <span id="nPil"></span></button><button data-aba="pistas">Corrida</button></nav>
+    <button class="tx" data-abre="ajustes" aria-label="Ajustes">☰</button><span class="info" id="salaDica"></span><button class="bt pri" id="bComecar"></button></header>
+  <div class="palco" data-painel="carro" id="lugarGar1"></div>
+  <div class="palco duas" data-painel="gente">
+    <div class="cx" id="convite"><div class="conv"><div><small>Código da sala</small><strong id="codGrande"></strong></div><canvas id="qr" width="148" height="148" role="img" aria-label="QR code para entrar na sala"></canvas></div><button class="bt" id="bChamar">Chamar amigos</button><p class="dica" id="endereco"></p></div>
+    <div class="cx" id="cxPilotos"><ul id="pilotos"></ul></div>
   </div>
-  <footer class="base"><span id="salaDica"></span><button class="bt pri" id="bComecar"></button></footer>
+  <div class="palco duas larga" data-painel="pistas"><div class="cx" id="cxPistas"></div><div class="cx" id="cfg"></div></div>
 </section>
 
-<section id="oficina" class="tela" hidden>
-  <header class="topo"><button class="tx" data-sair>← Sair</button><h2>Oficina</h2><b class="din" id="ofGrana"></b></header>
-  <div class="grade2">
-    <div class="cx" id="proxima"></div>
-    <div class="cx"><h3>Peças</h3><div id="pecas"></div><h3>Pneu para esta pista</h3><div id="pneus" class="chips"></div></div>
-    <details class="cx" id="detVis"><summary>Mudar pintura e acessórios</summary><div id="lugarGar2"></div></details>
-  </div>
-  <footer class="base"><span id="ofProntos"></span><button class="bt pri" id="bPronto">Pronto!</button></footer>
+<section id="oficina" class="tela jogo" hidden>
+  <header class="barra"><button class="tx" data-sair>Sair</button>
+    <nav class="abas" aria-label="Partes da oficina"><button data-aba="pecas">Oficina</button><button data-aba="visual">Pintura</button></nav>
+    <b class="din" id="ofGrana"></b><span class="info" id="ofProntos"></span><button class="bt pri" id="bPronto">Pronto!</button></header>
+  <div class="palco duas" data-painel="pecas"><div class="cx" id="proxima"></div><div class="cx" id="pecas"></div></div>
+  <div class="palco" data-painel="visual" id="lugarGar2"></div>
 </section>
 
 <section id="espera" class="tela" hidden><div class="cx capa"><h2>Corrida em andamento</h2><p>Você entra na próxima. Enquanto isso, assista!</p></div></section>
 
-<section id="resultado" class="tela" hidden>
-  <header class="topo"><span></span><h2 id="resTit"></h2><span></span></header>
-  <div class="meio"><div class="cx rol"><table id="tabRes"></table></div></div>
-  <footer class="base"><span id="resDica"></span><button class="bt pri" id="bSeguir">Continuar</button></footer>
+<section id="resultado" class="tela jogo" hidden>
+  <header class="barra"><h2 id="resTit"></h2><span class="info" id="resDica"></span><button class="bt pri" id="bSeguir">Continuar</button></header>
+  <div class="palco"><div class="cx rol"><table id="tabRes"></table></div></div>
 </section>
 
-<section id="final" class="tela" hidden>
-  <header class="topo"><span></span><h2>Pódio da copa</h2><span></span></header>
-  <div class="meio"><canvas id="podio" width="420" height="210"></canvas><div class="cx rol"><table id="tabFim"></table></div></div>
-  <footer class="base"><span id="fimDica"></span><button class="bt pri" id="bDenovo">Voltar para a sala</button></footer>
+<section id="final" class="tela jogo" hidden>
+  <header class="barra"><h2>Pódio da copa</h2><span class="info" id="fimDica"></span><button class="bt pri" id="bDenovo">Voltar à sala</button></header>
+  <div class="palco duas larga"><canvas id="podio" width="420" height="210"></canvas><div class="cx rol"><table id="tabFim"></table></div></div>
 </section>
 
 <section id="hud" hidden>
@@ -114,6 +110,7 @@
   <label class="chk"><input type="checkbox" id="auto"> Acelerar sozinho</label>
   <form method="dialog" class="linha"><button class="bt lis" value="sair" id="bAbandonar">Sair da sala</button><button class="bt pri">Fechar</button></form></dialog>
 <div id="avisos" role="status"></div>
+<div id="gire" role="dialog" aria-label="Vire o celular"><i aria-hidden="true"></i><h2>Vire o celular de lado</h2><p>O jogo foi feito para jogar deitado. Se a tela não girar, desligue o bloqueio de rotação do aparelho.</p><button class="tx" id="bEmPe">Continuar em pé</button></div>
 
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>

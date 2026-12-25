@@ -45,45 +45,57 @@ input[type=range] { width: 100%; accent-color: var(--sol) }
 #erro { color: #ff9c8f; min-height: 0 } #erro:empty { display: none }
 #locais button { width: 100%; text-align: left; padding: 10px 12px; background: var(--tinta); border: 2px solid var(--folha); margin-top: 6px }
 
-/* salas e oficina */
-.topo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 10px; flex: none } .topo > :first-child { justify-self: start } .topo > :last-child { justify-self: end }
-.topo h2 { text-shadow: 0 3px 0 var(--tinta) }
-.din { font: 36px/1 var(--px); color: var(--folha); text-shadow: 0 2px 0 var(--tinta) }
-.grade3, .grade2 { display: grid; gap: 12px; width: min(1180px, 100%); margin: 0 auto; align-items: start }
-.grade3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) } .grade2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) }
-.grade3 #convite { grid-column: 1 } .grade3 #cxPilotos { grid-column: 1 } .grade3 #lugarGar1 { grid-column: 2; grid-row: 1 / span 3 } .grade3 #cxCfg { grid-column: 1 }
-#detVis { grid-column: 1 / -1 } summary { font: 25px/1.2 var(--px); color: var(--sol); cursor: pointer } details[open] summary { margin-bottom: 12px }
-.base { position: sticky; bottom: calc(-12px - var(--sc)); margin: auto calc(-16px - var(--sb)) calc(-12px - var(--sc)) calc(-16px - var(--sa)); padding: 12px 16px calc(12px + var(--sc)); background: var(--tinta); display: flex; gap: 14px; align-items: center; justify-content: flex-end; flex: none; z-index: 2 }
-.base span { flex: 1; color: var(--fraco); min-width: 0 }
-.grade3, .grade2, .meio { margin-bottom: 14px }
-.conv { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px } .conv strong { display: block; font: 78px/.9 var(--px); color: var(--sol); letter-spacing: 4px } #qr { image-rendering: pixelated; width: 116px; height: 116px; background: #fff } #convite .bt { width: 100%; margin-bottom: 8px }
-#pilotos { list-style: none; padding: 0; display: grid; gap: 5px }
-#pilotos li { display: flex; align-items: center; gap: 10px; background: var(--tinta); padding: 3px 10px 3px 6px; min-height: 44px } #pilotos canvas { width: 62px; height: 39px; image-rendering: pixelated; flex: none }
-#pilotos b { font: 24px/1 var(--px); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } #pilotos .eu b { color: var(--sol) } #pilotos em { font-style: normal; font-size: 14px; color: var(--fraco) } #pilotos em.ok { color: var(--folha) } #pilotos button { min-width: 36px; min-height: 36px; color: #ff9c8f }
-.opc { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap }
-.chips { display: flex; flex-wrap: wrap; gap: 6px }
-.chip { min-height: 40px; min-width: 40px; padding: 4px 12px; background: var(--tinta); box-shadow: inset 0 0 0 2px var(--fio); font: 22px/1 var(--px) } .chip:hover { background: var(--cx2) } .chip[aria-pressed=true] { background: var(--papel); color: var(--tinta); box-shadow: none } .chip:disabled { cursor: default } .chip:disabled:not([aria-pressed=true]) { opacity: .5 } .chip small { color: inherit; font: 14px Barlow; opacity: .8 }
-.pistas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 4px } .pistas button { padding: 4px 2px; background: var(--tinta); box-shadow: inset 0 0 0 2px var(--fio); opacity: .5; font: 15px/1.05 Barlow; min-width: 0 } .pistas button[aria-pressed=true] { opacity: 1; box-shadow: inset 0 0 0 2px var(--sol) } .pistas canvas { width: 44px; height: 44px; display: block; margin: 0 auto 2px }
+/* telas de menu: barra em cima, palco embaixo, nada rola com o celular deitado */
+.jogo { gap: 10px; padding-top: calc(8px + var(--st)); padding-bottom: calc(10px + var(--sc)) }
+.barra { display: flex; align-items: center; gap: 8px; flex: none } .barra h2 { flex: none; font-size: 32px; text-shadow: 0 3px 0 var(--tinta) } .barra .bt { min-height: 46px; flex: none; min-width: 118px } .barra .tx { flex: none }
+.info { flex: 1; min-width: 0; text-align: right; font-size: 15px; line-height: 1.15; color: var(--papel); text-shadow: 0 1px 2px var(--tinta) } .din { font: 32px/1 var(--px); color: var(--folha); text-shadow: 0 2px 0 var(--tinta); margin-left: 6px }
+.abas { display: flex; gap: 4px } .abas button { font: 25px/1 var(--px); min-height: 46px; padding: 4px 14px; background: var(--tinta); box-shadow: inset 0 0 0 2px var(--fio); white-space: nowrap } .abas button:hover { background: var(--cx2) } .abas button[aria-pressed=true], .abas button[aria-pressed=true]:hover { background: var(--papel); color: var(--tinta); box-shadow: none }
+.palco { flex: 1; min-height: 0; width: min(1180px, 100%); max-height: 540px; margin: auto; display: grid; grid-template-rows: minmax(0, 1fr) }
+.duas, #garagem { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: minmax(0, 1fr); gap: 10px } .duas.larga { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) } #garagem { min-height: 0; height: 100% } .palco > .cx { min-height: 0 }
+.jogo .cx { padding: 12px }
+#convite { display: grid; align-content: center; gap: 10px } #convite[hidden] + #cxPilotos { grid-column: 1 / -1 } .conv { display: flex; justify-content: space-between; align-items: center; gap: 10px } .conv strong { display: block; font: 66px/.9 var(--px); color: var(--sol); letter-spacing: 3px } #qr { image-rendering: pixelated; width: 128px; height: 128px; background: #fff; flex: none } #endereco { font-size: 13px }
+#pilotos { list-style: none; padding: 0; height: 100%; display: grid; grid-template: repeat(4, minmax(0, 60px)) / minmax(0, 1fr) minmax(0, 1fr); align-content: center; gap: 6px }
+#pilotos li { display: flex; align-items: center; gap: 7px; background: var(--tinta); padding: 2px 6px } #pilotos canvas { width: 52px; height: 33px; image-rendering: pixelated; flex: none }
+#pilotos b { font: 22px/1 var(--px); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } #pilotos .eu b { color: var(--sol) } #pilotos em { font-style: normal; font-size: 13px; color: var(--fraco) } #pilotos em.ok { color: var(--folha) } #pilotos button { min-width: 34px; min-height: 40px; color: #ff9c8f }
+#cfg { display: grid; align-content: center; gap: 10px } .opc { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 6px } .opc > span { color: var(--fraco); font-size: 15px }
+.chips { display: flex; flex-wrap: wrap; gap: 6px } .opc .chips { flex-wrap: nowrap } .opc .chip { flex: 1; min-width: 0; padding: 4px 3px; white-space: nowrap }
+.chip { min-height: 44px; min-width: 44px; padding: 4px 12px; background: var(--tinta); box-shadow: inset 0 0 0 2px var(--fio); font: 23px/1 var(--px) } .chip:hover { background: var(--cx2) } .chip[aria-pressed=true] { background: var(--papel); color: var(--tinta); box-shadow: none } .chip:disabled { cursor: default } .chip:disabled:not([aria-pressed=true]) { opacity: .5 } .chip small { display: block; color: inherit; font: 12px/1.1 Barlow; opacity: .85 }
+.pistas { height: 100%; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr)); gap: 6px } .pistas button { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 3px; padding: 5px 2px; background: var(--tinta); box-shadow: inset 0 0 0 2px var(--fio); opacity: .5; font: 14px/1.05 Barlow; min-width: 0 } .pistas button[aria-pressed=true] { opacity: 1; box-shadow: inset 0 0 0 2px var(--sol) } .pistas canvas { width: 100%; height: 100%; min-height: 0; object-fit: contain } .pistas span { min-height: 2.1em; display: grid; place-items: center }
 
 /* garagem */
-.gar { display: grid; gap: 12px } .vitrine { position: relative; background: linear-gradient(#2b2650 62%, #46464f 62%); display: grid; place-items: center; padding: 8px 0 4px } .vitrine canvas { width: min(372px, 74%); image-rendering: pixelated } .vitrine > button { position: absolute; top: 0; bottom: 0; width: 56px; font-size: 34px; color: var(--sol) } .vitrine > button:hover { background: rgba(255, 255, 255, .08) }
-.vitrine > :nth-child(1) { left: 0 } .vitrine > :nth-child(3) { right: 0 }
-.ficha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 18px; align-items: center } .ficha h3 { font-size: 34px; margin: 0; color: var(--papel) }
-.nota { display: grid; grid-template-columns: 76px 1fr; align-items: center; font-size: 15px; color: var(--fraco) } .nota i { height: 11px; background: repeating-linear-gradient(90deg, var(--sol) 0 calc(20% - 3px), #0000 0 20%) 0 / 100%, var(--tinta); clip-path: inset(0 calc(100% - var(--n) * 20%) 0 0) }
-.gr { display: grid; grid-template-columns: 76px 1fr; gap: 8px; align-items: center } .gr > span { color: var(--fraco); font-size: 15px }
-.cores { display: flex; flex-wrap: wrap; gap: 5px } .cores button, .cores label { width: 34px; height: 34px; border: 3px solid var(--tinta); position: relative } .cores [aria-pressed=true] { border-color: var(--papel); box-shadow: 0 0 0 2px var(--tinta) } .cores label { background: conic-gradient(red, #ff0, lime, cyan, blue, #f0f, red); cursor: pointer } .cores input { opacity: 0; position: absolute; inset: 0; width: 100%; height: 100% }
-#num { width: 84px !important; min-height: 40px !important; text-align: center }
+.carro { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; min-height: 0 } .vitrine { min-height: 0; position: relative; background: linear-gradient(#2b2650 62%, #46464f 62%) } .vitrine canvas { position: absolute; inset: 4px 50px; width: calc(100% - 100px); height: calc(100% - 8px); object-fit: contain; image-rendering: pixelated } .vitrine > button { position: absolute; top: 0; bottom: 0; width: 52px; font-size: 32px; color: var(--sol); z-index: 1 } .vitrine > button:hover { background: rgba(255, 255, 255, .08) } .vitrine > :first-child { left: 0 } .vitrine > :last-child { right: 0 }
+.ficha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 12px; align-items: center } .ficha h3 { font-size: 30px; margin: 0; color: var(--papel) } .ficha small { display: block; line-height: 1.2 }
+.nota { display: grid; grid-template-columns: 70px 1fr; align-items: center; font-size: 14px; line-height: 17px; color: var(--fraco) } .nota i { height: 9px; background: repeating-linear-gradient(90deg, var(--sol) 0 calc(20% - 3px), #0000 0 20%) 0 / 100%, var(--tinta); clip-path: inset(0 calc(100% - var(--n) * 20%) 0 0) }
+.partes { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; min-height: 0 } .menu { display: grid; grid-auto-rows: minmax(0, 54px); align-content: center; gap: 3px; min-height: 0 } .menu button { font: 22px/1 var(--px); text-align: left; padding: 0 10px; background: var(--tinta) } .menu button:hover { background: var(--cx2) } .menu [aria-pressed=true] { background: var(--sol) !important; color: var(--tinta) }
+.escolha { align-self: center; min-width: 0 } .escolha .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px } .escolha .chip { min-height: 52px } .escolha .numero { grid-template-columns: 1fr 1fr 1.4fr 1fr 1fr } .escolha .numero .chip { min-width: 0; padding: 0 } .numero b { font: 56px/1 var(--px); text-align: center; color: var(--sol) }
+.cores { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px } .cores button, .cores label { height: clamp(44px, 9vh, 64px); border: 3px solid var(--tinta); position: relative } .cores [aria-pressed=true] { border-color: var(--papel); box-shadow: 0 0 0 2px var(--tinta) } .cores label { background: conic-gradient(red, #ff0, lime, cyan, blue, #f0f, red); cursor: pointer } .cores input { opacity: 0; position: absolute; inset: 0; width: 100%; height: 100% }
 
 /* oficina */
-.peca { display: grid; grid-template-columns: minmax(0, 1fr) auto 128px; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 2px solid var(--cx2) } .peca b { font: 26px/1 var(--px) } .peca small { display: block; line-height: 1.25 } .peca .bt { min-height: 44px; font-size: 24px; padding: 4px 8px } #pecas { margin-bottom: 16px }
-.nv { display: flex; gap: 3px } .nv i { width: 9px; height: 22px; background: var(--tinta) } .nv i.on { background: var(--sol) }
-#proxima canvas { width: 100%; max-height: 210px; object-fit: contain; display: block; margin-bottom: 8px } #proxima h3 { font-size: 40px; margin: 2px 0 } #proxima .clima { font: 24px/1.1 var(--px); color: var(--gelo); margin: 6px 0 } #proxima p { margin-bottom: 8px }
-.tags { display: flex; flex-wrap: wrap; gap: 6px } .tags span { background: var(--tinta); padding: 2px 9px; font-size: 15px }
+#pecas { display: grid; grid-template-rows: repeat(5, minmax(0, 84px)); align-content: center } .peca { display: grid; grid-template-columns: minmax(0, 1fr) auto 104px; gap: 10px; align-items: center } .peca + .peca { border-top: 2px solid var(--cx2) } .peca b { font: 24px/1 var(--px) } .peca small { display: block; line-height: 1.15; font-size: 13px } .peca .bt { min-height: 44px; font-size: 23px; padding: 2px 6px; box-shadow: inset 0 0 0 2px var(--fio) }
+.nv { display: flex; gap: 3px } .nv i { width: 8px; height: 20px; background: var(--tinta) } .nv i.on { background: var(--sol) }
+#proxima { display: grid; align-content: center; gap: 8px } .prox { display: grid; grid-template-columns: clamp(84px, 24vh, 170px) minmax(0, 1fr); gap: 12px; align-items: center } .prox canvas { width: 100%; display: block } #proxima h3 { font-size: 32px; margin: 2px 0 } .clima { font: 22px/1.05 var(--px); color: var(--gelo) } #proxima .dica { line-height: 1.2; color: var(--papel) }
+.tags { display: flex; flex-wrap: wrap; gap: 5px } .tags span { background: var(--tinta); padding: 1px 8px; font-size: 14px } .pneus { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; font-size: 15px; color: var(--fraco) } .pneus .chip { padding: 4px 2px; color: var(--papel) } .pneus .chip[aria-pressed=true] { color: var(--tinta) }
 
 /* resultado */
-.meio { margin: auto; width: min(760px, 100%); display: grid; gap: 10px; justify-items: center } .meio .cx { width: 100% } .rol { overflow-x: auto }
-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums } th { text-align: left; color: var(--fraco); font-size: 14px; font-weight: 500 } td, th { padding: 4px 8px; white-space: nowrap } td { font: 25px/1.1 var(--px) } tr.eu td { color: var(--sol) } td:nth-child(n+3), th:nth-child(n+3) { text-align: right } tr + tr td { border-top: 2px solid var(--cx2) } td i { display: inline-block; width: 13px; height: 13px; margin-right: 8px }
-#podio { width: min(630px, 100%); image-rendering: pixelated }
+.rol { overflow: auto; align-self: center; max-height: 100% }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums } th { text-align: left; color: var(--fraco); font-size: 13px; line-height: 1.1; font-weight: 500 } td, th { padding: clamp(1px, .55vh, 7px) 8px; white-space: nowrap } td { font: 23px/1.08 var(--px) } tr.eu td { color: var(--sol) } td:nth-child(n+3), th:nth-child(n+3) { text-align: right } tr + tr td { border-top: 2px solid var(--cx2) } td i { display: inline-block; width: 13px; height: 13px; margin-right: 8px }
+#podio { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated }
+
+/* celular deitado: as partes do carro viram uma faixa de botões em cima das opções */
+@media (max-height: 400px) {
+  .jogo { gap: 8px; padding-top: calc(6px + var(--st)); padding-bottom: calc(8px + var(--sc)) } .jogo .cx { padding: 10px } .jogo .cx.rol { padding: 6px }
+  .partes { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 8px } .menu { grid-template: repeat(2, 40px) / repeat(4, minmax(0, 1fr)); gap: 4px } .menu button { text-align: center; padding: 0 2px; font-size: 20px }
+  .cores { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px } .escolha .chips { grid-template-columns: repeat(3, 1fr) } .escolha .chip { min-height: 46px; padding: 2px } .escolha .numero { grid-template-columns: 1fr 1fr 1.4fr 1fr 1fr }
+  .ficha h3 { font-size: 26px } .ficha small { font-size: 13px } .nota { line-height: 15px; font-size: 13px }
+  .conv strong { font-size: 54px } #qr { width: 104px; height: 104px } #convite { gap: 7px } #convite .bt { min-height: 44px } #endereco { font-size: 12px; line-height: 1.15 }
+  #pilotos canvas { width: 41px; height: 26px } #pilotos li { gap: 5px; padding: 2px 5px } #pilotos b { font-size: 20px } #pilotos em { font-size: 12px }
+  td { font-size: 20px; line-height: 1.05 } th { font-size: 12px } td, th { padding: 1px 6px } tr + tr td { border-top-width: 1px }
+}
+@media (max-width: 720px) and (orientation: landscape) { .barra .bt { min-width: 96px; font-size: 24px; padding: 6px 12px } .abas button { font-size: 23px; padding: 4px 10px } .opc { grid-template-columns: 44px minmax(0, 1fr) } .opc .chips { gap: 3px } .opc .chip { font-size: 20px; padding: 2px 1px } .duas.larga { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) } }
+
+/* celular em pé: pede para virar */
+#gire { display: none; position: fixed; inset: 0; z-index: 9; background: var(--tinta); place-content: center; justify-items: center; gap: 16px; padding: 28px; text-align: center } #gire i { width: 62px; height: 110px; border: 6px solid var(--sol); border-radius: 12px; animation: gira 2.4s ease-in-out infinite } #gire p { max-width: 320px; color: var(--fraco) } @keyframes gira { 0%, 25% { transform: none } 60%, 100% { transform: rotate(-90deg) } }
+@media (pointer: coarse) and (orientation: portrait) { body:not(.em-pe) #gire { display: grid } }
 
 /* painel da corrida */
 #hud { position: fixed; inset: 0; pointer-events: none; font-family: var(--px); text-shadow: 0 2px 0 var(--tinta), 2px 0 0 var(--tinta), -2px 0 0 var(--tinta), 0 -2px 0 var(--tinta); user-select: none; -webkit-user-select: none }
@@ -92,7 +104,7 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 #rank { list-style: none; padding: 0; margin-top: 10px; font-size: 21px; line-height: 1.05 } #rank li { display: flex; align-items: center; gap: 7px } #rank i { width: 9px; height: 13px; outline: 2px solid var(--tinta) } #rank .eu { color: var(--sol) } #rank .fim { opacity: .65 }
 .h-top { position: absolute; top: calc(10px + var(--st)); left: 50%; transform: translateX(-50%); display: flex; gap: 24px; text-align: center } .h-top small { display: block } .h-top b { font-size: 34px; line-height: .95; font-weight: 400; white-space: nowrap } #grana { color: var(--folha) } #tempo { min-width: 96px; display: inline-block }
 .h-dir { position: absolute; right: calc(10px + var(--sb)); top: calc(8px + var(--st)); display: flex; flex-direction: row-reverse; align-items: flex-start } #mapa { width: 118px; height: 118px }
-.h-msg { position: absolute; left: 0; right: 0; top: 24%; text-align: center; display: grid } #msg { font-size: clamp(64px, 14vw, 128px); line-height: .85; color: var(--sol); font-weight: 400 } #submsg { font-size: 32px }
+.h-msg { position: absolute; left: 0; right: 0; top: 31%; text-align: center; display: grid } #msg { font-size: clamp(56px, min(14vw, 19vh), 128px); line-height: .8; color: var(--sol); font-weight: 400 } #msg:not(:empty) { justify-self: center; background: var(--tinta); box-shadow: 0 0 0 3px var(--sol); padding: 4px 16px 9px } #submsg { font-size: 32px }
 #flutua { position: absolute; left: 0; right: 0; top: 52%; display: grid; justify-items: center } #flutua b { grid-area: 1 / 1; font-size: 34px; font-weight: 400; color: var(--folha); animation: sobe 1s ease-out forwards } @keyframes sobe { to { transform: translateY(-70px); opacity: 0 } }
 .h-pai { position: absolute; right: calc(16px + var(--sb)); bottom: calc(12px + var(--sc)); display: flex; align-items: flex-end; gap: 16px }
 .velo { text-align: right; position: relative; padding-right: 40px } .velo b { font-size: 72px; line-height: .75; font-weight: 400 } .velo em { position: absolute; right: 0; bottom: 0; font: 44px/.8 var(--px); color: var(--gelo) }
@@ -114,16 +126,16 @@ dialog form .bt { width: 100% }
   .h-pai { right: auto; left: 50%; bottom: auto; top: calc(62px + var(--st)); transform: translateX(-50%); gap: 14px; align-items: center } #item, #rpm, .barras > :first-child { display: none } .barras { width: 70px } .velo { padding-right: 26px } .velo b { font-size: 36px } .velo em { font-size: 28px }
   #rank { font-size: 18px } #rank li:nth-child(n+6) { display: none }
 }
-@media (max-width: 760px) {
-  .grade3, .grade2 { grid-template-columns: minmax(0, 1fr) } .grade3 > * { grid-column: 1 !important; grid-row: auto !important }
+@media (max-width: 760px) and (orientation: portrait) {
+  .barra { flex-wrap: wrap } .info { order: 9; flex-basis: 100% } .barra > .bt { margin-left: auto } .palco { flex: none; max-height: none; margin: 0 auto; display: block } .palco.duas, #garagem { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: auto } .vitrine { height: 190px } .pistas { grid-template: repeat(5, 96px) / 1fr 1fr } #podio { height: auto }
   h2 { font-size: 32px } .h-top { top: calc(104px + var(--st)); gap: 16px; left: auto; right: 12px; transform: none } .h-top b { font-size: 28px } .h-top { display: grid; gap: 4px; text-align: right; top: calc(132px + var(--st)) } #mapa { width: 104px; height: 104px } .h-msg { top: 30% }
-  .peca { grid-template-columns: minmax(0, 1fr) auto 100px } .bt { font-size: 25px; padding: 8px 14px } td, th { padding: 4px 6px } td { font-size: 22px } .t-esq, .t-dir { --g: min(84px, 21vw) } .toque button { width: 70px; height: 70px } .pistas button { font-size: 13px }
+  .t-esq, .t-dir { --g: min(84px, 21vw) } .toque button { width: 70px; height: 70px } 
   .h-pai { top: calc(66% + 14px) } @media (pointer: fine) { .h-pai { top: auto } }
   #retrovisor { left: calc(14px + var(--sa)); top: calc(94px + var(--st)); transform: none; width: 62vw } #hud.retro #rank { display: none }
   #tabRes :is(th, td):is(:nth-child(5), :nth-child(6)) { display: none }
 }
 @media (max-height: 460px) and (orientation: landscape) {
   #inicio { padding-top: 8px } #inicio .capa { width: min(760px, 100%); grid-template-columns: 1fr 1.1fr; align-items: center; column-gap: 26px } #inicio form { grid-column: 2; grid-row: 1 / span 3; padding: 12px; gap: 8px } .logo { font-size: 92px } .bt { min-height: 44px }
-  .posi b { font-size: 62px } #mapa { width: 92px; height: 92px } .h-top b { font-size: 28px } #rank { font-size: 16px } .toque button { width: 68px; height: 68px; font-size: 18px } .t-esq, .t-dir { --g: 84px } .toque .p { width: 54px; height: 54px } #hud.retro .h-pai { left: auto; right: calc(14px + var(--sb)); top: calc(106px + var(--st)); transform: none } #podio { width: 320px }
+  .posi b { font-size: 62px } #mapa { width: 92px; height: 92px } .h-top b { font-size: 28px } #rank { font-size: 16px } .toque button { width: 68px; height: 68px; font-size: 18px } .t-esq, .t-dir { --g: 84px } .toque .p { width: 54px; height: 54px } #hud.retro .h-pai { left: auto; right: calc(14px + var(--sb)); top: calc(106px + var(--st)); transform: none }
 }
-@media (prefers-reduced-motion: reduce) { #flutua b { animation-duration: .01s; animation-delay: .9s } }
+@media (prefers-reduced-motion: reduce) { #gire i { animation: none } #flutua b { animation-duration: .01s; animation-delay: .9s } }
