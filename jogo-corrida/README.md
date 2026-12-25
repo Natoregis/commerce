@@ -32,7 +32,8 @@ dois aparelhos, pelos nomes: usem sempre os mesmos nomes e qualquer um dos dois 
 ## Contra fantasma
 
 Pista vazia, sempre igual, e carro com todas as peças no máximo. O fantasma repete a melhor corrida de 3 voltas gravada
-naquela pista, em qualquer modo: a sua ou a de um amigo que já entrou na mesma sala.
+naquela pista, em qualquer modo: a sua ou a de um amigo que já entrou na mesma sala. Onde ainda não há gravação, corre o
+**fantasma da casa**. No mapa ele é o 👻.
 
 ## Conquistas
 

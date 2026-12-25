@@ -164,14 +164,23 @@ export class Corrida {
     return l.sort((a, b) => { const x = f(a.id), y = f(b.id); return x && y ? x.tempo - y.tempo : x ? -1 : y ? 1 : b.dist - a.dist })
   }
 
+  vulto(dt) { // onde desenhar o fantasma: colado em você, ele abre para o lado, senão o seu carro o esconderia
+    const f = this.fantasma?.em(this.t), c = this.c, ABRE = 0.5
+    if (!f || !c) return f
+    const dx = f.x - c.x, junto = Math.max(0, Math.min(1, 1.6 - Math.abs(f.dist - c.dist) / 900))
+    if (!junto || !this.ladoF || Math.abs(dx) > ABRE) this.ladoF = Math.abs(dx) > 0.1 ? Math.sign(dx) : c.x > 0 ? -1 : 1
+    const quer = Math.abs(dx) < ABRE ? (this.ladoF * ABRE - dx) * junto : 0
+    this.desvio = this.desvio === undefined ? quer : this.desvio + (quer - this.desvio) * Math.min(1, dt * 5)
+    return { ...f, x: f.x + this.desvio }
+  }
   pintar(dt, inp) {
     const c = this.c, ord = this.ordem(), foco = c || ord[0], tl = this.tela
     if (!foco) return
     const carros = []
     for (const o of this.outros.values()) { const j = this.js.get(o.id); carros.push({ dist: o.dist, x: o.x, y: o.y, vel: o.v, look: j.look, nome: o === foco ? '' : j.nome, par: o.id === this.par, dir: o.dir, freio: o.f & 4, nitro: o.f & 1, escudo: o.f & 2, pulso: o.f & 16, eu: o === foco }) }
     if (c) carros.push({ dist: c.dist, x: c.x, y: c.y, vel: c.v, look: this.eu.look, dir: c.dir, freio: c.freando, nitro: c.nitroT > 0 || c.turboT > 0, escudo: c.escudoT > 0, pulso: c.pulsoT > 0, eu: true })
-    const fan = this.fantasma?.em(this.t)
-    if (fan) carros.push({ dist: fan.dist, x: fan.x, y: fan.y, vel: fan.v, look: this.fantasma.look, dir: fan.dir, nitro: fan.nitro, nome: this.fantasma.nome, fantasma: c && Math.abs(fan.dist - c.dist) < 500 && Math.abs(fan.x - c.x) < 0.3 ? 0.25 : 0.55 }) // em cima de você, quase some
+    const fan = this.vulto(dt)
+    if (fan) carros.push({ dist: fan.dist, x: fan.x, y: fan.y, vel: fan.v, look: this.fantasma.look, dir: fan.dir, nitro: fan.nitro, nome: this.fantasma.nome, fantasma: 0.6 + Math.min(0.25, Math.abs(fan.dist - foco.dist) / 30000) }) // de longe, um pouco mais firme
     this.fan = fan
     if (c && c.v > 1500) { if (c.derrapa && Math.random() < 0.6) tl.solta('fumaca'); if (c.fora) tl.solta('terra', 2); if (c.dano > 60 && Math.random() < 0.3) tl.solta('fumaca') }
     if (this.confete > 0) { this.confete -= dt; tl.solta('confete', 2) }
@@ -201,8 +210,12 @@ export class Corrida {
     if (this.q % 6 === 0) {
       ord.forEach((o, i) => { const l = $('rank').children[i], j = this.js.get(o.id); if (!l || !j) return; estilo(l.firstChild, 'background', j.look.c1); poe(l.lastChild, `${i + 1} ${j.nome}`); l.classList.toggle('eu', o === c); l.classList.toggle('par', o.id === this.par); l.classList.toggle('fim', this.fins.some((f) => f.id === o.id)) })
       const g = $('mapa').getContext('2d'); g.clearRect(0, 0, 132, 132); g.drawImage(this.mapaBase, 0, 0)
-      if (this.fan) { const q = this.pista.mapa[mod(Math.floor(this.fan.dist / 200), this.pista.N)]; g.fillStyle = '#14121f'; g.fillRect(6 + q[0] * 108, 6 + q[1] * 108, 12, 12); g.fillStyle = '#5cf0ff'; g.fillRect(8 + q[0] * 108, 8 + q[1] * 108, 8, 8) }
-      if (this.fantasma && this.t > 0 && !this.acabei) { const k = this.fantasma.quando(c.dist); if (k !== null) { const d = this.t - k; poe($('gap'), (d < 0 ? '−' : '+') + segundos(d)); $('gap').className = d < 0 ? 'bom' : 'mau' } }
+      if (this.fan) { // ponto azul com o fantasminha em cima: aparece mesmo quando vocês estão no mesmo lugar
+        const q = this.pista.mapa[mod(Math.floor(this.fan.dist / 200), this.pista.N)], x = 12 + q[0] * 108, y = 12 + q[1] * 108
+        g.fillStyle = '#14121f'; g.fillRect(x - 7, y - 7, 14, 14); g.fillStyle = '#5cf0ff'; g.fillRect(x - 5, y - 5, 10, 10)
+        g.font = '27px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('👻', Math.max(17, Math.min(115, x)), y < 36 ? y + 22 : y - 20)
+      }
+      if (this.fantasma && this.t > 0 && !this.acabei) { const k = this.fantasma.quando(c.dist); if (k !== null) { const d = this.t - k; poe($('gap'), (d < 0 ? '−' : '+') + segundos(d)); $('gap').className = d < 0 ? 'bom' : 'mau'; poe($('gapNm'), Math.abs(d) < 0.05 ? 'Fantasma do lado' : d < 0 ? 'Fantasma atrás' : 'Fantasma à frente') } }
       for (const o of [...ord].reverse()) { const q = this.pista.mapa[mod(Math.floor(o.dist / 200), this.pista.N)], x = 12 + q[0] * 108, y = 12 + q[1] * 108, r = o === c ? 6 : 4; g.fillStyle = '#14121f'; g.fillRect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 + 2); g.fillStyle = o === c ? '#ffc81f' : this.js.get(o.id).look.c1; g.fillRect(x - r, y - r, r * 2, r * 2) }
     }
     if (!c) return

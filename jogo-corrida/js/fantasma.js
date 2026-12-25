@@ -1,6 +1,7 @@
 // Fantasma: grava a sua melhor corrida de 3 voltas em cada pista e mostra de novo, transparente.
 // Fica no aparelho e viaja para os amigos quando vocês entram na mesma sala, igual aos recordes.
-import { limparNome, limparVisual } from './data.js'
+import { limparNome, limparVisual, PECAS, NIVEL_MAX } from './data.js'
+import { novoCarro, passo, pilotar } from './physics.js'
 import { VOLTAS_RANK, compr, minimo } from './recordes.js'
 
 const HZ = 8, TAM = 5, PASSO = 4, INICIO = 4000, DUR_MAX = 240, CHAVE = 'copa-nitro-fantasmas'
@@ -43,6 +44,20 @@ export class Fantasma {
     while (j - i > 1) { const k = (i + j) >> 1; if (a[k][0] < dist) i = k; else j = k }
     return (i + (dist - a[i][0]) / Math.max(1, a[j][0] - a[i][0])) / HZ
   }
+}
+
+// Fantasma da casa: para nunca correr sozinho, um piloto automático faz as 3 voltas em pistas ainda sem gravação.
+const casa = new Map()
+export function fantasmaCasa(pista) {
+  const id = pista.def.id
+  if (!casa.has(id)) {
+    const look = limparVisual({ car: 'cobra', c1: '#dff6ff', c2: '#5cf0ff' }), clima = pista.def.clima, tire = clima === 'chuva' || clima === 'neve' ? 'chuva' : 'macio'
+    const c = novoCarro({ look, tire, up: Object.fromEntries(PECAS.map((p) => [p.id, NIVEL_MAX])) }, 0, clima), g = new Gravador(), bot = { hab: 0.9, mul: 0.9 }, inp = {}, fim = pista.L * VOLTAS_RANK
+    let t = 0
+    for (; c.dist < fim && t < DUR_MAX - 2; t += 1 / 60) { g.amostra(t, c); pilotar(c, pista, [c], bot, inp); passo(c, inp, 1 / 60, pista, () => {}) }
+    casa.set(id, { nome: 'Fantasma', look, tempo: Math.round(t * 100) / 100, q: g.fechar(t, c) })
+  }
+  return casa.get(id)
 }
 
 // ---------- guardar e trocar ----------
