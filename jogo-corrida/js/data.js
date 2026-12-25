@@ -1,0 +1,78 @@
+// Dados do jogo: carros, peças, itens e regras da copa.
+// Tudo que é "balanceamento" mora aqui — mexa à vontade.
+
+// Notas de 1 a 5. A soma é parecida entre os carros para ninguém sair na vantagem.
+export const CARS = [
+  { id: 'cobra',   nome: 'Cobra GT',    desc: 'Equilibrado, bom em tudo',        vel: 3, acel: 3, grip: 3, nitro: 3, forca: 3 },
+  { id: 'faisca',  nome: 'Faísca',      desc: 'Hatch leve que arranca na frente', vel: 2, acel: 5, grip: 4, nitro: 2, forca: 2 },
+  { id: 'trovao',  nome: 'Trovão V8',   desc: 'Muscle bruto, voa na reta',       vel: 5, acel: 3, grip: 1, nitro: 3, forca: 3 },
+  { id: 'vespa',   nome: 'Vespa R',     desc: 'Superesportivo colado no chão',   vel: 4, acel: 3, grip: 4, nitro: 2, forca: 2 },
+  { id: 'jamanta', nome: 'Jamanta',     desc: 'Picape tanque: bate e não sente', vel: 3, acel: 2, grip: 3, nitro: 2, forca: 5 },
+  { id: 'cometa',  nome: 'Cometa F',    desc: 'Fórmula: rápido e frágil',        vel: 5, acel: 4, grip: 4, nitro: 1, forca: 1 },
+  { id: 'perua',   nome: 'Perua Nitro', desc: 'Van com foguete no porta-malas',  vel: 2, acel: 3, grip: 2, nitro: 5, forca: 3 },
+  { id: 'ronin',   nome: 'Ronin X',     desc: 'Rei das curvas de lado',          vel: 3, acel: 4, grip: 5, nitro: 2, forca: 1 },
+]
+export const carById = (id) => CARS.find((c) => c.id === id) || CARS[0]
+
+export const CORES = ['#e5282c', '#ff7a1a', '#ffc81f', '#38b54a', '#12b5a6', '#2a7de1', '#5b3fd1', '#d63aa8', '#f2f2f2', '#8b93a7', '#2b2d3a', '#7a4a28']
+export const PINTURAS = [
+  { id: 'lisa', nome: 'Lisa' }, { id: 'faixa', nome: 'Faixa' }, { id: 'dupla', nome: 'Dupla' },
+  { id: 'meio', nome: 'Bicolor' }, { id: 'chama', nome: 'Chamas' }, { id: 'xadrez', nome: 'Xadrez' },
+]
+export const ASAS = [{ id: 'sem', nome: 'Sem' }, { id: 'baixo', nome: 'Baixo' }, { id: 'gt', nome: 'GT' }]
+export const NEONS = [
+  { id: '', nome: 'Sem' }, { id: '#35d0ff', nome: 'Azul' }, { id: '#ff4fd8', nome: 'Rosa' },
+  { id: '#6dff5c', nome: 'Verde' }, { id: '#ffb01f', nome: 'Âmbar' },
+]
+export const BUZINAS = ['Bi-bi', 'Caminhão', 'Musical', 'Pato']
+
+export const NIVEL_MAX = 5
+export const PECAS = [
+  { id: 'motor',  nome: 'Motor',     desc: 'Mais velocidade final',            base: 600 },
+  { id: 'cambio', nome: 'Câmbio',    desc: 'Arranca e retoma mais rápido',     base: 450 },
+  { id: 'pneu',   nome: 'Pneus',     desc: 'Segura mais nas curvas',           base: 450 },
+  { id: 'nitro',  nome: 'Nitro',     desc: 'Cargas extras e sopro mais longo', base: 500 },
+  { id: 'casco',  nome: 'Blindagem', desc: 'Menos dano e batidas mais leves',  base: 350 },
+]
+export const precoPeca = (id, nivel) => {
+  const p = PECAS.find((q) => q.id === id)
+  return Math.round((p.base * (1 + nivel * 0.75)) / 50) * 50
+}
+
+// Composto do pneu: troca grátis antes de cada corrida. A graça é ler a previsão do tempo.
+export const COMPOSTOS = [
+  { id: 'macio', nome: 'Macio', desc: 'Pista seca',  seco: 1.12, chuva: 0.74, neve: 0.72 },
+  { id: 'misto', nome: 'Misto', desc: 'Serve em tudo', seco: 1.0, chuva: 0.92, neve: 0.9 },
+  { id: 'chuva', nome: 'Chuva', desc: 'Chuva e neve', seco: 0.9, chuva: 1.12, neve: 1.08 },
+]
+
+// Itens da caixa surpresa.
+export const ITENS = {
+  oleo:   { nome: 'Galão de óleo', desc: 'Derrama óleo atrás de você' },
+  pulso:  { nome: 'Pulso',         desc: 'Corta o motor de quem está logo à frente' },
+  escudo: { nome: 'Escudo',        desc: 'Protege de óleo, palete e pulso' },
+  turbo:  { nome: 'Turbo',         desc: 'Sopro de nitro grátis' },
+  ima:    { nome: 'Ímã',           desc: 'Puxa o dinheiro da pista' },
+}
+
+export const PONTOS = [10, 8, 6, 5, 4, 3, 2, 1]
+export const PREMIO = [1200, 1000, 850, 700, 600, 500, 450, 400]
+export const DINHEIRO_INICIAL = 1000
+export const MAX_JOGADORES = 8
+
+export const NOMES_BOT = ['Zeca Pneu', 'Dona Marcha', 'Turbina', 'Kid Asfalto', 'Biela', 'Lady Drift', 'Capô', 'Chico Reta', 'Faixa Preta', 'Juju Nitro', 'Radiador', 'Vó Veloz']
+export const DIFICULDADES = [
+  { id: 'facil', nome: 'Fácil', mul: 0.86 }, { id: 'normal', nome: 'Normal', mul: 0.94 }, { id: 'dificil', nome: 'Difícil', mul: 1.0 },
+]
+
+export const hexOk = (c, d) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : d)
+// Limpa o visual recebido pela rede: nada fora das listas passa.
+export function limparVisual(v = {}) {
+  const tem = (l, x, d) => (l.some((o) => o.id === x) ? x : d)
+  return {
+    car: tem(CARS, v.car, 'cobra'), c1: hexOk(v.c1, '#e5282c'), c2: hexOk(v.c2, '#f2f2f2'),
+    pint: tem(PINTURAS, v.pint, 'lisa'), asa: tem(ASAS, v.asa, 'sem'), neon: tem(NEONS, v.neon, ''),
+    num: Math.max(0, Math.min(99, parseInt(v.num) || 0)), buz: Math.max(0, Math.min(3, parseInt(v.buz) || 0)),
+  }
+}
+export const limparNome = (n) => String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12) || 'Piloto'

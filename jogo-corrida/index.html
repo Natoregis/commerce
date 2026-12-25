@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Copa Nitro — corrida no Wi-Fi com os amigos</title>
+<meta name="description" content="Crie uma sala, chame os amigos do mesmo Wi-Fi e dispute 10 pistas no estilo dos clássicos 16-bit.">
+<meta name="theme-color" content="#12101f">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="pista" aria-hidden="true"></canvas>
+<div id="oleo" aria-hidden="true"></div>
+
+<main id="inicio" class="tela">
+  <div class="capa">
+    <h1 class="logo"><span>COPA</span> <span>NITRO</span></h1>
+    <p class="sub">Corrida no Wi-Fi com até 8 amigos</p>
+    <form id="fInicio" class="cx pilha" autocomplete="off">
+      <label class="campo">Nome do piloto <input id="nome" maxlength="12" placeholder="Seu nome" spellcheck="false"></label>
+      <button class="bt pri" type="button" id="bCriar">Criar sala</button>
+      <div class="linha">
+        <input id="codigo" maxlength="4" placeholder="CÓDIGO" aria-label="Código da sala" autocapitalize="characters" spellcheck="false">
+        <button class="bt" type="submit" id="bEntrar">Entrar</button>
+      </div>
+      <div id="locais" hidden></div>
+      <button class="bt lis" type="button" id="bSolo">Treinar sozinho contra bots</button>
+      <p id="erro" role="alert"></p>
+    </form>
+    <div class="linha centro"><button class="tx" data-abre="ajuda">Como jogar</button><button class="tx" data-abre="ajustes">Ajustes</button></div>
+  </div>
+</main>
+
+<section id="sala" class="tela" hidden>
+  <header class="topo"><button class="tx" data-sair>← Sair</button><h2 id="salaTit">Sala</h2><button class="tx" data-abre="ajustes">Ajustes</button></header>
+  <div class="grade3">
+    <div class="cx" id="convite">
+      <div class="conv"><div><small>Código da sala</small><strong id="codGrande"></strong></div><canvas id="qr" width="148" height="148" role="img" aria-label="QR code para entrar na sala"></canvas></div>
+      <button class="bt" id="bChamar">Chamar amigos</button>
+      <p class="dica" id="endereco"></p>
+    </div>
+    <div class="cx" id="cxPilotos"><h3>Pilotos <span id="nPil"></span></h3><ul id="pilotos"></ul></div>
+    <div class="cx" id="lugarGar1"></div>
+    <div class="cx" id="cxCfg"><h3>Corrida</h3><div id="cfg"></div></div>
+  </div>
+  <footer class="base"><span id="salaDica"></span><button class="bt pri" id="bComecar"></button></footer>
+</section>
+
+<section id="oficina" class="tela" hidden>
+  <header class="topo"><button class="tx" data-sair>← Sair</button><h2>Oficina</h2><b class="din" id="ofGrana"></b></header>
+  <div class="grade2">
+    <div class="cx" id="proxima"></div>
+    <div class="cx"><h3>Peças</h3><div id="pecas"></div><h3>Pneu para esta pista</h3><div id="pneus" class="chips"></div></div>
+    <details class="cx" id="detVis"><summary>Mudar pintura e acessórios</summary><div id="lugarGar2"></div></details>
+  </div>
+  <footer class="base"><span id="ofProntos"></span><button class="bt pri" id="bPronto">Pronto!</button></footer>
+</section>
+
+<section id="espera" class="tela" hidden><div class="cx capa"><h2>Corrida em andamento</h2><p>Você entra na próxima. Enquanto isso, assista!</p></div></section>
+
+<section id="resultado" class="tela" hidden>
+  <header class="topo"><span></span><h2 id="resTit"></h2><span></span></header>
+  <div class="meio"><div class="cx rol"><table id="tabRes"></table></div></div>
+  <footer class="base"><span id="resDica"></span><button class="bt pri" id="bSeguir">Continuar</button></footer>
+</section>
+
+<section id="final" class="tela" hidden>
+  <header class="topo"><span></span><h2>Pódio da copa</h2><span></span></header>
+  <div class="meio"><canvas id="podio" width="420" height="210"></canvas><div class="cx rol"><table id="tabFim"></table></div></div>
+  <footer class="base"><span id="fimDica"></span><button class="bt pri" id="bDenovo">Voltar para a sala</button></footer>
+</section>
+
+<section id="hud" hidden>
+  <div class="h-esq"><div class="posi"><b id="pos">1</b><span id="posT">º/8</span></div><ol id="rank"></ol></div>
+  <div class="h-top"><div><small>Volta</small><b id="volta">1/3</b></div><div><small>Tempo</small><b id="tempo">0:00.00</b></div><div class="so-pil"><small>Dinheiro</small><b id="grana">$0</b></div></div>
+  <div class="h-dir"><canvas id="mapa" width="132" height="132" aria-hidden="true"></canvas><button class="tx" data-abre="ajustes" aria-label="Ajustes">☰</button></div>
+  <canvas id="retrovisor" width="240" height="72" role="img" aria-label="Retrovisor"></canvas>
+  <div class="h-msg" aria-live="polite"><b id="msg"></b><span id="submsg"></span></div>
+  <div id="flutua" aria-hidden="true"></div>
+  <div id="item" class="so-pil"><span id="itemIc"></span><small id="itemNm"></small></div>
+  <div class="h-pai so-pil">
+    <div class="velo"><div id="rpm"></div><b id="vel">0</b><small>km/h</small><em id="marcha">1</em></div>
+    <div class="barras"><div><small>Nitro</small><span id="nitros"></span></div><div><small>Dano</small><i id="dano"></i></div></div>
+  </div>
+  <div class="toque so-pil">
+    <div class="t-esq"><button data-t="retro" class="p" aria-label="Olhar para trás">ATRÁS</button><button data-t="buzina" class="p" aria-label="Buzina">📣</button><button data-t="esq" aria-label="Virar à esquerda">◀</button><button data-t="dir" aria-label="Virar à direita">▶</button></div>
+    <div class="t-dir"><button data-t="item" class="p" id="tItem" aria-label="Usar item">·</button><button data-t="nitro" class="nit" aria-label="Nitro">NITRO<i id="tNitroN">3</i></button><button data-t="freio" class="fre" aria-label="Freio">FREIO</button><button data-t="gas" class="gas" aria-label="Acelerar">ACELERA</button></div>
+  </div>
+</section>
+
+<div id="garagem"></div>
+
+<dialog id="ajuda"><h2>Como jogar</h2><div class="rola">
+  <p><b>Um amigo cria a sala</b> e mostra o QR code ou o código. Os outros entram, cada um no seu celular ou computador, no mesmo Wi-Fi.</p>
+  <table class="teclas">
+    <tr><td>Dirigir</td><td><kbd>←</kbd> <kbd>→</kbd> ou <kbd>A</kbd> <kbd>D</kbd></td></tr><tr><td>Acelerar / frear</td><td><kbd>↑</kbd> <kbd>↓</kbd> ou <kbd>W</kbd> <kbd>S</kbd></td></tr>
+    <tr><td>Nitro</td><td><kbd>Espaço</kbd></td></tr><tr><td>Usar item</td><td><kbd>E</kbd> ou <kbd>Shift</kbd></td></tr><tr><td>Olhar para trás (retrovisor)</td><td><kbd>C</kbd></td></tr><tr><td>Buzina</td><td><kbd>H</kbd></td></tr></table>
+  <p>No celular, os botões aparecem na tela. Controle Bluetooth também funciona.</p>
+  <ul>
+    <li><b>Dinheiro</b>: o primeiro que passa leva; some para quem vem atrás e volta na volta seguinte.</li>
+    <li><b>Óleo</b>: a tela borra e o carro escorrega.</li>
+    <li><b>Paletes</b> (Porto e Fábrica): bateu, perdeu velocidade.</li>
+    <li><b>Rampa</b>: no ar você passa por cima de tudo.</li>
+    <li><b>Caixa roxa</b>: dá um item. Quem está atrás tira itens melhores.</li>
+    <li><b>Vácuo</b>: cole atrás de outro carro para ganhar velocidade.</li>
+    <li><b>Largada perfeita</b>: aperte o acelerador (ou o nitro) logo antes do “JÁ!”.</li>
+  </ul></div><form method="dialog"><button class="bt pri">Entendi</button></form></dialog>
+<dialog id="ajustes"><h2>Ajustes</h2>
+  <label class="campo">Música <input type="range" id="vMus" min="0" max="1" step=".05"></label>
+  <label class="campo">Efeitos <input type="range" id="vFx" min="0" max="1" step=".05"></label>
+  <label class="chk"><input type="checkbox" id="auto"> Acelerar sozinho</label>
+  <form method="dialog" class="linha"><button class="bt lis" value="sair" id="bAbandonar">Sair da sala</button><button class="bt pri">Fechar</button></form></dialog>
+<div id="avisos" role="status"></div>
+
+<script src="vendor/peerjs.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
