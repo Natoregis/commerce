@@ -16,7 +16,7 @@ export class Tela {
   ajustar() {
     const w = innerWidth || 800, h = innerHeight || 450, a = w / h
     // resolução baixa de propósito: é o que dá a cara de 16-bit e roda liso no celular
-    this.H = a >= 1 ? 300 : Math.round(Math.min(560, 300 / a)); this.W = a >= 1 ? Math.round(300 * Math.min(a, 2.4)) : 300
+    this.H = a >= 1 ? 300 : Math.round(Math.min(560, 300 / a)); this.W = a >= 1 ? Math.round(300 * Math.min(a, 3)) : 300
     this.cv.width = this.W; this.cv.height = this.H; this.g.imageSmoothingEnabled = false
     this.ex = a >= 1 ? this.H * 0.86 : this.W * 0.62
     this.hor = a >= 1 ? this.H * 0.47 : this.H * 0.36

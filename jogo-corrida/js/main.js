@@ -205,7 +205,7 @@ function desenharSala() {
   if (!solo) { $('codGrande').textContent = codigo; desenhaQR(); $('endereco').textContent = linkSala().replace(/^https?:\/\//, '') }
   $('nPil').textContent = `${estado.js.length}/${MAX_JOGADORES}`
   $('pilotos').replaceChildren(...[...estado.js].sort((a, b) => a.bot - b.bot).map((j) => h('li' + (j.id === meuId ? '.eu' : ''), {}, desenhaCarro(h('canvas'), j.look), h('b', {}, j.nome),
-    h('em' + (j.pronto && !j.bot ? '.ok' : ''), {}, j.bot ? 'bot' : j.dono ? 'dono' : j.pronto ? 'pronto' : 'escolhendo'), dono && !j.bot && !j.dono && h('button', { type: 'button', 'aria-label': 'Tirar ' + j.nome, onclick: () => manda({ t: 'chutar', id: j.id }) }, '✕'))))
+    h('em' + (j.bot ? '.bot' : j.pronto ? '.ok' : ''), {}, j.bot ? 'bot' : j.dono ? 'dono' : j.pronto ? 'pronto' : 'escolhendo'), dono && !j.bot && !j.dono && h('button', { type: 'button', 'aria-label': 'Tirar ' + j.nome, onclick: () => manda({ t: 'chutar', id: j.id }) }, '✕'))))
   const muda = (c) => { som.fx('clique'); manda({ t: 'cfg', cfg: c }) }, lst = (a) => a.map((n) => ({ id: n, nome: String(n) }))
   $('cxPistas').replaceChildren(h('div.pistas', {}, ...PISTAS.map((p, i) => h('button', { type: 'button', 'aria-pressed': String(cfg.pistas.includes(i)), disabled: !dono, onclick: () => muda({ pistas: cfg.pistas.includes(i) ? cfg.pistas.filter((x) => x !== i) : [...cfg.pistas, i] }) }, desenhaTracado(h('canvas'), i, 88, 7), h('span', {}, p.nome)))))
   $('cfg').replaceChildren(

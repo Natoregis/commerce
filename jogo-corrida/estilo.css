@@ -127,15 +127,28 @@ dialog form .bt { width: 100% }
   #rank { font-size: 18px } #rank li:nth-child(n+6) { display: none }
 }
 @media (max-width: 760px) and (orientation: portrait) {
-  .barra { flex-wrap: wrap } .info { order: 9; flex-basis: 100% } .barra > .bt { margin-left: auto } .palco { flex: none; max-height: none; margin: 0 auto; display: block } .palco.duas, #garagem { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: auto } .vitrine { height: 190px } .pistas { grid-template: repeat(5, 96px) / 1fr 1fr } #podio { height: auto }
+  /* menus em pé: mesmo esquema de abas, um quadro em cima do outro, também sem rolar */
+  .jogo { gap: 8px; padding-left: 10px; padding-right: 10px } .barra { flex-wrap: wrap; gap: 6px } .barra > .tx { order: 1 } .barra > .din { order: 2 } .barra > .info { order: 3 } .barra > .bt { order: 4; min-width: 104px; font-size: 25px; padding: 6px 12px } .barra > .abas { order: 5; flex: 1 0 100% } .abas button { flex: 1; padding: 4px 6px }
+  .jogo .cx { padding: 9px } .palco { max-height: 760px } .palco.duas, .palco.duas.larga, #garagem { grid-template: minmax(0, 1fr) minmax(0, 1.15fr) / minmax(0, 1fr); gap: 8px } #lugarGar1, #lugarGar2 { grid-template-columns: minmax(0, 1fr) }
+  .palco[data-painel=gente] { grid-template-rows: auto minmax(0, 1fr) } #convite[hidden] + #cxPilotos { grid-row: 1 / -1 } #qr { width: 104px; height: 104px } .conv strong { font-size: 54px } #convite { gap: 7px } #convite .bt { min-height: 44px }
+  .palco[data-painel=pistas] { grid-template-rows: minmax(0, 1fr) auto } .pistas button { font-size: 12px; padding: 4px 1px } #cfg { gap: 6px } .opc .chip { min-height: 40px }
+  .palco[data-painel=pecas] { grid-template-rows: auto minmax(0, 1fr) } #proxima { gap: 5px } #proxima h3 { font-size: 27px } .prox { grid-template-columns: 72px minmax(0, 1fr) } #proxima .dica { font-size: 14px } .pneus .chip small { font-size: 11px } .peca { gap: 8px } .peca .bt { min-height: 40px } .peca b { font-size: 22px }
+  .partes { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 8px } .menu { grid-template: repeat(2, 40px) / repeat(4, minmax(0, 1fr)); gap: 4px } .menu button { text-align: center; padding: 0 2px; font-size: 20px } .cores button, .cores label { height: clamp(40px, 7vh, 60px) } .escolha .chip { min-height: 44px }
+  .cores { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px } .escolha .chips { grid-template-columns: repeat(3, 1fr); gap: 6px } .escolha .numero { grid-template-columns: 1fr 1fr 1.4fr 1fr 1fr }
+  #pilotos .bot { display: none } #pilotos canvas { width: 42px; height: 26px } #pilotos li { gap: 5px; padding: 2px 5px } #pilotos b { font-size: 20px } #pilotos li:has(em:not(.bot)) { flex-wrap: wrap; align-content: center; row-gap: 0 } #pilotos li:has(em:not(.bot)) b { flex: 1 1 60% } #pilotos em { font-size: 12px; line-height: 1; margin-left: 47px } #pilotos li:has(button) { position: relative; padding-right: 36px } #pilotos li button { position: absolute; right: 0; top: 50%; translate: 0 -50% }
+  .peca small { white-space: nowrap; font-size: 12px; overflow: hidden; text-overflow: ellipsis }
+  .palco.larga:has(#podio) { grid-template-rows: minmax(0, 1fr) auto } td { font-size: 20px } td, th { padding: 2px 5px }
   h2 { font-size: 32px } .h-top { top: calc(104px + var(--st)); gap: 16px; left: auto; right: 12px; transform: none } .h-top b { font-size: 28px } .h-top { display: grid; gap: 4px; text-align: right; top: calc(132px + var(--st)) } #mapa { width: 104px; height: 104px } .h-msg { top: 30% }
   .t-esq, .t-dir { --g: min(84px, 21vw) } .toque button { width: 70px; height: 70px } 
   .h-pai { top: calc(66% + 14px) } @media (pointer: fine) { .h-pai { top: auto } }
   #retrovisor { left: calc(14px + var(--sa)); top: calc(94px + var(--st)); transform: none; width: 62vw } #hud.retro #rank { display: none }
   #tabRes :is(th, td):is(:nth-child(5), :nth-child(6)) { display: none }
 }
+@media (max-width: 760px) and (max-height: 620px) and (orientation: portrait) { .peca small, #proxima .dica { display: none } .escolha .chip { min-height: 38px } #lugarGar1 #garagem, #lugarGar2 #garagem { grid-template-rows: minmax(0, 1fr) minmax(0, 1.05fr) } .menu { grid-template-rows: repeat(2, 36px) } }
 @media (max-height: 460px) and (orientation: landscape) {
   #inicio { padding-top: 8px } #inicio .capa { width: min(760px, 100%); grid-template-columns: 1fr 1.1fr; align-items: center; column-gap: 26px } #inicio form { grid-column: 2; grid-row: 1 / span 3; padding: 12px; gap: 8px } .logo { font-size: 92px } .bt { min-height: 44px }
   .posi b { font-size: 62px } #mapa { width: 92px; height: 92px } .h-top b { font-size: 28px } #rank { font-size: 16px } .toque button { width: 68px; height: 68px; font-size: 18px } .t-esq, .t-dir { --g: 84px } .toque .p { width: 54px; height: 54px } #hud.retro .h-pai { left: auto; right: calc(14px + var(--sb)); top: calc(106px + var(--st)); transform: none }
 }
 @media (prefers-reduced-motion: reduce) { #gire i { animation: none } #flutua b { animation-duration: .01s; animation-delay: .9s } }
+/* Safari deitado com a barra aberta: sobra pouca altura, o ranking encolhe */
+@media (max-height: 335px) and (orientation: landscape) { #rank li { font-size: 17px; line-height: 1 } #rank li:nth-child(n+5) { display: none } }
