@@ -25,6 +25,12 @@ Crie um jogo de corrida multiplayer completo para navegador, no estilo dos clás
 
 **Carreira**: solo contra 7 rivais, um país por etapa (Brasil, Itália, França, Egito, Estados Unidos, Inglaterra, Japão, final mundial). Precisa ficar entre os 3 primeiros para seguir. Tudo salvo no aparelho, inclusive no meio da etapa.
 
+**Carreira em dupla**: o amigo entra pelo código; os pontos dos dois somam contra 3 duplas de bots e as 2 melhores passam. Progresso salvo nos dois aparelhos, qualquer um pode abrir a sala depois.
+
+**Contra fantasma**: pista vazia, carro no máximo, e um carro transparente que repete a melhor corrida gravada, sua ou de um amigo. Mostra a diferença de tempo ao vivo.
+
+**Conquistas**: 24 medalhas com aviso na hora e barra de progresso.
+
 **Recordes por pista**, sem banco de dados nem login: cada aparelho guarda os 10 melhores e, ao entrar na mesma sala, os aparelhos juntam as tabelas.
 - Escolha grátis do tipo de pneu (macio, misto, chuva) conforme o clima da próxima pista.
 - 8 carros com velocidade, arrancada, curva, nitro e lataria diferentes, mas equilibrados.

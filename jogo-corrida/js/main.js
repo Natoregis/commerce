@@ -1,5 +1,5 @@
 // Telas e fluxo do jogo.
-import { CARS, CORES, PINTURAS, ASAS, NEONS, BUZINAS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, DIFICULDADES, MAX_JOGADORES, DINHEIRO_INICIAL, CARREIRA, PASSA, carById, limparVisual, limparNome } from './data.js'
+import { CARS, CORES, PINTURAS, ASAS, NEONS, BUZINAS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, DIFICULDADES, MAX_JOGADORES, DINHEIRO_INICIAL, CARREIRA, PASSA, duplas, carById, limparVisual, limparNome } from './data.js'
 import { PISTAS, PERIGOS, montarPista } from './tracks.js'
 import { novoCarro, passo, entreCarros, pilotar } from './physics.js'
 import { spritesCarro, limparCache, CARRO_W, CARRO_H } from './sprites.js'
@@ -7,9 +7,12 @@ import { bandeira } from './mundo.js'
 import { desenhoPeca, efeitoPeca, nomePeca, limparPecas } from './pecas.js'
 import { abrirPodio, fecharPodio } from './podio.js'
 import { VOLTAS_RANK, ranking, recorde, anotar, juntar, pacote, pacotes } from './recordes.js'
+import { Fantasma, fantasma, melhorFantasma, gravar, juntarFantasma, pacoteFantasma, pacotesFantasma } from './fantasma.js'
+import { PASSA_DUPLA, nomeChave, chaveDupla, novaDupla, limparDupla, lerDupla, guardarDupla, maisLonge } from './dupla.js'
+import { CONQUISTAS, quandoGanhar, tem, quanto, total, ganhar, somar, visitar } from './conquistas.js'
 import { Tela } from './render.js'
 import { Sala } from './room.js'
-import { Corrida, tempoTxt } from './race.js'
+import { Corrida, tempoTxt, segundos } from './race.js'
 import { entrada } from './input.js'
 import { som } from './audio.js'
 import * as rede from './net.js'
@@ -32,7 +35,8 @@ const ajustes = { mus: 0.6, fx: 0.8, auto: false, ...guarda.ler('ajustes', {}) }
 let cid; try { cid = sessionStorage.getItem('copa-nitro-cid'); if (!cid) { cid = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem('copa-nitro-cid', cid) } } catch { cid = Math.random().toString(36).slice(2) }
 
 let estado = null, meuId = null, sala = null, con = null, corrida = null, codigo = '', solo = false, servidor = null, telaAtual = 'inicio'
-let etapa = -1 // etapa da carreira em andamento; -1 = jogo comum
+let etapa = -1 // etapa da carreira solo em andamento; -1 = outro modo
+const gp = () => CARREIRA[etapa >= 0 ? etapa : estado?.dupla?.n ?? -1] // país em disputa, sozinho ou em dupla
 const tela = new Tela($('pista'))
 const eu = () => estado?.js.find((j) => j.id === meuId)
 const souDono = () => !!sala
@@ -40,7 +44,7 @@ const souDono = () => !!sala
 function manda(m, rapido) { if (sala) sala.msg('eu', m); else con?.enviar(m, rapido) }
 
 // ---------- navegação ----------
-const TELAS = ['inicio', 'carreira', 'recordes', 'sala', 'oficina', 'espera', 'resultado', 'final', 'hud']
+const TELAS = ['inicio', 'carreira', 'recordes', 'conquistas', 'sala', 'oficina', 'espera', 'resultado', 'final', 'hud']
 // Cada tela tem abas: só um painel aparece por vez, para tudo caber sem rolar.
 function aba(tela, nome) {
   for (const b of $(tela).querySelectorAll('[data-aba]')) b.setAttribute('aria-pressed', String(b.dataset.aba === nome))
@@ -51,11 +55,11 @@ function mostrar(t) {
   telaAtual = t; for (const k of TELAS) $(k).hidden = k !== t
   entrada.ativa = t === 'hud'; entrada.largar?.()
   if (t !== 'final') fecharPodio()
-  if (t !== 'hud' && t !== 'espera') som.musica(t === 'final' ? 'podio' : t === 'carreira' || (etapa >= 0 && t === 'oficina') ? 'viagem' : 'menu')
+  if (t !== 'hud' && t !== 'espera') som.musica(t === 'final' ? 'podio' : t === 'carreira' || (estado?.dupla && t === 'sala') || (gp() && t === 'oficina') ? 'viagem' : 'menu')
 }
 function aviso(txt) { const d = h('div', {}, txt); $('avisos').append(d); setTimeout(() => d.remove(), 2600) }
 function erro(t) { $('erro').textContent = t || '' }
-function ocupado(b, txt) { for (const k of ['bCriar', 'bEntrar', 'bSolo', 'bCarreira']) $(k).disabled = b; $('bCriar').textContent = b && txt ? txt : 'Criar sala' }
+function ocupado(b, txt) { for (const k of ['bCriar', 'bEntrar', 'bSolo', 'bCarreira', 'bFant']) $(k).disabled = b; $('bCriar').textContent = b && txt ? txt : 'Criar sala' }
 async function telaCheia() {
   if (!TOQUE) return
   try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape') } catch {} // iPhone não permite; segue normal
@@ -67,16 +71,20 @@ function salvarNome() { perfil.nome = limparNome($('nome').value); if ($('nome')
 const ola = () => ({ t: 'ola', cid, nome: perfil.nome || 'Piloto', look: perfil.look })
 
 // ---------- criar / entrar / sair ----------
-async function criar(sozinho, etapaCarreira) {
+async function criar(sozinho, etapaCarreira, op = {}) { // op.relogio = pista contra o fantasma; op.dupla = carreira a dois
   etapa = etapaCarreira ? etapaCarreira.n : -1; salvarNome(); erro(); som.ligar(); telaCheia(); acordado(); solo = sozinho
   let rm
   const ev = {
-    entrou() {}, saiu: (pid) => rm?.sair(pid), msg: (pid, d) => rm?.msg(pid, d), fim: () => { if (sala) { sairSala(); erro('O servidor local foi desligado.') } },
+    entrou() {}, saiu: (pid) => rm?.sair(pid), msg: (pid, d) => rm?.msg(pid, d), fim: () => { if (sala && sala === rm) { // a conexão antiga pode fechar depois de já haver outra sala
+      sairSala(); erro('O servidor local foi desligado.') } },
   }
   try {
     if (!sozinho) { ocupado(true, 'Abrindo…'); con = await rede.abrirSala(ev, { nome: 'Sala de ' + perfil.nome, n: 1 }) }
-    rm = new Sala({ codigo: con?.codigo || '', solo: sozinho, enviar: (pid, m, r) => { if (pid === 'eu') queueMicrotask(() => sala === rm && receber(m)); else con?.enviar(pid, m, r) }, chutar: (pid) => con?.chutar(pid), recordes: (pid, m) => { if (juntar(m.p, m.l)) for (const p of rm.con.keys()) if (p !== 'eu') con?.enviar(p, pacote(m.p)) }, mudou: (s) => con?.info({ nome: 'Sala de ' + perfil.nome, n: s.js.filter((j) => !j.bot).length }) })
-    sala = rm; codigo = rm.codigo; if (location.hash === '#teste') window.sala = rm; rm.msg('eu', ola()); if (etapaCarreira) rm.comecarEtapa(etapaCarreira)
+    rm = new Sala({ codigo: con?.codigo || '', solo: sozinho, enviar: (pid, m, r) => { if (pid === 'eu') queueMicrotask(() => sala === rm && receber(m)); else con?.enviar(pid, m, r) }, chutar: (pid) => con?.chutar(pid), dupla: op.dupla, entrou: (pid) => mandarTudo((m) => sala === rm && con?.enviar(pid, m)), extra: (pid, m) => {
+      if (m.t === 'dupla') return receberDupla(m)
+      if (m.t === 'rec' ? juntar(m.p, m.l) : juntarFantasma(m.p, m.f)) for (const p of rm.con.keys()) if (p !== 'eu') con?.enviar(p, m.t === 'rec' ? pacote(m.p) : pacoteFantasma(m.p))
+    }, mudou: (s) => con?.info({ nome: 'Sala de ' + perfil.nome, n: s.js.filter((j) => !j.bot).length }) })
+    sala = rm; codigo = rm.codigo; if (location.hash === '#teste') window.sala = rm; rm.msg('eu', ola()); if (etapaCarreira) rm.comecarEtapa(etapaCarreira); if (op.relogio >= 0) rm.comecarRelogio(op.relogio)
   } catch (e) { con = null; erro(e.message) } finally { ocupado(false) }
 }
 async function entrar(cod, volta) {
@@ -96,13 +104,17 @@ async function caiu() {
   voltando = false; sairSala(); erro('A sala foi encerrada ou o Wi-Fi caiu.')
 }
 function sairSala() {
+  const relogio = estado?.relogio; doc = null; chaveVista = null
   voltando = false; const c = con; despedir(); setTimeout(() => c?.fechar(), sala ? 300 : 0); sala?.fechar(); sala = null; con = null; estado = null; meuId = null
   corrida?.fim(); corrida = null; tela.cv.style.filter = ''
   if (etapa >= 0) { etapa = -1; return abrirCarreira() }
+  if (relogio) return abrirRecordes()
   demonstrar(0); mostrar('inicio'); procurarSalas()
 }
 setInterval(() => { if (con && !sala) { con.enviar({ t: 'oi' }); if (ultimaMsg && Date.now() - ultimaMsg > 14000) caiu() } }, 1500)
 const despedir = () => { if (sala) for (const pid of sala.con.keys()) if (pid !== 'eu') con?.enviar(pid, { t: 'fora', txt: 'O dono fechou a sala.' }) }
+// Recordes e fantasmas deste aparelho vão para a sala aos poucos, para não entupir a conexão.
+function mandarTudo(envia) { for (const p of pacotes()) envia(p); pacotesFantasma().forEach((p, i) => setTimeout(() => envia(p), 300 + i * 80)) }
 addEventListener('pagehide', () => { despedir(); con?.fechar() })
 
 // ---------- mensagens ----------
@@ -110,8 +122,10 @@ function receber(m) {
   if (!m || typeof m !== 'object') return
   ultimaMsg = Date.now()
   switch (m.t) {
-    case 'voce': meuId = m.id; if (!sala) for (const p of pacotes()) con?.enviar(p); break // leva os recordes deste aparelho para a sala
+    case 'voce': meuId = m.id; if (!sala) { const c = con; mandarTudo((p) => con === c && c?.enviar(p)) } break
     case 'rec': if (!sala) juntar(m.p, m.l); break
+    case 'fan': if (!sala) juntarFantasma(m.p, m.f); break
+    case 'dupla': if (!sala) { guardarDupla(m.k, m.d); verificar() } break
     case 'estado': { const antes = estado?.fase; estado = m; if (meuId) aplicar(antes); break }
     case 'aviso': aviso(m.txt); break
     case 'fora': sairSala(); erro(m.txt || 'O dono da sala tirou você.'); break
@@ -122,7 +136,10 @@ function receber(m) {
 function largar(m) {
   const js = m.grid.map((id) => estado.js.find((j) => j.id === id)).filter(Boolean), pista = montarPista(m.idx, m.sorteio), p = m.grid.includes(meuId) ? eu() : null
   corrida?.fim(); demo = null
-  corrida = new Corrida({ tela, pista, eu: p, js, voltas: m.voltas, manda, recorde: recorde(pista.def.id, 'v')?.[3] }); if (location.hash === '#teste') window.corrida = corrida
+  const id = pista.def.id, f = estado.relogio ? fantasma(id, fantDe) || melhorFantasma(id) : null; rival = f && { nome: f.nome, tempo: f.tempo }
+  corrida = new Corrida({ tela, pista, eu: p, js, voltas: m.voltas, manda, recorde: recorde(id, 'v')?.[3], relogio: estado.relogio, fantasma: f && new Fantasma(f), aoGravar: (tempo, q) => {
+    if (gravar(id, { nome: p.nome, look: p.look, tempo, q }) && con) { if (sala) sala.todos(pacoteFantasma(id)); else con.enviar(pacoteFantasma(id)) }
+  } }); if (location.hash === '#teste') window.corrida = corrida
   $('hud').querySelector('.toque').classList.toggle('auto', ajustes.auto)
   som.musica(pista.def.musica); mostrar('hud'); aplicarAuto()
   corrida.aviso(pista.def.nome, pista.def.lugar, 60)
@@ -132,11 +149,12 @@ function largar(m) {
 function aplicar(antes) {
   const f = estado.fase
   if (etapa >= 0) salvarCarreira(f, antes)
-  if (f !== 'corrida' && corrida) { corrida.fim(); corrida = null }
-  if (f === 'sala') { if (antes !== 'sala') { demonstrar(estado.cfg.pistas[0]); aba('sala', souDono() && !solo ? 'gente' : 'carro') } desenharSala(); if (telaAtual !== 'sala') mostrar('sala') }
+  if (estado.dupla) cuidarDupla(f, antes)
+  if (f !== 'corrida' && corrida) { corrida.fim(); ultCorrida = corrida; corrida = null }
+  if (f === 'sala') { if (antes !== 'sala') { demonstrar(estado.cfg.pistas[0]); aba('sala', estado.dupla && antes ? 'pistas' : souDono() && !solo ? 'gente' : 'carro') } desenharSala(); if (telaAtual !== 'sala') mostrar('sala') }
   if (f === 'oficina') { if (antes !== f) demonstrar(estado.pistas[estado.etapa]); desenharOficina(antes !== f); if (telaAtual !== 'oficina') mostrar('oficina') }
   if (f === 'corrida' && !corrida) { demonstrar(estado.pistas[estado.etapa]); mostrar('espera') }
-  if (f === 'resultado') { if (antes !== f) { demonstrar(estado.ultimo.idx); anotarRecordes() } desenharResultado(); mostrar('resultado') }
+  if (f === 'resultado') { if (antes !== f) { demonstrar(estado.ultimo.idx); anotarRecordes(); contarCorrida(); verificar() } desenharResultado(); mostrar('resultado') }
   if (f === 'final') { if (telaAtual !== 'final') mostrar('final'); desenharFinal(antes !== f) }
   prazo = estado.prazo ? Date.now() + estado.prazo * 1000 : 0
 }
@@ -144,7 +162,7 @@ let prazo = 0
 setInterval(() => {
   const s = prazo ? Math.max(0, Math.ceil((prazo - Date.now()) / 1000)) : 0, junta = (x) => [x, s ? s + ' s' : ''].filter(Boolean).join(' · ')
   if (telaAtual === 'oficina') $('ofProntos').textContent = junta(textoProntos())
-  if (telaAtual === 'resultado') $('resDica').textContent = junta(souDono() ? '' : 'Esperando o dono')
+  if (telaAtual === 'resultado') $('resDica').textContent = junta(textoResultado())
 }, 500)
 
 // ---------- cena de fundo dos menus ----------
@@ -214,9 +232,13 @@ function desenharSala() {
   const gente = estado.js.filter((j) => !j.bot), dono = souDono(), cfg = estado.cfg
   $('convite').hidden = solo
   if (!solo) { $('codGrande').textContent = codigo; desenhaQR(); $('endereco').textContent = linkSala().replace(/^https?:\/\//, '') }
-  $('nPil').textContent = `${estado.js.length}/${MAX_JOGADORES}`
+  const du = estado.dupla
+  $('nPil').textContent = du ? `${gente.length}/2` : `${estado.js.length}/${MAX_JOGADORES}`; $('abaPistas').textContent = du ? 'Países' : 'Corrida'
+  for (const k of ['cxPistas', 'cfg']) $(k).hidden = !!du
   $('pilotos').replaceChildren(...[...estado.js].sort((a, b) => a.bot - b.bot).map((j) => h('li' + (j.id === meuId ? '.eu' : ''), {}, desenhaCarro(h('canvas'), j.look), h('b', {}, j.nome),
     h('em' + (j.bot ? '.bot' : j.pronto ? '.ok' : ''), {}, j.bot ? 'bot' : j.dono ? 'dono' : j.pronto ? 'pronto' : 'escolhendo'), dono && !j.bot && !j.dono && h('button', { type: 'button', 'aria-label': 'Tirar ' + j.nome, onclick: () => manda({ t: 'chutar', id: j.id }) }, '✕'))))
+  if (du) return desenharSalaDupla(du, gente)
+  $('bComecar').disabled = false
   const muda = (c) => { som.fx('clique'); manda({ t: 'cfg', cfg: c }) }, lst = (a) => a.map((n) => ({ id: n, nome: String(n) }))
   const naPag = (i) => (i / 10 | 0) === pagPistas, escolhidas = (k) => cfg.pistas.filter((i) => (i / 10 | 0) === k).length
   $('cxPistas').replaceChildren(h('div.chips.paginas', {}, ...['Clássicas', 'Volta ao mundo'].map((t, k) => h('button.chip', { type: 'button', 'aria-pressed': String(k === pagPistas), onclick: () => { som.fx('clique'); pagPistas = k; desenharSala() } }, `${t} (${escolhidas(k)})`))), h('div.pistas', {}, ...PISTAS.map((p, i) => naPag(i) && h('button', { type: 'button', 'aria-pressed': String(cfg.pistas.includes(i)), disabled: !dono, onclick: () => muda({ pistas: cfg.pistas.includes(i) ? cfg.pistas.filter((x) => x !== i) : [...cfg.pistas, i] }) }, desenhaTracado(h('canvas'), i, 88, 7), h('span', {}, p.nome)))))
@@ -277,16 +299,22 @@ function abrirCarreira() {
 }
 function desenharCarreira() {
   if ($('garagem').parentNode !== $('lugarGar3')) { $('lugarGar3').append($('garagem')); desenharGaragem() }
-  const e = CARREIRA[alvo], presa = alvo > carreira.aberta, meio = carreira.foto?.n === alvo && carreira.foto.etapa > 0, lista = e.pistas.map(idxPista)
-  demonstrar(lista[0])
   $('carGrana').textContent = dinheiro(carreira.grana)
-  $('paises').replaceChildren(...CARREIRA.map((x, i) => h('button' + (i > carreira.aberta ? '.presa' : ''), { type: 'button', 'aria-pressed': String(i === alvo), onclick: () => { som.fx('clique'); alvo = i; desenharCarreira() } }, bandeirinha(x.pais), h('b', {}, x.nome), h('span', {}, i > carreira.aberta ? '🔒' : MEDALHA[carreira.medalhas[i] - 1] || (i === carreira.aberta ? '▶' : '')))))
+  const r = desenharPaises($('lugarPaises'), { ...carreira, meio: carreira.foto, alvo }, (i) => { alvo = i; desenharCarreira() }, (v) => { carreira.dif = v; guarda.por('carreira', carreira); desenharCarreira() })
+  $('bCorrer').disabled = r.presa; $('bCorrer').textContent = r.meio ? 'Continuar' : 'Correr!'
+}
+// Mapa de países: o mesmo quadro serve à carreira solo e à sala da dupla. Sem `escolhe`, só mostra (convidado).
+function desenharPaises(lugar, c, escolhe, mudaDif, emDupla) {
+  if ($('paises').parentNode !== lugar) lugar.append($('paises'), $('etapa'))
+  const alvo = c.alvo, e = CARREIRA[alvo], presa = alvo > c.aberta, meio = c.meio?.n === alvo && c.meio.etapa > 0, lista = e.pistas.map(idxPista)
+  demonstrar(lista[0])
+  $('paises').replaceChildren(...CARREIRA.map((x, i) => h('button' + (i > c.aberta ? '.presa' : ''), { type: 'button', 'aria-pressed': String(i === alvo), disabled: !escolhe, onclick: () => { som.fx('clique'); escolhe(i) } }, bandeirinha(x.pais), h('b', {}, x.nome), h('span', {}, i > c.aberta ? '🔒' : MEDALHA[c.medalhas[i] - 1] || (i === c.aberta ? '▶' : '')))))
   $('etapa').replaceChildren(
     h('h3', {}, bandeirinha(e.pais), e.gp),
     h('div.roteiro', {}, ...lista.map((i) => h('div', {}, desenhaTracado(h('canvas'), i, 120, 9), h('b', {}, PISTAS[i].nome), h('small', {}, PISTAS[i].lugar)))),
-    h('p.dica', {}, presa ? 'Passe pelos países anteriores para liberar.' : meio ? `Você parou na corrida ${Math.min(carreira.foto.etapa + 1, lista.length)} de ${lista.length}.` : alvo < carreira.aberta ? 'Já conquistado. Correr de novo paga metade do prêmio.' : `Termine entre os ${PASSA} primeiros para seguir viagem.`),
-    h('div.opc', {}, h('span', {}, 'Nível'), chips(DIFICULDADES, carreira.dif, (v) => { carreira.dif = v; guarda.por('carreira', carreira); desenharCarreira() })))
-  $('bCorrer').disabled = presa; $('bCorrer').textContent = meio ? 'Continuar' : 'Correr!'
+    h('p.dica', {}, presa ? 'Passe pelos países anteriores para liberar.' : meio ? `${emDupla ? 'Vocês pararam' : 'Você parou'} na corrida ${Math.min(c.meio.etapa + 1, lista.length)} de ${lista.length}.` : alvo < c.aberta ? 'Já conquistado. Correr de novo paga metade do prêmio.' : emDupla ? `Os pontos dos dois somam. Fiquem entre as ${PASSA_DUPLA} melhores duplas.` : `Termine entre os ${PASSA} primeiros para seguir viagem.`),
+    h('div.opc', {}, h('span', {}, 'Nível'), chips(DIFICULDADES, c.dif, mudaDif, !mudaDif)))
+  return { presa, meio }
 }
 function correrEtapa() {
   const e = CARREIRA[alvo], foto = carreira.foto?.n === alvo ? carreira.foto : null
@@ -304,10 +332,83 @@ function salvarCarreira(f, antes) {
     const prox = CARREIRA[etapa + 1]
     avisoEtapa = p > PASSA ? `${p}º lugar. Precisa ficar entre os ${PASSA}: tente de novo!` : !prox ? (p === 1 ? 'Campeão mundial!' : `${p}º do mundo! Falta só o ouro.`) : inedita ? `${p}º lugar! Próximo país: ${prox.nome}` : `${p}º lugar!`
   }
-  guarda.por('carreira', carreira)
+  guarda.por('carreira', carreira); verificar()
+}
+
+// ---------- carreira em dupla ----------
+// O dono guarda a viagem e manda cópia ao parceiro a cada passo: na próxima vez, qualquer um dos dois pode abrir a sala.
+let doc = null, chaveVista = null
+const publicarDupla = (alvo) => { const d = doc || novaDupla(); Object.assign(sala.dupla, { aberta: d.aberta, medalhas: d.medalhas, dif: d.dif, meio: d.foto && { n: d.foto.n, etapa: d.foto.etapa }, alvo: alvo ?? Math.min(d.foto?.n ?? d.aberta, CARREIRA.length - 1) }) }
+function cuidarDupla(f, antes) {
+  const gente = estado.js.filter((j) => !j.bot), k = gente.length === 2 ? chaveDupla(gente[0].nome, gente[1].nome) : null
+  if (!sala) { // convidado: mostra a cópia que tem, caso seja mais nova
+    const c = estado.dupla.chave
+    if (c && c !== chaveVista) { chaveVista = c; const d = lerDupla(c); if (d) manda({ t: 'dupla', k: c, d }) }
+  } else if (f === 'sala') {
+    if (sala.dupla.chave !== k) { sala.dupla.chave = k; doc = k ? lerDupla(k) || novaDupla() : null; publicarDupla(); sala.avisar(); if (k) aba('sala', 'pistas') }
+  } else if (doc && sala.carreira) {
+    const n = sala.carreira.n
+    for (const j of gente) doc.pil[nomeChave(j.nome)] = { grana: j.grana, up: { ...j.up } }
+    if (f === 'oficina' || f === 'resultado') doc.foto = { n, ...sala.foto() }
+    if (f === 'final' && antes !== f) {
+      const p = duplas(estado.js).findIndex((d) => d.eq === 0) + 1; doc.foto = null
+      if (p <= PASSA_DUPLA) { doc.medalhas[n] = Math.min(p, doc.medalhas[n] || 9); if (n === doc.aberta) doc.aberta++ }
+      publicarDupla()
+    }
+    if (f !== 'corrida') { doc.seq++; guardarDupla(sala.dupla.chave, doc); sala.todos({ t: 'dupla', k: sala.dupla.chave, d: doc }) }
+  }
+  if (f === 'final' && antes !== f) {
+    const p = duplas(estado.js).findIndex((d) => d.eq === 0) + 1, prox = CARREIRA[estado.dupla.n + 1]
+    if (p <= PASSA_DUPLA) ganhar('amigos')
+    avisoEtapa = p > PASSA_DUPLA ? `${p}º lugar. Precisam ficar entre as ${PASSA_DUPLA} melhores: tentem de novo!` : prox ? `${p}º lugar! Próximo país: ${prox.nome}` : p === 1 ? 'Campeões mundiais!' : `${p}º do mundo! Falta só o ouro.`
+    verificar()
+  }
+}
+function receberDupla(m) { // o parceiro tinha uma cópia mais nova
+  const d = limparDupla(m.d); if (!d || !doc || sala.fase !== 'sala' || m.k !== sala.dupla.chave || d.seq <= doc.seq) return
+  doc = d; guardarDupla(m.k, d); publicarDupla(); sala.avisar()
+}
+function desenharSalaDupla(du, gente) {
+  const dono = souDono(), pronta = dono && !!du.chave, r = desenharPaises($('lugarPistas'), du, pronta && ((i) => { publicarDupla(i); sala.avisar() }), pronta && ((v) => { doc.dif = v; publicarDupla(du.alvo); sala.avisar() }), true)
+  const outro = gente.find((j) => j.id !== meuId), eue = eu()
+  $('bComecar').disabled = dono && (!pronta || r.presa); $('bComecar').textContent = dono ? (r.meio ? 'Continuar' : 'Correr!') : eue?.pronto ? 'Esperar' : 'Pronto!'
+  $('salaDica').textContent = !outro ? 'Chame sua dupla em Pilotos' : dono ? (outro.pronto ? `${outro.nome} está pronto!` : `Dupla com ${outro.nome}`) : eue?.pronto ? `Esperando ${outro.nome}` : `Dupla com ${outro.nome}`
+}
+function correrDupla() {
+  const n = sala.dupla.alvo; if (!doc || n > doc.aberta) return
+  sala.comecarEtapa({ n, pistas: CARREIRA[n].pistas.map(idxPista), voltas: 3, dif: doc.dif, pil: doc.pil, premio: n < doc.aberta ? 0.5 : 1, foto: doc.foto?.n === n ? doc.foto : null })
+}
+
+// ---------- conquistas ----------
+let vista = CONQUISTAS[0].id
+quandoGanhar((c) => { som.fx('chegada'); const d = h('div.conq', {}, h('span', {}, c.ic), h('div', {}, h('small', {}, 'Conquista!'), c.nome)); $('avisos').append(d); setTimeout(() => d.remove(), 4200) })
+function verificar() { // olha o que já foi conquistado na carreira, sozinho ou em dupla
+  const longe = Math.max(carreira.aberta, maisLonge())
+  if (longe >= 1) ganhar('estrada'); if (longe >= 4) ganhar('meio'); if (carreira.medalhas[CARREIRA.length - 1] === 1) ganhar('campeao')
+  if (CARREIRA.every((_, i) => carreira.medalhas[i] === 1)) ganhar('ouro')
+  const j = eu(); if (!j || estado.relogio) return
+  if (j.grana >= 5000) ganhar('cofre'); const nv = Object.values(j.up); if (nv.some((n) => n >= NIVEL_MAX)) ganhar('topo'); if (nv.every((n) => n >= NIVEL_MAX)) ganhar('sonho')
+}
+function contarCorrida() { // chamada uma vez, quando sai o resultado
+  const u = estado.ultimo, i = u.linhas.findIndex((l) => l.id === meuId), l = u.linhas[i], id = PISTAS[u.idx].id
+  if (!l?.tempo) return
+  visitar('pistas', id); if (estado.relogio) { visitar('relogio', id); if (rival && l.tempo < rival.tempo) ganhar('caca'); return }
+  if (u.linhas.filter((x) => x.gente).length >= 3) ganhar('cheia')
+  if (i !== 0 || u.linhas.length < 4) return
+  const clima = PISTAS[u.idx].clima
+  ganhar('vitoria'); somar('vitorias'); if (!ultCorrida?.bateu) ganhar('limpo'); if (u.voltas > 1 && ultCorrida?.posUltima > 1) ganhar('virada')
+  if (u.linhas[1].tempo && u.linhas[1].tempo - l.tempo < 0.3) ganhar('fio'); if (clima === 'chuva' || clima === 'neve') ganhar('chuva')
+}
+function desenharConquistas() {
+  const c = CONQUISTAS.find((x) => x.id === vista), n = c.meta && quanto(c)
+  $('cqTotal').textContent = `${total()} de ${CONQUISTAS.length}`
+  $('cqLista').replaceChildren(...CONQUISTAS.map((x) => h('button' + (tem(x.id) ? '.tem' : ''), { type: 'button', 'aria-pressed': String(x.id === vista), 'aria-label': x.nome + (tem(x.id) ? ', conquistada' : ''), onclick: () => { som.fx('clique'); vista = x.id; desenharConquistas() } }, h('i', {}, x.ic), h('span', {}, x.nome))))
+  $('cqVer').className = 'cx' + (tem(c.id) ? ' tem' : '')
+  $('cqVer').replaceChildren(h('i', {}, c.ic), h('div', {}, h('h3', {}, c.nome), h('p', {}, c.desc), c.meta && !tem(c.id) && h('div.anda', { style: `--p:${n / c.meta}` }, `${n} de ${c.meta}`), h('small', {}, tem(c.id) ? 'Conquistada!' : 'Ainda não')))
 }
 
 // ---------- recordes ----------
+let ultCorrida = null, rival = null, fantDe = 'meu' // fantDe: correr contra o meu fantasma ou o da turma
 let recPista = 0, recTipo = 'c'
 const linhaRecorde = (id) => { const r = recorde(id, 'c'); return h('p.rec', {}, r ? `🏆 ${r[0]} · ${tempoTxt(r[3])}` : '🏆 Sem recorde ainda') }
 function anotarRecordes() {
@@ -321,32 +422,53 @@ function anotarRecordes() {
     else if (l.id === meuId && r.c) aviso(`Você entrou no ranking: ${r.c}º lugar`)
   }
 }
+function escolhaFantasma(id) {
+  const a = fantasma(id, 'meu'), b = fantasma(id, 'turma'), txt = (f, n) => `${n} ${tempoTxt(f.tempo)}`
+  if (a && b) return h('div.chips.quem', {}, ...[['meu', txt(a, 'Eu')], ['turma', txt(b, b.nome)]].map(([k, t]) => h('button.chip', { type: 'button', 'aria-pressed': String(k === fantDe), onclick: () => { som.fx('clique'); fantDe = k; desenharRecordes() } }, t)))
+  return h('p.rec', {}, a || b ? `👻 ${txt(a || b, a ? 'Seu fantasma:' : b.nome + ':')}` : '👻 Corra 3 voltas para gravar o seu')
+}
 function abrirRecordes() { desenharRecordes(); mostrar('recordes') }
 function desenharRecordes() {
   const p = PISTAS[recPista], l = ranking(p.id, recTipo), anda = (d) => { som.fx('clique'); recPista = (recPista + d + PISTAS.length) % PISTAS.length; desenharRecordes() }
   demonstrar(recPista)
-  $('recTipos').replaceChildren(...[['c', `Corrida (${VOLTAS_RANK} voltas)`], ['v', 'Melhor volta']].map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(k === recTipo), onclick: () => { som.fx('clique'); recTipo = k; desenharRecordes() } }, t)))
-  $('recPista').replaceChildren(h('button', { type: 'button', 'aria-label': 'Pista anterior', onclick: () => anda(-1) }, '◀'), h('div', {}, desenhaTracado(h('canvas'), recPista, 200, 12), h('h3', {}, p.nome), h('small.onde', {}, bandeirinha(p.pais), p.lugar)), h('button', { type: 'button', 'aria-label': 'Próxima pista', onclick: () => anda(1) }, '▶'))
+  $('recTipos').replaceChildren(...[['c', `${VOLTAS_RANK} voltas`], ['v', 'Melhor volta']].map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(k === recTipo), onclick: () => { som.fx('clique'); recTipo = k; desenharRecordes() } }, t)))
+  $('recPista').replaceChildren(h('button', { type: 'button', 'aria-label': 'Pista anterior', onclick: () => anda(-1) }, '◀'), h('div', {}, desenhaTracado(h('canvas'), recPista, 200, 12), h('h3', {}, p.nome), h('small.onde', {}, bandeirinha(p.pais), p.lugar), escolhaFantasma(p.id)), h('button', { type: 'button', 'aria-label': 'Próxima pista', onclick: () => anda(1) }, '▶'))
   $('tabRec').replaceChildren(...(l.length ? l.map((r, i) => h('tr' + (r[0].toLowerCase() === perfil.nome.toLowerCase() ? '.eu' : ''), {}, h('td', {}, MEDALHA[i] || i + 1 + 'º'), h('td', {}, h('i', { style: 'background:' + r[2] }), r[0]), h('td', {}, carById(r[1]).nome), h('td', {}, tempoTxt(r[3])))) : [h('tr', {}, h('td.vazio', {}, 'Ninguém correu aqui ainda. Seja o primeiro!'))]))
 }
 
 // ---------- resultado e pódio ----------
+function textoResultado() {
+  if (estado?.relogio) return ''
+  const ds = estado?.dupla && duplas(estado.js), p = ds && ds.findIndex((d) => d.eq === 0)
+  return [ds && `Dupla em ${p + 1}º, ${ds[p].pts} pontos`, !souDono() && 'Esperando o dono'].filter(Boolean).join(' · ')
+}
+function desenharRelogio() {
+  const u = estado.ultimo, l = u.linhas[0], df = rival && l.tempo ? l.tempo - rival.tempo : null, r = recorde(PISTAS[u.idx].id, 'c')
+  $('resTit').textContent = !l.tempo ? PISTAS[u.idx].nome : df === null ? 'Fantasma gravado!' : df < 0 ? 'Fantasma vencido!' : 'O fantasma ganhou'
+  const linha = (cl, t, v) => h('tr' + cl, {}, h('td', {}, t), h('td', {}, v))
+  $('tabRes').replaceChildren(...[linha('.eu', 'Seu tempo', l.tempo ? tempoTxt(l.tempo) : 'não chegou'), rival && linha('', `Fantasma (${rival.nome})`, tempoTxt(rival.tempo)), df !== null && linha(df < 0 ? '.bom' : '.mau', 'Diferença', `${df < 0 ? '−' : '+'}${segundos(df)} s`), linha('', 'Sua melhor volta', l.volta ? tempoTxt(l.volta) : '—'), r && linha('', `Recorde (${r[0]})`, tempoTxt(r[3]))].filter(Boolean))
+  $('bSeguir').hidden = false; $('bSeguir').textContent = 'De novo'
+}
 function desenharResultado() {
+  $('bResSair').hidden = !estado.relogio; $('tabRes').classList.toggle('relogio', estado.relogio); if (estado.relogio) return desenharRelogio()
   const u = estado.ultimo, cor = (id) => estado.js.find((j) => j.id === id)?.look.c1 || '#888', ult = estado.etapa + 1 >= estado.pistas.length
   $('resTit').textContent = PISTAS[u.idx].nome
-  $('tabRes').replaceChildren(h('tr', {}, ...['', 'Piloto', 'Tempo', 'Pontos', 'Na pista', 'Prêmio', 'Total'].map((t) => h('th', {}, t))), ...u.linhas.map((l, i) => h('tr' + (l.id === meuId ? '.eu' : ''), {}, h('td', {}, i + 1 + 'º'), h('td', {}, h('i', { style: 'background:' + cor(l.id) }), l.nome), h('td', {}, l.tempo ? tempoTxt(l.tempo) : 'não chegou'), h('td', {}, '+' + l.pts), h('td', {}, l.pista ? dinheiro(l.pista) : '—'), h('td', {}, dinheiro(l.premio)), h('td', {}, String(estado.js.find((j) => j.id === l.id)?.pts ?? '—')))))
+  $('tabRes').replaceChildren(h('tr', {}, ...['', 'Piloto', 'Tempo', 'Pontos', 'Na pista', 'Prêmio', 'Total'].map((t) => h('th', {}, t))), ...u.linhas.map((l, i) => h('tr' + (l.id === meuId ? '.eu' : estado.dupla && l.gente ? '.par' : ''), {}, h('td', {}, i + 1 + 'º'), h('td', {}, h('i', { style: 'background:' + cor(l.id) }), l.nome), h('td', {}, l.tempo ? tempoTxt(l.tempo) : 'não chegou'), h('td', {}, '+' + l.pts), h('td', {}, l.pista ? dinheiro(l.pista) : '—'), h('td', {}, dinheiro(l.premio)), h('td', {}, String(estado.js.find((j) => j.id === l.id)?.pts ?? '—')))))
   $('bSeguir').hidden = !souDono(); $('bSeguir').textContent = ult ? 'Ver o pódio' : 'Continuar'
 }
 function desenharFinal(novo) {
   const cl = [...estado.js].sort((a, b) => b.pts - a.pts || b.vit - a.vit)
-  $('tabFim').replaceChildren(h('tr', {}, ...['', 'Piloto', 'Vitórias', 'Pontos'].map((t) => h('th', {}, t))), ...cl.map((j, i) => h('tr' + (j.id === meuId ? '.eu' : ''), {}, h('td', {}, i + 1 + 'º'), h('td', {}, h('i', { style: 'background:' + j.look.c1 }), j.nome), h('td', {}, String(j.vit)), h('td', {}, String(j.pts)))))
+  const ds = estado.dupla && duplas(estado.js)
+  $('tabFim').classList.toggle('duplas', !!ds)
+  if (ds) $('tabFim').replaceChildren(h('tr', {}, ...['', 'Dupla', 'Vitórias', 'Pontos'].map((t) => h('th', {}, t))), ...ds.map((d, i) => h('tr' + (d.eq === 0 ? '.eu' : ''), {}, h('td', {}, i + 1 + 'º'), h('td', {}, ...d.js.map((j) => h('div', {}, h('i', { style: 'background:' + j.look.c1 }), j.nome))), h('td', {}, String(d.vit)), h('td', {}, String(d.pts)))))
+  else $('tabFim').replaceChildren(h('tr', {}, ...['', 'Piloto', 'Vitórias', 'Pontos'].map((t) => h('th', {}, t))), ...cl.map((j, i) => h('tr' + (j.id === meuId ? '.eu' : ''), {}, h('td', {}, i + 1 + 'º'), h('td', {}, h('i', { style: 'background:' + j.look.c1 }), j.nome), h('td', {}, String(j.vit)), h('td', {}, String(j.pts)))))
   $('bDenovo').hidden = !souDono(); $('fimDica').textContent = souDono() ? '' : 'Esperando o dono'
   if (novo) {
-    const et = CARREIRA[etapa]
-    abrirPodio($('podio'), { pilotos: cl, titulo: et?.gp || 'Copa Nitro', pais: et?.pais }); som.fx('torcida'); if (cl[0]?.id === meuId) som.fx('chegada')
+    const et = gp(), venci = ds ? ds[0].eq === 0 : cl[0]?.id === meuId
+    abrirPodio($('podio'), { pilotos: ds ? ds.map((d) => ({ nome: d.js[0].nome, look: d.js[0].look, par: d.js[1] })) : cl, titulo: et?.gp || 'Copa Nitro', pais: et?.pais }); som.fx('torcida'); if (venci) som.fx('chegada')
     $('fimTit').textContent = et?.gp || 'Pódio da copa'; $('bDenovo').textContent = et ? 'Continuar' : 'Voltar à sala'
   }
-  if (etapa >= 0) $('fimDica').textContent = avisoEtapa
+  if (gp()) $('fimDica').textContent = avisoEtapa
 }
 
 // ---------- início ----------
@@ -362,15 +484,19 @@ $('bEmPe').onclick = () => { document.body.classList.add('em-pe') }
 const conv = rede.limparCodigo(new URLSearchParams(location.search).get('sala'))
 if (conv) { $('codigo').value = conv; $('bEntrar').classList.add('pri'); $('bCriar').classList.remove('pri') }
 $('bCriar').onclick = () => criar(false); $('bSolo').onclick = () => criar(true); $('bCarreira').onclick = () => { salvarNome(); som.ligar(); telaCheia(); abrirCarreira() }
+$('bFant').onclick = () => { salvarNome(); som.fx('clique'); abrirRecordes() }
+$('bFantasma').onclick = () => { som.fx('ok'); criar(true, null, { relogio: recPista }) }; $('bResSair').onclick = () => { som.fx('clique'); sairSala() }
+$('bDupla').onclick = () => { som.fx('ok'); demonstrar(0); mostrar('inicio'); criar(false, null, { dupla: true }) }
+$('bConq').onclick = () => { som.fx('clique'); desenharConquistas(); mostrar('conquistas') }
 $('bRecordes').onclick = () => { som.fx('clique'); abrirRecordes() }; $('bCorrer').onclick = correrEtapa
 for (const b of document.querySelectorAll('[data-inicio]')) b.onclick = () => { som.fx('clique'); demonstrar(0); mostrar('inicio') }
  $('fInicio').onsubmit = (e) => { e.preventDefault(); entrar($('codigo').value) }
-$('bComecar').onclick = () => { som.fx('ok'); manda(souDono() ? { t: 'comecar' } : { t: 'pronto', v: !eu()?.pronto }) }
+$('bComecar').onclick = () => { som.fx('ok'); if (sala?.dupla) correrDupla(); else manda(souDono() ? { t: 'comecar' } : { t: 'pronto', v: !eu()?.pronto }) }
 $('bPronto').onclick = () => { som.fx('ok'); manda({ t: 'pronto', v: !eu()?.pronto }) }
 $('bSeguir').onclick = () => { som.fx('ok'); manda({ t: 'seguir' }) }
 $('bDenovo').onclick = () => { som.fx('ok'); if (etapa >= 0) sairSala(); else manda({ t: 'seguir' }) }
 $('bChamar').onclick = async () => {
-  const d = { title: 'Copa Nitro', text: `Entra na minha corrida! Código ${codigo}`, url: linkSala() }
+  const d = { title: 'Copa Nitro', text: `${estado?.dupla ? 'Vem fazer a carreira em dupla comigo!' : 'Entra na minha corrida!'} Código ${codigo}`, url: linkSala() }
   try { if (navigator.share) return await navigator.share(d); await navigator.clipboard.writeText(d.url); aviso('Link copiado!') } catch (e) { if (e?.name !== 'AbortError') aviso('Copie o endereço abaixo do botão') }
 }
 document.querySelectorAll('[data-abre]').forEach((b) => (b.onclick = () => { $('bAbandonar').hidden = telaAtual === 'inicio'; $(b.dataset.abre).showModal() }))
@@ -383,5 +509,5 @@ som.volumes(ajustes.mus, ajustes.fx); aplicarAuto(); entrada.iniciar($('hud'))
 // navegadores só liberam som depois de um toque
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => som.ligar(), { capture: true })
 navigator.storage?.persist?.().catch(() => {}) // pede ao navegador para não apagar carreira e recordes
-som.musica('menu'); mostrar('inicio'); demonstrar(0); requestAnimationFrame(laco); procurarSalas()
+verificar(); som.musica('menu'); mostrar('inicio'); demonstrar(0); requestAnimationFrame(laco); procurarSalas()
 document.fonts.load('20px "Jersey 10"').then(() => { limparCache(); limparPecas(); if (demo) tela.pista(demo.pista) })

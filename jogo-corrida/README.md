@@ -25,6 +25,19 @@ Sozinho contra 7 rivais, em 9 etapas: Brasil, Itália, França, Egito, Estados U
 final mundial. Quem fica entre os 3 primeiros de um país libera o próximo. Dinheiro, peças, medalhas e a corrida em que
 você parou ficam salvos no aparelho.
 
+**Em dupla:** em *Carreira*, toque em **Em dupla** e mostre o código ao amigo. Os pontos dos dois somam contra 3 duplas de
+bots, e as 2 melhores duplas passam de país. Cada um tem o próprio dinheiro e as próprias peças. A viagem fica salva nos
+dois aparelhos, pelos nomes: usem sempre os mesmos nomes e qualquer um dos dois pode abrir a sala na próxima vez.
+
+## Contra fantasma
+
+Pista vazia, sempre igual, e carro com todas as peças no máximo. O fantasma repete a melhor corrida de 3 voltas gravada
+naquela pista, em qualquer modo: a sua ou a de um amigo que já entrou na mesma sala.
+
+## Conquistas
+
+24 medalhas, salvas no aparelho. A lista fica em `js/conquistas.js`.
+
 ## Recordes sem banco de dados
 
 Cada aparelho guarda os 10 melhores de cada pista (corrida de 3 voltas e melhor volta). Quando alguém entra numa sala,
@@ -74,6 +87,9 @@ Controle Bluetooth também funciona. Em **Ajustes** dá para ligar "Acelerar soz
 | `js/net.js` | Conexão entre os aparelhos |
 | `js/audio.js`, `js/musicas.js` | Som, efeitos e as músicas de cada país |
 | `js/recordes.js` | Ranking por pista e a troca entre aparelhos |
+| `js/fantasma.js` | Gravação e repetição do fantasma |
+| `js/dupla.js` | Progresso da carreira em dupla |
+| `js/conquistas.js` | Lista de conquistas |
 | `js/pecas.js`, `js/podio.js`, `js/mundo.js` | Desenhos das peças, pódio animado, países e bandeiras |
 | `js/sprites.js`, `js/render.js` | Desenho dos carros, cenários e da pista |
 
