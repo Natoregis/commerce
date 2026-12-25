@@ -1,0 +1,46 @@
+# Prompt do jogo
+
+Copie o texto abaixo para pedir este jogo (ou uma variação) a uma IA que programa.
+
+---
+
+Crie um jogo de corrida multiplayer completo para navegador, no estilo dos clássicos de corrida 16-bit dos anos 90: pista pseudo-3D vista de trás do carro, com curvas, subidas e cenário lateral. Use nome, carros, arte e música originais, sem copiar material de jogos existentes. Tudo em português do Brasil.
+
+**Tecnologia**
+- HTML, CSS e JavaScript puros, sem build, para hospedar de graça na Vercel como site estático.
+- Canvas 2D em baixa resolução ampliada (pixel art), a 60 quadros por segundo em celular comum.
+- Multiplayer por WebRTC (PeerJS): os aparelhos trocam dados direto no Wi-Fi. A Vercel grátis não mantém servidor de WebSocket com salas, então não dependa disso.
+- Inclua também um servidor local em Node, sem dependências, para jogar sem internet.
+- Quem cria a sala é a autoridade: decide quem pegou cada item, dinheiro, chegada e pontos. Cada aparelho simula o próprio carro, envia a posição 20 vezes por segundo e suaviza a dos outros.
+
+**Sala**
+- Criar sala gera um código de 4 letras, QR code e botão de compartilhar. Até 8 pilotos.
+- Cada um escolhe nome, carro, cores, pintura, aerofólio, neon, número e buzina.
+- O dono escolhe pistas, voltas, quantidade de bots e dificuldade. Quem cair consegue voltar.
+
+**Copa e oficina**
+- Sequência: oficina, corrida, resultado, próxima pista e pódio no final. Pontos e prêmio em dinheiro por posição.
+- Oficina entre as corridas: motor, câmbio, pneus, nitro e blindagem, cada um com 5 níveis pagos.
+- Escolha grátis do tipo de pneu (macio, misto, chuva) conforme o clima da próxima pista.
+- 8 carros com velocidade, arrancada, curva, nitro e lataria diferentes, mas equilibrados.
+
+**10 pistas**, cada uma com cores, fundo, cenário, clima e traçado próprios: praia, serra com neblina, cânion, porto, fábrica à noite, neve, cidade neon, selva com chuva, vulcão e autódromo final.
+
+**Na pista**
+- Dinheiro no meio de algumas pistas: o primeiro que passa coleta e ele some para quem vem atrás; volta na volta seguinte.
+- Paletes que derrubam a velocidade, só nas pistas 4 e 5, sempre com uma faixa livre.
+- Óleo em algumas pistas: a tela fica borrada e respingada por uns 3 segundos e o carro escorrega.
+- Também: gelo, poças, rampas para saltar, faixas turbo, cilindro de nitro, caixa de ferramentas que conserta e saco de dinheiro.
+- Caixa surpresa com galão de óleo, pulso que corta o motor de quem está à frente, escudo, turbo e ímã. Quem está atrás recebe itens melhores.
+- Vácuo atrás de outro carro, batidas, dano que reduz a velocidade e largada perfeita.
+
+**Controles**
+- Celular: botões de esquerda, direita, acelerar, frear, nitro, item, buzina e olhar para trás, com vários dedos ao mesmo tempo.
+- Olhar para trás abre um retrovisor no alto da tela, com os carros de trás vistos de frente.
+- Teclado e controle Bluetooth. Funciona com o celular deitado ou em pé.
+
+**Painel**: posição, volta, tempo, dinheiro, velocidade, marcha, nitro, dano, item, lista de pilotos e minimapa.
+
+**Som**: músicas originais sintetizadas no navegador (uma do menu e várias de corrida), motor que muda com a marcha e efeitos para cada acontecimento.
+
+**Teste antes de entregar**: três aparelhos na mesma sala; todos veem as mesmas posições; dois jogadores nunca pegam o mesmo item; copa do início ao pódio; alguém recarregando no meio da corrida; o dono saindo.

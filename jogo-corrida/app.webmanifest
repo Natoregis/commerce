@@ -1,0 +1,1 @@
+{ "name": "Copa Nitro", "short_name": "Copa Nitro", "lang": "pt-BR", "start_url": ".", "display": "fullscreen", "orientation": "landscape", "background_color": "#12101f", "theme_color": "#12101f", "icons": [{ "src": "icone.png", "sizes": "512x512", "type": "image/png" }] }

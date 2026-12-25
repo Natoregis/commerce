@@ -1,0 +1,9 @@
+{
+  "name": "copa-nitro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Corrida multiplayer no Wi-Fi, no estilo dos clássicos 16-bit",
+  "scripts": {
+    "start": "node servidor-local.js"
+  }
+}
