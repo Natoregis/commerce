@@ -1,6 +1,6 @@
 # Copa Nitro
 
-Corrida multiplayer no Wi-Fi, no estilo dos clássicos 16-bit. Até 8 pilotos, 10 pistas, oficina, itens e músicas próprias.
+Corrida multiplayer no Wi-Fi, no estilo dos clássicos 16-bit. Até 8 pilotos, 20 pistas pelo mundo, modo carreira, oficina ilustrada, recordes, itens e músicas próprias.
 Feito em HTML, CSS e JavaScript puros: não tem build nem banco de dados.
 
 ## Colocar na Vercel (grátis)
@@ -18,6 +18,22 @@ Feito em HTML, CSS e JavaScript puros: não tem build nem banco de dados.
 Jogue com o celular **deitado**. No iPhone, para ficar sem a barra do Safari: Compartilhar → **Adicionar à Tela de Início**.
 
 Quem criou a sala precisa ficar com o jogo aberto: o aparelho dele comanda a partida. Se ele sair, a sala fecha.
+
+## Carreira
+
+Sozinho contra 7 rivais, em 9 etapas: Brasil, Itália, França, Egito, Estados Unidos, Inglaterra, Japão, Brasil de novo e a
+final mundial. Quem fica entre os 3 primeiros de um país libera o próximo. Dinheiro, peças, medalhas e a corrida em que
+você parou ficam salvos no aparelho.
+
+## Recordes sem banco de dados
+
+Cada aparelho guarda os 10 melhores de cada pista (corrida de 3 voltas e melhor volta). Quando alguém entra numa sala,
+os aparelhos trocam as tabelas e ficam com os melhores tempos de todos. Não há servidor nem login, então:
+
+- os recordes só viajam entre quem já jogou junto;
+- limpar os dados do navegador apaga a cópia daquele aparelho (a próxima sala traz os recordes de volta, a carreira não);
+- o Safari do iPhone pode apagar os dados de um site que fica 7 dias sem uso. Adicionar o jogo à Tela de Início evita isso;
+- os tempos vêm do aparelho de cada um: é um placar entre amigos, não à prova de trapaça.
 
 ### Como a conexão funciona
 
@@ -51,12 +67,14 @@ Controle Bluetooth também funciona. Em **Ajustes** dá para ligar "Acelerar soz
 
 | Arquivo | O que tem |
 | --- | --- |
-| `js/data.js` | Carros, preços das peças, pneus, itens, pontos e prêmios |
-| `js/tracks.js` | As 10 pistas: curvas, subidas, cores, clima e quantidade de cada objeto |
+| `js/data.js` | Carros, preços das peças, pneus, itens, pontos, prêmios, dinheiro na pista e etapas da carreira |
+| `js/tracks.js` | As 20 pistas: curvas, subidas, cores, clima e quantidade de cada objeto |
 | `js/physics.js` | Direção, batidas e pilotos-robô |
 | `js/room.js` | Regras da sala e da copa |
 | `js/net.js` | Conexão entre os aparelhos |
-| `js/audio.js` | Músicas e efeitos |
+| `js/audio.js`, `js/musicas.js` | Som, efeitos e as músicas de cada país |
+| `js/recordes.js` | Ranking por pista e a troca entre aparelhos |
+| `js/pecas.js`, `js/podio.js`, `js/mundo.js` | Desenhos das peças, pódio animado, países e bandeiras |
 | `js/sprites.js`, `js/render.js` | Desenho dos carros, cenários e da pista |
 
 Licenças de terceiros: PeerJS e qrcode-generator (MIT); fontes Jersey 10 e Barlow (OFL 1.1).

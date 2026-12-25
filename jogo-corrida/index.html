@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Copa Nitro — corrida no Wi-Fi com os amigos</title>
-<meta name="description" content="Crie uma sala, chame os amigos do mesmo Wi-Fi e dispute 10 pistas no estilo dos clássicos 16-bit.">
+<meta name="description" content="Crie uma sala, chame os amigos do mesmo Wi-Fi e dispute 20 pistas pelo mundo no estilo dos clássicos 16-bit.">
 <meta name="theme-color" content="#12101f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -24,7 +24,7 @@
     <p class="sub">Corrida no Wi-Fi com até 8 amigos</p>
     <form id="fInicio" class="cx pilha" autocomplete="off">
       <label class="campo">Nome do piloto <input id="nome" maxlength="12" placeholder="Seu nome" spellcheck="false"></label>
-      <button class="bt pri" type="button" id="bCriar">Criar sala</button>
+      <div class="linha dupla"><button class="bt pri" type="button" id="bCarreira">Carreira</button><button class="bt pri" type="button" id="bCriar">Criar sala</button></div>
       <div class="linha">
         <input id="codigo" maxlength="4" placeholder="CÓDIGO" aria-label="Código da sala" autocapitalize="characters" spellcheck="false">
         <button class="bt" type="submit" id="bEntrar">Entrar</button>
@@ -33,9 +33,22 @@
       <button class="bt lis" type="button" id="bSolo">Treinar sozinho contra bots</button>
       <p id="erro" role="alert"></p>
     </form>
-    <div class="linha centro"><button class="tx" data-abre="ajuda">Como jogar</button><button class="tx" data-abre="ajustes">Ajustes</button></div>
+    <div class="linha centro"><button class="tx" id="bRecordes">Recordes</button><button class="tx" data-abre="ajuda">Como jogar</button><button class="tx" data-abre="ajustes">Ajustes</button></div>
   </div>
 </main>
+
+<section id="carreira" class="tela jogo" hidden>
+  <header class="barra"><button class="tx" data-inicio>Voltar</button>
+    <nav class="abas" aria-label="Partes da carreira"><button data-aba="paises">Países</button><button data-aba="carro">Carro</button></nav>
+    <b class="din" id="carGrana"></b><span class="info"></span><button class="bt pri" id="bCorrer">Correr!</button></header>
+  <div class="palco duas larga" data-painel="paises"><div class="cx" id="paises"></div><div class="cx" id="etapa"></div></div>
+  <div class="palco" data-painel="carro" id="lugarGar3"></div>
+</section>
+
+<section id="recordes" class="tela jogo" hidden>
+  <header class="barra"><button class="tx" data-inicio>Voltar</button><nav class="abas" id="recTipos" aria-label="Tipo de recorde"></nav><span class="info"></span></header>
+  <div class="palco duas"><div class="cx" id="recPista"></div><div class="cx rol"><table id="tabRec"></table></div></div>
+</section>
 
 <section id="sala" class="tela jogo" hidden>
   <header class="barra"><button class="tx" data-sair>Sair</button>
@@ -51,9 +64,10 @@
 
 <section id="oficina" class="tela jogo" hidden>
   <header class="barra"><button class="tx" data-sair>Sair</button>
-    <nav class="abas" aria-label="Partes da oficina"><button data-aba="pecas">Oficina</button><button data-aba="visual">Pintura</button></nav>
+    <nav class="abas" aria-label="Partes da oficina"><button data-aba="proxima">Corrida</button><button data-aba="pecas">Peças <i id="nPecas"></i></button><button data-aba="visual">Pintura</button></nav>
     <b class="din" id="ofGrana"></b><span class="info" id="ofProntos"></span><button class="bt pri" id="bPronto">Pronto!</button></header>
-  <div class="palco duas" data-painel="pecas"><div class="cx" id="proxima"></div><div class="cx" id="pecas"></div></div>
+  <div class="palco" data-painel="proxima"><div class="cx" id="proxima"></div></div>
+  <div class="palco" data-painel="pecas"><div class="cx" id="pecas"></div></div>
   <div class="palco" data-painel="visual" id="lugarGar2"></div>
 </section>
 
@@ -65,8 +79,8 @@
 </section>
 
 <section id="final" class="tela jogo" hidden>
-  <header class="barra"><h2>Pódio da copa</h2><span class="info" id="fimDica"></span><button class="bt pri" id="bDenovo">Voltar à sala</button></header>
-  <div class="palco duas larga"><canvas id="podio" width="420" height="210"></canvas><div class="cx rol"><table id="tabFim"></table></div></div>
+  <header class="barra"><h2 id="fimTit">Pódio da copa</h2><span class="info" id="fimDica"></span><button class="bt pri" id="bDenovo">Voltar à sala</button></header>
+  <div class="palco duas larga"><canvas id="podio" width="480" height="264" role="img" aria-label="Os três primeiros no pódio com taça e champanhe"></canvas><div class="cx rol"><table id="tabFim"></table></div></div>
 </section>
 
 <section id="hud" hidden>
@@ -97,6 +111,8 @@
     <tr><td>Nitro</td><td><kbd>Espaço</kbd></td></tr><tr><td>Usar item</td><td><kbd>E</kbd> ou <kbd>Shift</kbd></td></tr><tr><td>Olhar para trás (retrovisor)</td><td><kbd>C</kbd></td></tr><tr><td>Buzina</td><td><kbd>H</kbd></td></tr></table>
   <p>No celular, encoste o dedo no canto esquerdo e arraste para os lados para virar. Os outros botões aparecem na tela. Controle Bluetooth também funciona.</p>
   <ul>
+    <li><b>Carreira</b>: sozinho contra 7 rivais, um país por vez. Fique entre os 3 primeiros para seguir viagem. Tudo fica salvo neste aparelho.</li>
+    <li><b>Recordes</b>: os 10 mais rápidos de cada pista. Quando vocês entram na mesma sala, os recordes de todos se juntam.</li>
     <li><b>Dinheiro</b>: o primeiro que passa leva; some para quem vem atrás e volta na volta seguinte.</li>
     <li><b>Óleo</b>: a tela borra e o carro escorrega.</li>
     <li><b>Paletes</b> (Porto e Fábrica): bateu, perdeu velocidade.</li>
