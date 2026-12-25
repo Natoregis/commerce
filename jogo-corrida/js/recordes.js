@@ -8,13 +8,15 @@ const TAM = 10, CHAVE = 'copa-nitro-recordes'
 let T = {}
 try { T = JSON.parse(localStorage.getItem(CHAVE)) || {} } catch {}
 const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(T)) } catch {} }
-const compr = Object.assign(Object.create(null), Object.fromEntries(PISTAS.map((p) => [p.id, p.s.reduce((a, s) => a + s[0], 0) * SEG])))
+export const compr = Object.assign(Object.create(null), Object.fromEntries(PISTAS.map((p) => [p.id, p.s.reduce((a, s) => a + s[0], 0) * SEG])))
+
+export const minimo = (id, tipo) => (compr[id] / 15000) * (tipo === 'c' ? VOLTAS_RANK : 1) // mais rápido que isso nenhum carro anda
 
 // tipo 'c' = corrida inteira, 'v' = melhor volta. Cada linha: [nome, carro, cor, tempo]
 function limpa(id, tipo, l) {
   if (!Array.isArray(l)) return null
-  const t = Math.round(+l[3] * 100) / 100, minimo = (compr[id] / 15000) * (tipo === 'c' ? VOLTAS_RANK : 1) // mais rápido que isso nenhum carro anda
-  return t >= minimo && t < 1800 ? [limparNome(l[0]), CARS.some((c) => c.id === l[1]) ? l[1] : 'cobra', hexOk(l[2], '#e5282c'), t] : null
+  const t = Math.round(+l[3] * 100) / 100
+  return t >= minimo(id, tipo) && t < 1800 ? [limparNome(l[0]), CARS.some((c) => c.id === l[1]) ? l[1] : 'cobra', hexOk(l[2], '#e5282c'), t] : null
 }
 export const ranking = (id, tipo) => (Array.isArray(T[id]?.[tipo]) ? T[id][tipo] : [])
 export const recorde = (id, tipo) => ranking(id, tipo)[0]

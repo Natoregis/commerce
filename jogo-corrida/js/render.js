@@ -124,7 +124,7 @@ export class Tela {
           else {
             // com o celular em pé sobra tela embaixo: quem ficou para trás some aos poucos, em vez de passar gigante sob os botões
             const some = W < H && !obj.eu ? Math.max(0, Math.min(1, (zz - 800) / 220)) : 1, al = g.globalAlpha
-            if (some > 0) { g.globalAlpha = al * some; this.carro(obj, X, Y, kk, corte[n], v, zz > FRENTE - 200); g.globalAlpha = al }
+            if (some > 0) { g.globalAlpha = al * some * (obj.fantasma || 1); this.carro(obj, X, Y, kk, corte[n], v, zz > FRENTE - 200); g.globalAlpha = al }
           }
         }
       }
@@ -158,7 +158,7 @@ export class Tela {
       for (; q < atras.length && atras[q].d / SEG >= n; q++) {
         const { o, d } = atras[q], i = Math.min(V - 1, Math.max(0, d / SEG - f0)), a = Math.floor(i), f = i - a, k = CAM_D / Math.max(330, d)
         const px = X[a] + (X[a + 1] - X[a]) * f, py = Y[a] + (Y[a + 1] - Y[a]) * f, rw = (S[a] + (S[a + 1] - S[a]) * f) * ROAD * ex
-        cola(spritesCarro(o.look).frente, px + rw * o.x, Math.min(H + 4, py) - (o.y || 0) * k * ey, CARRO_MUNDO * 1.25 * k * ex, C[a] + 4)
+        g.globalAlpha = o.fantasma || 1; cola(spritesCarro(o.look).frente, px + rw * o.x, Math.min(H + 4, py) - (o.y || 0) * k * ey, CARRO_MUNDO * 1.25 * k * ex, C[a] + 4); g.globalAlpha = 1
       }
     }
   }
@@ -210,7 +210,7 @@ export class Tela {
     else if (o.nome && comNome && w > 13) {
       const t = Math.max(10, Math.min(20, Math.round((w / 5) / 10) * 10)); g.font = `${t}px "Jersey 10"`; g.textAlign = 'center'
       const y0 = Math.round(B - h - 3); g.fillStyle = '#14121f'; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.fillText(o.nome, Math.round(x) + a, y0 + b)
-      g.fillStyle = tom(o.look.c1, 0.55); g.fillText(o.nome, Math.round(x), y0)
+      g.fillStyle = o.par ? '#ffc81f' : o.fantasma ? '#ffffff' : tom(o.look.c1, 0.55); g.fillText(o.nome, Math.round(x), y0)
     }
   }
 

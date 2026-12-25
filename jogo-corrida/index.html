@@ -30,36 +30,41 @@
         <button class="bt" type="submit" id="bEntrar">Entrar</button>
       </div>
       <div id="locais" hidden></div>
-      <button class="bt lis" type="button" id="bSolo">Treinar sozinho contra bots</button>
+      <div class="linha dupla"><button class="bt lis" type="button" id="bSolo">Contra bots</button><button class="bt lis" type="button" id="bFant">Contra fantasma</button></div>
       <p id="erro" role="alert"></p>
     </form>
-    <div class="linha centro"><button class="tx" id="bRecordes">Recordes</button><button class="tx" data-abre="ajuda">Como jogar</button><button class="tx" data-abre="ajustes">Ajustes</button></div>
+    <div class="linha centro"><button class="tx" id="bRecordes">Recordes</button><button class="tx" id="bConq">Conquistas</button><button class="tx" data-abre="ajuda">Ajuda</button><button class="tx" data-abre="ajustes">Ajustes</button></div>
   </div>
 </main>
 
 <section id="carreira" class="tela jogo" hidden>
   <header class="barra"><button class="tx" data-inicio>Voltar</button>
     <nav class="abas" aria-label="Partes da carreira"><button data-aba="paises">Países</button><button data-aba="carro">Carro</button></nav>
-    <b class="din" id="carGrana"></b><span class="info"></span><button class="bt pri" id="bCorrer">Correr!</button></header>
-  <div class="palco duas larga" data-painel="paises"><div class="cx" id="paises"></div><div class="cx" id="etapa"></div></div>
+    <b class="din" id="carGrana"></b><span class="info"></span><button class="bt" id="bDupla">Em dupla</button><button class="bt pri" id="bCorrer">Correr!</button></header>
+  <div class="palco duas larga" data-painel="paises" id="lugarPaises"><div class="cx" id="paises"></div><div class="cx" id="etapa"></div></div>
   <div class="palco" data-painel="carro" id="lugarGar3"></div>
 </section>
 
 <section id="recordes" class="tela jogo" hidden>
-  <header class="barra"><button class="tx" data-inicio>Voltar</button><nav class="abas" id="recTipos" aria-label="Tipo de recorde"></nav><span class="info"></span></header>
+  <header class="barra"><button class="tx" data-inicio>Voltar</button><nav class="abas" id="recTipos" aria-label="Tipo de recorde"></nav><span class="info"></span><button class="bt pri" id="bFantasma">👻 Correr</button></header>
   <div class="palco duas"><div class="cx" id="recPista"></div><div class="cx rol"><table id="tabRec"></table></div></div>
+</section>
+
+<section id="conquistas" class="tela jogo" hidden>
+  <header class="barra"><button class="tx" data-inicio>Voltar</button><h2>Conquistas</h2><span class="info"></span><b class="din" id="cqTotal"></b></header>
+  <div class="palco duas larga"><div class="cx" id="cqLista"></div><div class="cx" id="cqVer" aria-live="polite"></div></div>
 </section>
 
 <section id="sala" class="tela jogo" hidden>
   <header class="barra"><button class="tx" data-sair>Sair</button>
-    <nav class="abas" aria-label="Partes da sala"><button data-aba="carro">Carro</button><button data-aba="gente">Pilotos <span id="nPil"></span></button><button data-aba="pistas">Corrida</button></nav>
+    <nav class="abas" aria-label="Partes da sala"><button data-aba="carro">Carro</button><button data-aba="gente">Pilotos <span id="nPil"></span></button><button data-aba="pistas" id="abaPistas">Corrida</button></nav>
     <button class="tx" data-abre="ajustes" aria-label="Ajustes">☰</button><span class="info" id="salaDica"></span><button class="bt pri" id="bComecar"></button></header>
   <div class="palco" data-painel="carro" id="lugarGar1"></div>
   <div class="palco duas" data-painel="gente">
     <div class="cx" id="convite"><div class="conv"><div><small>Código da sala</small><strong id="codGrande"></strong></div><canvas id="qr" width="148" height="148" role="img" aria-label="QR code para entrar na sala"></canvas></div><button class="bt" id="bChamar">Chamar amigos</button><p class="dica" id="endereco"></p></div>
     <div class="cx" id="cxPilotos"><ul id="pilotos"></ul></div>
   </div>
-  <div class="palco duas larga" data-painel="pistas"><div class="cx" id="cxPistas"></div><div class="cx" id="cfg"></div></div>
+  <div class="palco duas larga" data-painel="pistas" id="lugarPistas"><div class="cx" id="cxPistas"></div><div class="cx" id="cfg"></div></div>
 </section>
 
 <section id="oficina" class="tela jogo" hidden>
@@ -74,7 +79,7 @@
 <section id="espera" class="tela" hidden><div class="cx capa"><h2>Corrida em andamento</h2><p>Você entra na próxima. Enquanto isso, assista!</p></div></section>
 
 <section id="resultado" class="tela jogo" hidden>
-  <header class="barra"><h2 id="resTit"></h2><span class="info" id="resDica"></span><button class="bt pri" id="bSeguir">Continuar</button></header>
+  <header class="barra"><h2 id="resTit"></h2><span class="info" id="resDica"></span><button class="bt" id="bResSair" hidden>Sair</button><button class="bt pri" id="bSeguir">Continuar</button></header>
   <div class="palco"><div class="cx rol"><table id="tabRes"></table></div></div>
 </section>
 
@@ -84,7 +89,7 @@
 </section>
 
 <section id="hud" hidden>
-  <div class="h-esq"><div class="posi"><b id="pos">1</b><span id="posT">º/8</span></div><ol id="rank"></ol></div>
+  <div class="h-esq"><div class="posi"><b id="pos">1</b><span id="posT">º/8</span></div><ol id="rank"></ol><div class="so-relogio"><small id="gapNm"></small><b id="gap"></b></div></div>
   <div class="h-top"><div><small>Volta</small><b id="volta">1/3</b></div><div><small>Tempo</small><b id="tempo">0:00.00</b></div><div class="so-pil"><small>Dinheiro</small><b id="grana">$0</b></div></div>
   <div class="h-dir"><canvas id="mapa" width="132" height="132" aria-hidden="true"></canvas><button class="tx" data-abre="ajustes" aria-label="Ajustes">☰</button></div>
   <canvas id="retrovisor" width="240" height="72" role="img" aria-label="Retrovisor"></canvas>
@@ -104,7 +109,7 @@
 
 <div id="garagem"></div>
 
-<dialog id="ajuda"><h2>Como jogar</h2><div class="rola">
+<dialog id="ajuda"><h2>Ajuda</h2><div class="rola">
   <p><b>Um amigo cria a sala</b> e mostra o QR code ou o código. Os outros entram, cada um no seu celular ou computador, no mesmo Wi-Fi.</p>
   <table class="teclas">
     <tr><td>Dirigir</td><td><kbd>←</kbd> <kbd>→</kbd> ou <kbd>A</kbd> <kbd>D</kbd></td></tr><tr><td>Acelerar / frear</td><td><kbd>↑</kbd> <kbd>↓</kbd> ou <kbd>W</kbd> <kbd>S</kbd></td></tr>
@@ -112,6 +117,9 @@
   <p>No celular, encoste o dedo no canto esquerdo e arraste para os lados para virar. Os outros botões aparecem na tela. Controle Bluetooth também funciona.</p>
   <ul>
     <li><b>Carreira</b>: sozinho contra 7 rivais, um país por vez. Fique entre os 3 primeiros para seguir viagem. Tudo fica salvo neste aparelho.</li>
+    <li><b>Carreira em dupla</b>: toque em Carreira e depois em Em dupla. O amigo entra com o código. Os pontos dos dois somam contra 3 duplas de bots, e a viagem fica salva nos dois aparelhos.</li>
+    <li><b>Contra fantasma</b>: a pista vazia e o carro com tudo no máximo. O fantasma repete a melhor corrida já feita ali, sua ou de um amigo que entrou na sua sala.</li>
+    <li><b>Conquistas</b>: 24 medalhas para ganhar em qualquer modo.</li>
     <li><b>Recordes</b>: os 10 mais rápidos de cada pista. Quando vocês entram na mesma sala, os recordes de todos se juntam.</li>
     <li><b>Dinheiro</b>: o primeiro que passa leva; some para quem vem atrás e volta na volta seguinte.</li>
     <li><b>Óleo</b>: a tela borra e o carro escorrega.</li>

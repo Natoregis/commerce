@@ -46,7 +46,7 @@ function cenario(ps, titulo, pais) {
   const c = tela(W, H), g = c.getContext('2d'), R = rng(77); g.imageSmoothingEnabled = false
   const ceu = g.createLinearGradient(0, 0, 0, 120); ceu.addColorStop(0, '#1b2a6b'); ceu.addColorStop(1, '#5a6fd0'); g.fillStyle = ceu; g.fillRect(0, 0, W, H)
   // arquibancadas com a torcida nas cores dos três primeiros
-  const cores = ps.flatMap((p) => [p.look.c1, p.look.c1, p.look.c2]).concat('#f2f2f2', '#ffc81f', '#2a7de1')
+  const cores = ps.flatMap((p) => (p.par ? [p, p.par] : [p])).flatMap((p) => [p.look.c1, p.look.c1, p.look.c2]).concat('#f2f2f2', '#ffc81f', '#2a7de1')
   for (let f = 0; f < 10; f++) { ret(g, f & 1 ? '#2b2f52' : '#33385f', 0, 46 + f * 14, W, 14); for (let x = (f & 1) * 5; x < W; x += 10) { bola(g, PELE[(R() * 5) | 0], x + 3, 50 + f * 14, 3); ret(g, cores[(R() * cores.length) | 0], x, 53 + f * 14, 7, 7) } }
   for (let i = 0; i < 9; i++) { const x = 14 + i * 56 + R() * 20, y = 62 + R() * 60, k = ps[(R() * ps.length) | 0]?.look.c1 || '#fff'; if (x > 90 && x < 390) continue; ret(g, '#e9e3d2', x, y - 16, 2, 26); pol(g, k, x + 2, y - 16, x + 22, y - 13, x + 18, y - 7, x + 22, y - 2, x + 2, y - 4) }
   // painel e nome do GP
@@ -56,10 +56,13 @@ function cenario(ps, titulo, pais) {
   // chão e degraus
   ret(g, '#3a3f58', 0, 182, W, H); ret(g, '#50567a', 0, 182, W, 3)
   LUGAR.forEach((l, i) => { const w = 104; ret(g, '#14121f', l.x - w / 2 - 2, l.y - 2, w + 4, H); ret(g, l.cor, l.x - w / 2, l.y, w, H); ret(g, tom(l.cor, 0.5), l.x - w / 2, l.y, w, 5); ret(g, tom(l.cor, -0.3), l.x + w / 2 - 8, l.y + 5, 8, H)
-    g.fillStyle = '#14121f'; g.font = '20px "Jersey 10"'; g.fillText(ps[i]?.nome || '', l.x, l.y + 19, w - 6); g.font = '34px "Jersey 10"'; g.fillText(i + 1, l.x, l.y + 46) })
+    g.fillStyle = '#14121f'
+    if (ps[i]?.par) { g.font = '18px "Jersey 10"'; g.fillText(ps[i].nome, l.x, l.y + 17, w - 6); g.fillText(ps[i].par.nome, l.x, l.y + 31, w - 6); g.font = '26px "Jersey 10"'; g.fillText(i + 1, l.x, l.y + 52); return }
+    g.font = '20px "Jersey 10"'; g.fillText(ps[i]?.nome || '', l.x, l.y + 19, w - 6); g.font = '34px "Jersey 10"'; g.fillText(i + 1, l.x, l.y + 46) })
   return c
 }
 
+// Na carreira em dupla cada piloto traz `par`, e os dois dividem o degrau.
 export function abrirPodio(cv, { pilotos, titulo, pais }) {
   const id = ++vivo, ps = pilotos.slice(0, 3), g = cv.getContext('2d'), fundo = cenario(ps, titulo, pais), R = Math.random
   cv.width = W; cv.height = H; g.imageSmoothingEnabled = false
@@ -74,9 +77,10 @@ export function abrirPodio(cv, { pilotos, titulo, pais }) {
     g.drawImage(fundo, 0, 0)
     for (const i of [2, 1, 0]) { const p = ps[i], l = LUGAR[i]; if (!p) continue
       const lado = i === 0 ? (Math.sin(t * 1.4) > 0 ? 1 : -1) : i === 1 ? 1 : -1, pose = espuma ? 'espuma' : i === 0 || fase < 5 ? 'taca' : 'acena'
-      if (pose !== 'taca') taca(g, l.x - 38, l.y, l.cor, i ? 0.8 : 1)
-      const m = piloto(g, l.x, l.y, p.look, PELE[(p.nome.length + p.look.num) % 5], pose, t + i, lado, l.cor)
-      if (m.bico) for (let k = 0; k < 5; k++) { const a = -1.05 + (R() - 0.5) * 0.4, v = 130 + R() * 90; gotas.push({ x: m.bico[0], y: m.bico[1], vx: Math.cos(a) * v * m.bico[2], vy: Math.sin(a) * v, r: 1 + R() * 2.4, t: 1.3 }) }
+      if (pose !== 'taca') taca(g, l.x - (p.par ? 0 : 38), l.y, l.cor, i ? 0.8 : 1)
+      const dois = p.par ? [[p, -23, pose, p.par ? -1 : lado], [p.par, 23, pose === 'taca' ? 'acena' : pose, 1]] : [[p, 0, pose, lado]]
+      for (const [q, dx, ps2, la] of dois) { const m = piloto(g, l.x + dx, l.y, q.look, PELE[(q.nome.length + q.look.num) % 5], ps2, t + i + dx, la, l.cor)
+      if (m.bico) for (let k = 0; k < 5; k++) { const a = -1.05 + (R() - 0.5) * 0.4, v = 130 + R() * 90; gotas.push({ x: m.bico[0], y: m.bico[1], vx: Math.cos(a) * v * m.bico[2], vy: Math.sin(a) * v, r: 1 + R() * 2.4, t: 1.3 }) } }
     }
     for (const o of gotas) { o.t -= dt; o.vy += 210 * dt; o.x += o.vx * dt; o.y += o.vy * dt; const s = o.r * 2 | 0; ret(g, o.t > 0.7 ? '#ffffff' : '#fff0b8', o.x | 0, o.y | 0, s, s) }
     for (let i = gotas.length; i--;) if (gotas[i].t <= 0 || gotas[i].y > H) gotas.splice(i, 1)

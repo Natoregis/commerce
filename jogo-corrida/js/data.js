@@ -92,6 +92,12 @@ export const CARREIRA = [
   { pais: 'br', nome: 'Brasil, a volta', gp: 'GP do Brasil 2', pistas: ['selva', 'porto', 'fabrica'] },
   { pais: 'mundo', nome: 'Final mundial', gp: 'Final mundial', pistas: ['vulcao', 'final'] },
 ]
+// Carreira em dupla: junta os pontos de cada par (eq) e devolve as duplas em ordem.
+export function duplas(js) {
+  const m = new Map()
+  for (const j of js) { const d = m.get(j.eq) || { eq: j.eq, js: [], pts: 0, vit: 0 }; d.js.push(j); d.pts += j.pts; d.vit += j.vit; m.set(j.eq, d) }
+  return [...m.values()].sort((a, b) => b.pts - a.pts || b.vit - a.vit || a.eq - b.eq)
+}
 export const PASSA = 3 // colocação mínima para liberar o próximo país
 // Os rivais começam mansos e melhoram a cada país: ritmo e peças do carro.
 export const rivais = (etapa, dif) => ({ mul: DIFICULDADES.find((d) => d.id === dif).mul - 0.05 + etapa * 0.01, nivel: Math.min(NIVEL_MAX, etapa * 0.5) })

@@ -1,6 +1,7 @@
 // Regras da sala. Roda só no aparelho de quem criou (o "anfitrião"), que decide tudo:
 // quem pegou cada item, dinheiro, ordem de chegada, pontos e bots.
 import { montarPista, PISTAS } from './tracks.js'
+import { nomeChave } from './dupla.js'
 import { novoCarro, passo, entreCarros, pilotar, mod } from './physics.js'
 import { CARS, CORES, PINTURAS, ASAS, NEONS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, PONTOS, PREMIO, VALOR, DINHEIRO_INICIAL, MAX_JOGADORES, NOMES_BOT, DIFICULDADES, rivais, limparNome, limparVisual } from './data.js'
 
@@ -13,8 +14,9 @@ const ESPERA_FIM = 10 // segundos entre a chegada do primeiro e o fim da corrida
 
 export class Sala {
   // enviar(pid, msg, rapido) entrega para um participante. 'eu' é o próprio anfitrião.
-  constructor({ codigo, enviar, chutar, mudou, solo, recordes }) {
-    Object.assign(this, { codigo, enviar, chutar, mudou, solo, recordes })
+  constructor({ codigo, enviar, chutar, mudou, solo, extra, entrou, dupla }) {
+    Object.assign(this, { codigo, enviar, chutar, mudou, solo, extra, entrou }) // extra(pid, m): recordes, fantasmas e carreira em dupla
+    if (dupla) this.dupla = { chave: null, aberta: 0, medalhas: [], dif: 'normal', alvo: 0, meio: null }
     this.fase = 'sala'; this.js = []; this.prox = 1; this.con = new Map() // pid -> jogador
     this.cfg = { pistas: ['orla', 'paulista', 'roma', 'neon', 'final'].map((id) => PISTAS.findIndex((p) => p.id === id)).sort((a, b) => a - b), voltas: 3, bots: solo ? 7 : 3, dif: 'normal' }
     this.etapa = 0; this.ultimo = null
@@ -28,8 +30,8 @@ export class Sala {
 
   publico() {
     return {
-      t: 'estado', codigo: this.codigo, fase: this.fase, cfg: this.cfg, etapa: this.etapa, pistas: this.ordem || this.cfg.pistas, ultimo: this.ultimo, prazo: this.prazo ? Math.max(0, Math.round((this.prazo - Date.now()) / 1000)) : 0,
-      js: this.js.map((j) => ({ id: j.id, nome: j.nome, look: j.look, tire: j.tire, up: j.up, grana: j.grana, pts: j.pts, vit: j.vit, pronto: j.pronto, bot: !!j.bot, on: j.on, dono: j.dono, espera: j.espera })),
+      t: 'estado', codigo: this.codigo, fase: this.fase, cfg: this.cfg, etapa: this.etapa, pistas: this.ordem || this.cfg.pistas, ultimo: this.ultimo, relogio: !!this.relogio, dupla: this.dupla && { ...this.dupla, n: this.carreira?.n ?? -1 }, prazo: this.prazo ? Math.max(0, Math.round((this.prazo - Date.now()) / 1000)) : 0,
+      js: this.js.map((j) => ({ id: j.id, nome: j.nome, look: j.look, tire: j.tire, up: j.up, grana: j.grana, pts: j.pts, vit: j.vit, pronto: j.pronto, bot: !!j.bot, on: j.on, dono: j.dono, espera: j.espera, eq: j.eq })),
     }
   }
   avisar() { this.todos(this.publico()); this.mudou?.(this) }
@@ -68,7 +70,7 @@ export class Sala {
     j.visto = Date.now()
     const dono = pid === 'eu'
     switch (m.t) {
-      case 'perfil': if (this.fase !== 'corrida') { j.nome = limparNome(m.nome); const l = limparVisual(m.look); if (this.fase !== 'sala') l.car = j.look.car; j.look = l; this.avisar() } break
+      case 'perfil': if (this.fase !== 'corrida') { j.nome = this.nomeUnico(j, m.nome); const l = limparVisual(m.look); if (this.fase !== 'sala') l.car = j.look.car; j.look = l; this.avisar() } break
       case 'pneu': if (this.fase !== 'corrida' && COMPOSTOS.some((c) => c.id === m.id)) { j.tire = m.id; this.avisar() } break
       case 'pronto': j.pronto = !!m.v; this.avisar(); this.checarProntos(); break
       case 'comprar': this.comprar(j, m.id); break
@@ -88,15 +90,26 @@ export class Sala {
       case 'usar': this.usar(j); break
       case 'buz': this.todos({ t: 'buz', id: j.id, n: j.look.buz }); break
       case 'volta': if (this.c?.est.has(j.id) && Number.isFinite(m.v)) this.c.volta.set(j.id, Math.min(m.v, this.c.volta.get(j.id) ?? 1e9)); break
-      case 'rec': this.recordes?.(pid, m); break
+      case 'rec': case 'fan': case 'dupla': this.extra?.(pid, m); break
       case 'fim': this.chegou(j, m.tempo); break
     }
+  }
+  nomeUnico(j, nome) { // nomes repetidos ganham um número
+    const base = limparNome(nome); let n = base, k = 2
+    while (this.js.some((o) => o !== j && nomeChave(o.nome) === nomeChave(n))) n = base.slice(0, 10) + ' ' + k++
+    return n
   }
   ola(pid, m) {
     let j = m.cid && this.js.find((k) => k.cid === m.cid)
     if (j && j.on) { // o mesmo aparelho voltou antes de a conexão antiga cair
       if (Date.now() - (j.visto || 0) < 2500) j = null
       else for (const [p, k] of this.con) if (k === j) { this.con.delete(p); this.chutar?.(p) }
+    }
+    if (!j && this.dupla) { // a dupla tem duas vagas; no meio de uma etapa, só volta quem já estava nela
+      const gente = this.js.filter((k) => !k.bot)
+      j = gente.find((k) => !k.on && nomeChave(k.nome) === nomeChave(m.nome))
+      if (!j && gente.length >= 2) { this.enviar(pid, { t: 'fora', txt: `Esta carreira já é de ${gente.map((k) => k.nome).join(' e ')}.` }); return }
+      if (j) { j.cid = m.cid; j.espera = this.fase === 'corrida' }
     }
     if (!j) {
       if (this.js.filter((k) => !k.bot).length >= MAX_JOGADORES) {
@@ -110,12 +123,10 @@ export class Sala {
       this.js.push(j)
     } else j.espera = this.fase === 'corrida'
     j.on = true; j.visto = Date.now(); j.pronto = false
-    j.nome = limparNome(m.nome); j.look = limparVisual(m.look)
-    // nomes repetidos ganham um número
-    let base = j.nome, k = 2; while (this.js.some((o) => o !== j && o.nome === j.nome)) j.nome = base.slice(0, 10) + ' ' + k++
+    j.nome = this.nomeUnico(j, m.nome); j.look = limparVisual(m.look)
     this.con.set(pid, j); this.ajustarBots()
     this.enviar(pid, { t: 'voce', id: j.id }); this.avisar()
-    if (pid !== 'eu') this.todos({ t: 'aviso', txt: `${j.nome} entrou` })
+    if (pid !== 'eu') { this.todos({ t: 'aviso', txt: `${j.nome} entrou` }); this.entrou?.(pid) }
   }
 
   // ---------- fluxo da copa ----------
@@ -123,18 +134,26 @@ export class Sala {
     for (const j of this.js) Object.assign(j, { pts: 0, vit: 0, grana: DINHEIRO_INICIAL, up: zeradas() })
     this.ordem = [...this.cfg.pistas]; this.etapa = 0; this.ultimo = null; this.oficina()
   }
-  // Carreira (solo): o dinheiro e as peças vêm do que o jogador já conquistou.
+  // Contra o relógio: pista sempre igual, sem rivais, carro no máximo. Assim todos os tempos são comparáveis.
+  comecarRelogio(idx) {
+    this.relogio = true; this.cfg.bots = 0; this.cfg.voltas = 3; this.ajustarBots(); this.ordem = [idx]; this.etapa = 0
+    const clima = PISTAS[idx].clima, j = this.js[0]; j.tire = clima === 'chuva' || clima === 'neve' ? 'chuva' : 'macio'; for (const p of PECAS) j.up[p.id] = NIVEL_MAX
+    this.largar()
+  }
+  // Carreira: o dinheiro e as peças vêm do que o jogador já conquistou.
+  // `pil` (nome -> dinheiro e peças) liga o modo dupla: os dois amigos somam pontos contra 3 duplas de bots.
   // `foto` retoma uma etapa parada no meio.
-  comecarEtapa({ n, pistas, dif, voltas, grana, up, premio = 1, foto }) {
+  comecarEtapa({ n, pistas, dif, voltas, grana, up, pil, premio = 1, foto }) {
     this.carreira = { n, premio }; this.cfg.dif = dif; this.cfg.voltas = voltas; this.cfg.bots = 7; this.ajustarBots()
     this.ordem = pistas; this.etapa = 0; this.ultimo = null; this.mul = rivais(n, dif).mul
-    const eu = this.js.find((j) => !j.bot), nivel = rivais(n, dif).nivel
-    Object.assign(eu, { grana, up: { ...zeradas(), ...up }, pts: 0, vit: 0 })
-    for (const j of this.js) if (j.bot) { j.up = zeradas(); j.grana = 0; for (const p of PECAS) j.up[p.id] = Math.min(NIVEL_MAX, Math.floor(nivel + Math.random())) }
+    const gente = this.js.filter((j) => !j.bot), nivel = rivais(n, dif).nivel
+    for (const j of gente) { const q = pil ? pil[nomeChave(j.nome)] : { grana, up }; Object.assign(j, { grana: q?.grana ?? DINHEIRO_INICIAL, up: { ...zeradas(), ...q?.up }, pts: 0, vit: 0 }) }
+    for (const j of this.js) if (j.bot) { j.up = zeradas(); j.grana = j.pts = j.vit = 0; for (const p of PECAS) j.up[p.id] = Math.min(NIVEL_MAX, Math.floor(nivel + Math.random())) }
     if (foto?.etapa <= pistas.length && foto.js?.length === this.js.length) {
       this.etapa = foto.etapa; const bots = this.js.filter((j) => j.bot)
-      for (const f of foto.js) Object.assign(f.bot ? bots.pop() : eu, f.bot ? { nome: f.nome, look: limparVisual(f.look), up: f.up, pts: f.pts, vit: f.vit } : { pts: f.pts, vit: f.vit })
+      for (const f of foto.js) Object.assign((f.bot ? bots.shift() : gente.find((k) => nomeChave(k.nome) === nomeChave(f.nome)) || (!pil && gente[0])) || {}, f.bot ? { nome: f.nome, look: limparVisual(f.look), up: f.up, pts: f.pts, vit: f.vit } : { pts: f.pts, vit: f.vit })
     }
+    let b = 0; for (const j of this.js) j.eq = !pil ? undefined : j.bot ? 1 + (b++ >> 1) : 0
     if (this.etapa >= pistas.length) { this.fase = 'final'; this.avisar() } else this.oficina()
   }
   foto() { return { etapa: this.etapa + (this.fase === 'resultado' ? 1 : 0), js: this.js.map((j) => ({ bot: !!j.bot, nome: j.nome, look: j.look, up: j.up, pts: j.pts, vit: j.vit })) } }
@@ -163,14 +182,15 @@ export class Sala {
     if (this.fase === 'oficina' && this.humanos().length && this.humanos().every((j) => j.pronto)) this.largar()
   }
   seguir() {
-    if (this.fase === 'resultado') { this.etapa++; if (this.etapa >= this.ordem.length) { this.fase = 'final'; this.prazo = 0; this.avisar() } else this.oficina() }
-    else if (this.fase === 'final') { this.fase = 'sala'; this.js = this.js.filter((j) => j.bot || j.on); for (const j of this.js) j.pronto = !!j.bot; this.ajustarBots(); this.avisar() }
+    if (this.relogio) { if (this.fase === 'resultado') this.largar() }
+    else if (this.fase === 'resultado') { this.etapa++; if (this.etapa >= this.ordem.length) { this.fase = 'final'; this.prazo = 0; this.avisar() } else this.oficina() }
+    else if (this.fase === 'final') { this.fase = 'sala'; this.carreira = null; this.js = this.js.filter((j) => j.bot || j.on); for (const j of this.js) j.pronto = !!j.bot; this.ajustarBots(); this.avisar() }
     else if (this.fase === 'oficina') this.largar()
   }
 
   // ---------- corrida ----------
   largar() {
-    const idx = this.ordem[this.etapa], sorteio = 1 + ((Math.random() * 9999) | 0), pista = montarPista(idx, sorteio), mul = this.carreira ? this.mul : DIFICULDADES.find((d) => d.id === this.cfg.dif).mul
+    const idx = this.ordem[this.etapa], sorteio = this.relogio ? 0 : 1 + ((Math.random() * 9999) | 0), pista = montarPista(idx, sorteio), mul = this.carreira ? this.mul : DIFICULDADES.find((d) => d.id === this.cfg.dif).mul
     // quem tem menos pontos larga na frente
     const grid = this.js.filter((j) => j.on).sort((a, b) => a.pts - b.pts || Math.random() - 0.5)
     this.fase = 'corrida'; this.prazo = 0
@@ -225,7 +245,7 @@ export class Sala {
     c.itens.delete(j.id)
     const m = { t: 'usou', id: j.id, item }
     if (item === 'oleo') { m.d = Math.round(e.dist - 700); m.x = +e.x.toFixed(2); m.n = c.manchas++; c.derr = [...(c.derr || []).slice(-11), { dist: m.d, x: m.x, id: j.id }] }
-    if (item === 'pulso') { const cl = this.classificacao(), k = cl.indexOf(j.id); const alvo = cl.slice(0, k).reverse().find((id) => !this.fim(id)); if (alvo) m.alvo = alvo }
+    if (item === 'pulso') { const cl = this.classificacao(), k = cl.indexOf(j.id); const alvo = cl.slice(0, k).reverse().find((id) => !this.fim(id) && (j.eq === undefined || this.achar(id)?.eq !== j.eq)); /* nunca no parceiro de dupla */ if (alvo) m.alvo = alvo }
     this.todos(m)
     const b = c.bots.get(j.id)
     if (b) { b.c.item = null; if (item === 'escudo') b.c.escudoT = 8; if (item === 'turbo') b.c.nitroT = 2; if (item === 'ima') b.c.imaT = 8 }

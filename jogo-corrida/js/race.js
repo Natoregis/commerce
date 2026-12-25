@@ -4,25 +4,33 @@ import { sinais, REDE_HZ } from './room.js'
 import { entrada } from './input.js'
 import { som } from './audio.js'
 import { ITENS } from './data.js'
+import { Gravador } from './fantasma.js'
+import { VOLTAS_RANK } from './recordes.js'
+import { ganhar, somar } from './conquistas.js'
 
 const $ = (id) => document.getElementById(id)
 const poe = (el, v) => { if (el._v !== v) { el._v = v; el.textContent = v } }
 const estilo = (el, k, v) => { if (el['_' + k] !== v) { el['_' + k] = v; el.style.setProperty(k, v) } }
+export const segundos = (s) => Math.abs(s).toFixed(2).replace('.', ',')
 export const tempoTxt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`
 const ICONE = { oleo: '🛢️', pulso: '⚡', escudo: '🛡️', turbo: '🚀', ima: '🧲' }
 
 export class Corrida {
   static retro = false // o retrovisor continua como você deixou na corrida seguinte
-  constructor({ tela, pista, eu, js, voltas, manda, recorde }) {
-    Object.assign(this, { tela, pista, voltas, manda, recorde })
+  constructor({ tela, pista, eu, js, voltas, manda, recorde, relogio, fantasma, aoGravar }) {
+    Object.assign(this, { tela, pista, voltas, manda, recorde, relogio, fantasma, aoGravar })
     this.js = new Map(js.map((j) => [j.id, j])); this.eu = eu
     this.outros = new Map(); this.fins = []; this.pego = new Map(); this.manchas = []; this.palQ = new Map()
     this.t = -99; this.acum = 0; this.envio = 0; this.pedidos = new Map(); this.melhor = 0; this.iniVolta = 0; this.volta = 0; this.ganho = 0
     js.forEach((j, i) => { const c = novoCarro(j, i, pista.def.clima); if (eu && j.id === eu.id) this.c = c; else this.outros.set(j.id, { id: j.id, dist: c.dist, x: c.x, v: 0, y: 0, dir: 0, f: 0, ad: c.dist, ax: c.x, em: 0 }) })
+    this.par = eu?.eq === undefined ? null : js.find((j) => j !== eu && j.eq === eu.eq)?.id // parceiro na carreira em dupla
+    if (relogio) for (const o of pista.objs) if (['grana', 'saco', 'caixa'].includes(o.tipo)) this.pego.set(o.i, 99) // sozinho, isso não serve para nada
+    if (this.c && voltas === VOLTAS_RANK) this.grava = new Gravador()
     this.plateia = !this.c // entrou no meio: assiste ao líder
     this.bot = { hab: 0.8, mul: 0.85 }; this.inpBot = {}
     tela.pista(pista); this.mapaBase = this.fazMapa()
-    $('hud').classList.toggle('plateia', this.plateia)
+    $('hud').classList.toggle('plateia', this.plateia); $('hud').classList.toggle('relogio', !!relogio)
+    $('gapNm').textContent = fantasma ? 'Fantasma' : 'Gravando'; poe($('gap'), fantasma ? '0,00' : '●'); $('gap').className = ''
     for (const id of ['msg', 'submsg']) { $(id).textContent = ''; $(id)._v = '' }
     $('oleo').style.opacity = 0; this.tela.cv.style.filter = ''
     this.lista(); this.item(null)
@@ -51,8 +59,9 @@ export class Corrida {
     if (m.t === 'usou') this.foiUsado(m)
     if (m.t === 'chegou') {
       this.fins.push(m)
-      if (m.limite && !this.fimT) this.fimT = this.t + m.limite
-      if (this.eu && m.id === this.eu.id) { const p = this.fins.length; this.aviso(p + 'º lugar!', p === 1 ? 'Vitória! Volta de honra' : 'Você completou a prova', 9); if (p <= 3) this.confete = 4 }
+      if (m.limite && !this.fimT && !this.relogio) this.fimT = this.t + m.limite
+      if (this.eu && m.id === this.eu.id) { const p = this.fins.length, df = this.fantasma && m.tempo - this.fantasma.tempo; if (this.relogio) { this.aviso(tempoTxt(m.tempo), df === null || df === undefined ? 'Fantasma gravado!' : df < 0 ? `Venceu o fantasma por ${segundos(df)} s` : `O fantasma ganhou por ${segundos(df)} s`, 9); if (!(df >= 0)) this.confete = 4; return }
+        this.aviso(p + 'º lugar!', p === 1 ? 'Vitória! Volta de honra' : 'Você completou a prova', 9); if (p <= 3) this.confete = 4 }
       else if (m.limite && !this.acabei) this.aviso('', `${this.nome(m.id)} chegou!`, 2)
     }
     if (m.t === 'buz') { const o = this.outros.get(m.id); if (!o || !this.c || Math.abs(mod(o.dist - this.c.dist + this.pista.L / 2, this.pista.L) - this.pista.L / 2) < 12000) som.fx('buzina', m.n) }
@@ -62,7 +71,7 @@ export class Corrida {
     this.pego.set(m.i, Math.max(m.v, this.pego.get(m.i) ?? -1))
     if (!this.c || m.id !== this.eu.id) return
     const o = this.pista.objs[m.i], c = this.c
-    if (m.g) { this.ganho += m.g; som.fx(m.g > 100 ? 'saco' : 'grana'); this.tela.solta('grana', m.g > 100 ? 14 : 5); this.flutua('+$' + m.g) }
+    if (m.g) { somar('notas'); this.ganho += m.g; som.fx(m.g > 100 ? 'saco' : 'grana'); this.tela.solta('grana', m.g > 100 ? 14 : 5); this.flutua('+$' + m.g) }
     if (o.tipo === 'nitro') { c.nitros++; som.fx('pega'); this.flutua('+1 nitro') }
     if (o.tipo === 'chave') { c.dano = Math.max(0, c.dano - 45); som.fx('pega'); this.flutua('Consertado') }
     if (m.item) { this.item(m.item); som.fx('caixa'); this.flutua(ITENS[m.item].nome) }
@@ -75,7 +84,7 @@ export class Corrida {
       if (m.item === 'escudo') { c.escudoT = 8; som.fx('escudo') }
       if (m.item === 'turbo') { c.nitroT = 2; som.fx('nitro') }
       if (m.item === 'ima') { c.imaT = 8; som.fx('escudo') }
-      if (m.item === 'pulso') { som.fx('pulso'); this.aviso('', m.alvo ? `Pulso em ${this.nome(m.alvo)}!` : 'Ninguém à frente', 1.6) }
+      if (m.item === 'pulso') { if (m.alvo) somar('pulsos'); som.fx('pulso'); this.aviso('', m.alvo ? `Pulso em ${this.nome(m.alvo)}!` : 'Ninguém à frente', 1.6) }
     }
     if (m.alvo && c && m.alvo === this.eu.id) { if (c.escudoT > 0) { som.fx('escudo'); this.flutua('Bloqueado!') } else { c.pulsoT = 1.8; som.fx('pulso'); this.tela.treme = 0.5; this.aviso('', `${this.nome(m.id)} cortou seu motor!`, 1.8) } }
   }
@@ -86,6 +95,7 @@ export class Corrida {
   // ---------- simulação ----------
   evento(tipo, d) {
     const c = this.c, tl = this.tela
+    if (!this.acabei) { if (tipo === 'batida' || tipo === 'palete') this.bateu = true; if (tipo === 'salto') somar('saltos'); if (tipo === 'nitro') somar('nitros') }
     switch (tipo) {
       case 'pega': { // pede ao anfitrião; ele responde a quem passou primeiro
         const k = d.o.i; if ((this.pego.get(k) ?? -1) >= d.volta || this.pedidos.get(k) === d.volta || d.volta >= this.voltas) return
@@ -115,7 +125,8 @@ export class Corrida {
       const tv = this.t - this.iniVolta; this.iniVolta = this.t; this.volta = v
       if (!this.melhor || tv < this.melhor) { this.melhor = tv; this.manda({ t: 'volta', v: +tv.toFixed(2) }) }
       if (this.recorde && tv < this.recorde) { this.recorde = tv; this.flutua('Volta recorde!') }
-      if (v >= this.voltas) { this.acabei = true; som.fx('chegada'); this.manda({ t: 'fim', tempo: this.t }) }
+      if (v === this.voltas - 1) this.posUltima = this.ordem().indexOf(c) + 1
+      if (v >= this.voltas) { this.acabei = true; if (this.grava) this.aoGravar?.(+this.t.toFixed(2), this.grava.fechar(this.t, c)); som.fx('chegada'); this.manda({ t: 'fim', tempo: this.t }) }
       else { som.fx('volta'); this.aviso(v === this.voltas - 1 ? 'Última volta!' : `Volta ${v + 1}`, tempoTxt(tv), 2) }
     }
   }
@@ -126,7 +137,7 @@ export class Corrida {
     // semáforo e largada perfeita
     if (this.t > -90 && this.t < 1) {
       for (const n of [3, 2, 1]) if (antesT < -n && this.t >= -n) { this.aviso(String(n), '', 1); som.fx('luz') }
-      if (antesT < 0 && this.t >= 0) { this.aviso('JÁ!', '', 1); som.fx('verde'); if (this.perfeita && c) { c.v = 2600; c.turboT = 1.4; this.flutua('Largada perfeita!') } }
+      if (antesT < 0 && this.t >= 0) { this.aviso('JÁ!', '', 1); som.fx('verde'); if (this.perfeita && c) { c.v = 2600; c.turboT = 1.4; ganhar('perfeita'); this.flutua('Largada perfeita!') } }
       if (c && this.t < 0.05 && (inp.pulso.gas || inp.pulso.nitro)) this.perfeita = this.t > -0.55
     }
     if (c) {
@@ -135,6 +146,7 @@ export class Corrida {
       if (inp.pulso.buzina && this.t > this.buzT) { this.buzT = this.t + 1; this.manda({ t: 'buz' }) }
       this.acum = Math.min(0.25, this.acum + dt)
       while (this.acum >= 1 / 60) { this.acum -= 1 / 60; this.simular(1 / 60, inp) }
+      if (this.grava && this.t >= 0 && !this.acabei) this.grava.amostra(this.t, c)
       this.envio += dt
       if (this.envio > 1 / REDE_HZ) { this.envio = 0; this.manda({ t: 'st', s: [Math.round(c.dist), +c.x.toFixed(3), Math.round(c.v), Math.round(c.y), +c.dir.toFixed(1), sinais(c)] }, true) }
     }
@@ -156,8 +168,11 @@ export class Corrida {
     const c = this.c, ord = this.ordem(), foco = c || ord[0], tl = this.tela
     if (!foco) return
     const carros = []
-    for (const o of this.outros.values()) { const j = this.js.get(o.id); carros.push({ dist: o.dist, x: o.x, y: o.y, vel: o.v, look: j.look, nome: o === foco ? '' : j.nome, dir: o.dir, freio: o.f & 4, nitro: o.f & 1, escudo: o.f & 2, pulso: o.f & 16, eu: o === foco }) }
+    for (const o of this.outros.values()) { const j = this.js.get(o.id); carros.push({ dist: o.dist, x: o.x, y: o.y, vel: o.v, look: j.look, nome: o === foco ? '' : j.nome, par: o.id === this.par, dir: o.dir, freio: o.f & 4, nitro: o.f & 1, escudo: o.f & 2, pulso: o.f & 16, eu: o === foco }) }
     if (c) carros.push({ dist: c.dist, x: c.x, y: c.y, vel: c.v, look: this.eu.look, dir: c.dir, freio: c.freando, nitro: c.nitroT > 0 || c.turboT > 0, escudo: c.escudoT > 0, pulso: c.pulsoT > 0, eu: true })
+    const fan = this.fantasma?.em(this.t)
+    if (fan) carros.push({ dist: fan.dist, x: fan.x, y: fan.y, vel: fan.v, look: this.fantasma.look, dir: fan.dir, nitro: fan.nitro, nome: this.fantasma.nome, fantasma: c && Math.abs(fan.dist - c.dist) < 500 && Math.abs(fan.x - c.x) < 0.3 ? 0.25 : 0.55 }) // em cima de você, quase some
+    this.fan = fan
     if (c && c.v > 1500) { if (c.derrapa && Math.random() < 0.6) tl.solta('fumaca'); if (c.fora) tl.solta('terra', 2); if (c.dano > 60 && Math.random() < 0.3) tl.solta('fumaca') }
     if (this.confete > 0) { this.confete -= dt; tl.solta('confete', 2) }
     const volta = Math.max(0, Math.floor(foco.dist / this.pista.L)), seg = foco.dist / 200, N = this.pista.N
@@ -184,13 +199,15 @@ export class Corrida {
     if (!this.acabei) poe($('tempo'), tempoTxt(Math.max(0, this.t)))
     this.q = (this.q || 0) + 1
     if (this.q % 6 === 0) {
-      ord.forEach((o, i) => { const l = $('rank').children[i], j = this.js.get(o.id); if (!l || !j) return; estilo(l.firstChild, 'background', j.look.c1); poe(l.lastChild, `${i + 1} ${j.nome}`); l.classList.toggle('eu', o === c); l.classList.toggle('fim', this.fins.some((f) => f.id === o.id)) })
+      ord.forEach((o, i) => { const l = $('rank').children[i], j = this.js.get(o.id); if (!l || !j) return; estilo(l.firstChild, 'background', j.look.c1); poe(l.lastChild, `${i + 1} ${j.nome}`); l.classList.toggle('eu', o === c); l.classList.toggle('par', o.id === this.par); l.classList.toggle('fim', this.fins.some((f) => f.id === o.id)) })
       const g = $('mapa').getContext('2d'); g.clearRect(0, 0, 132, 132); g.drawImage(this.mapaBase, 0, 0)
+      if (this.fan) { const q = this.pista.mapa[mod(Math.floor(this.fan.dist / 200), this.pista.N)]; g.fillStyle = '#14121f'; g.fillRect(6 + q[0] * 108, 6 + q[1] * 108, 12, 12); g.fillStyle = '#5cf0ff'; g.fillRect(8 + q[0] * 108, 8 + q[1] * 108, 8, 8) }
+      if (this.fantasma && this.t > 0 && !this.acabei) { const k = this.fantasma.quando(c.dist); if (k !== null) { const d = this.t - k; poe($('gap'), (d < 0 ? '−' : '+') + segundos(d)); $('gap').className = d < 0 ? 'bom' : 'mau' } }
       for (const o of [...ord].reverse()) { const q = this.pista.mapa[mod(Math.floor(o.dist / 200), this.pista.N)], x = 12 + q[0] * 108, y = 12 + q[1] * 108, r = o === c ? 6 : 4; g.fillStyle = '#14121f'; g.fillRect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 + 2); g.fillStyle = o === c ? '#ffc81f' : this.js.get(o.id).look.c1; g.fillRect(x - r, y - r, r * 2, r * 2) }
     }
     if (!c) return
     poe($('grana'), '$' + (this.eu.grana + this.ganho).toLocaleString('pt-BR'))
-    const vel = c.v / VREF; poe($('vel'), String(Math.round(vel * 300)))
+    const vel = c.v / VREF; if (vel * 300 >= 370 && !this.acabei) ganhar('bala'); poe($('vel'), String(Math.round(vel * 300)))
     const mar = [0, 0.14, 0.28, 0.44, 0.61, 0.8, 1.3]; let k = 1; while (k < 6 && vel > mar[k]) k++
     const rpm = (vel - mar[k - 1]) / (mar[k] - mar[k - 1]) * 0.75 + 0.2 + k * 0.03
     poe($('marcha'), String(k)); estilo($('rpm'), '--r', (Math.min(1, rpm)).toFixed(2))
