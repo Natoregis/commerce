@@ -36,12 +36,12 @@ const bola = (g, cor, x, y, rx, ry = rx) => { g.fillStyle = cor; g.beginPath(); 
 // ---------- Carros (vistos de trás; de frente só no retrovisor) ----------
 const FORMA = {
   cobra:   { b: 45, alt: 21, tb: 32, tt: 24, th: 17, luz: 'redonda', esc: 2, pw: 12, ph: 19 },
-  faisca:  { b: 38, alt: 24, tb: 33, tt: 27, th: 20, luz: 'alta', esc: 1, pw: 10, ph: 16 },
+  faisca:  { b: 45, alt: 20, tb: 36, tt: 28, th: 16, luz: 'alta', esc: 1, pw: 13, ph: 18, teto: 1 },
   trovao:  { b: 47, alt: 24, tb: 35, tt: 27, th: 15, luz: 'barra', esc: 2, pw: 14, ph: 20 },
   vespa:   { b: 48, alt: 18, tb: 28, tt: 18, th: 15, luz: 'fina', esc: 3, pw: 14, ph: 20 },
-  jamanta: { b: 45, alt: 31, tb: 34, tt: 29, th: 17, luz: 'alta', esc: 1, pw: 13, ph: 23, vao: 5 },
+  jamanta: { b: 49, alt: 24, tb: 36, tt: 30, th: 15, luz: 'alta', esc: 1, pw: 15, ph: 22, vao: 5 },
   cometa:  { b: 25, alt: 17, tb: 11, tt: 7, th: 13, luz: 'f1', esc: 1, pw: 17, ph: 25, f1: 1 },
-  perua:   { b: 39, alt: 25, tb: 38, tt: 33, th: 29, luz: 'alta', esc: 2, pw: 10, ph: 16 },
+  perua:   { b: 46, alt: 20, tb: 42, tt: 36, th: 20, luz: 'alta', esc: 2, pw: 13, ph: 18, teto: 1 },
   ronin:   { b: 44, alt: 20, tb: 31, tt: 22, th: 18, luz: 'quatro', esc: 1, pw: 13, ph: 19 },
 }
 export const CARRO_W = 124, CARRO_H = 78
@@ -100,7 +100,7 @@ function carro(v, esterco, freio, frente) {
     P(esc, -F.tb, topo + 1, -F.tt, teto, F.tt, teto, F.tb, topo + 1)
     P(c1, -F.tt - 1, teto + 3, -F.tt, teto, F.tt, teto, F.tt + 1, teto + 3)
     P(claro, -F.tt + 2, teto + 1, -F.tt + 2, teto, F.tt - 2, teto, F.tt - 2, teto + 1)
-    const vy1 = v.car === 'perua' ? teto + 17 : topo - 1
+    const vy1 = v.car === 'perua' ? teto + 14 : topo - 1
     P('#16223a', -F.tb + 5, vy1, -F.tt + 3, teto + 4, F.tt - 3, teto + 4, F.tb - 5, vy1)
     P('#4d79a8', -F.tb + 11, vy1, -F.tt + 8, teto + 4, -F.tt + 15, teto + 4, -F.tb + 20, vy1)
     P('#2c4a73', F.tt - 14, teto + 4, F.tt - 10, teto + 4, F.tb - 14, vy1, F.tb - 20, vy1)
@@ -143,7 +143,7 @@ function carro(v, esterco, freio, frente) {
     else for (const x of es) { bola(g, '#c9ccd6', cx + x, baixo - 1, 3); bola(g, '#1a1a22', cx + x, baixo - 1, 1.7) }
     // aerofólio (peça rígida; nos carros altos vai em cima do teto, para não tampar o vidro)
     rigido = true
-    const alto = F.th >= 20
+    const alto = F.teto
     if (v.asa === 'baixo') { P(esc2, -b + 9, topo + 1, -b + 7, topo - 4, b - 7, topo - 4, b - 9, topo + 1); P(c1, -b + 7, topo - 2, -b + 6, topo - 5, b - 6, topo - 5, b - 7, topo - 2) }
     if (v.asa === 'gt' && alto) {
       const d = e * F.th * 0.2, m = F.tt + 3, y = teto - 4, A = (cor, x0, y0, w, h) => ret(g, cor, Math.round(cx + d + x0), y0, w, h)
