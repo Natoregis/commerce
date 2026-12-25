@@ -38,7 +38,7 @@ endereço no mesmo Wi-Fi, e as salas abertas aparecem sozinhas na tela inicial.
 
 | Ação | Teclado | Celular |
 | --- | --- | --- |
-| Virar | ← → ou A D | ◀ ▶ |
+| Virar | ← → ou A D | Analógico: arraste o dedo no canto esquerdo |
 | Acelerar / frear | ↑ ↓ ou W S | ACELERA / FREIO |
 | Nitro | Espaço | NITRO |
 | Usar item | E ou Shift | botão do item |

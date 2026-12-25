@@ -51,8 +51,9 @@ export class Corrida {
     if (m.t === 'usou') this.foiUsado(m)
     if (m.t === 'chegou') {
       this.fins.push(m)
+      if (m.limite && !this.fimT) this.fimT = this.t + m.limite
       if (this.eu && m.id === this.eu.id) { const p = this.fins.length; this.aviso(p + 'º lugar!', p === 1 ? 'Vitória! Volta de honra' : 'Você completou a prova', 9); if (p <= 3) this.confete = 4 }
-      else if (m.limite && !this.acabei) this.aviso('', `${this.nome(m.id)} chegou! Restam ${m.limite} s`, 3)
+      else if (m.limite && !this.acabei) this.aviso('', `${this.nome(m.id)} chegou!`, 2)
     }
     if (m.t === 'buz') { const o = this.outros.get(m.id); if (!o || !this.c || Math.abs(mod(o.dist - this.c.dist + this.pista.L / 2, this.pista.L) - this.pista.L / 2) < 12000) som.fx('buzina', m.n) }
   }
@@ -177,6 +178,8 @@ export class Corrida {
     const c = this.c, p = ord.indexOf(foco) + 1
     poe($('pos'), String(p)); poe($('posT'), 'º/' + ord.length)
     poe($('volta'), `${Math.min(this.voltas, Math.max(1, Math.floor(foco.dist / this.pista.L) + 1))}/${this.voltas}`)
+    const falta = this.fimT ? Math.max(0, Math.ceil(this.fimT - this.t)) : -1
+    if (falta !== this.faltaVista) { this.faltaVista = falta; poe($('fimEm'), falta < 0 ? '' : falta ? `Fim em ${falta} s` : 'Fim!'); if (falta > 0 && falta < 4) som.fx('luz') }
     if (!this.acabei) poe($('tempo'), tempoTxt(Math.max(0, this.t)))
     this.q = (this.q || 0) + 1
     if (this.q % 6 === 0) {

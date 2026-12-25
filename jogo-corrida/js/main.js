@@ -44,7 +44,7 @@ function aba(tela, nome) {
 document.querySelectorAll('[data-aba]').forEach((b) => (b.onclick = () => { som.fx('clique'); aba(b.closest('.tela').id, b.dataset.aba) }))
 function mostrar(t) {
   telaAtual = t; for (const k of TELAS) $(k).hidden = k !== t
-  entrada.ativa = t === 'hud'
+  entrada.ativa = t === 'hud'; entrada.largar?.()
   if (t !== 'hud' && t !== 'espera') som.musica('menu')
 }
 function aviso(txt) { const d = h('div', {}, txt); $('avisos').append(d); setTimeout(() => d.remove(), 2600) }

@@ -8,6 +8,8 @@ const sorte = (a) => a[(Math.random() * a.length) | 0]
 const num = (v, a, b, d) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d)
 export const REDE_HZ = 20
 
+const ESPERA_FIM = 10 // segundos entre a chegada do primeiro e o fim da corrida
+
 export class Sala {
   // enviar(pid, msg, rapido) entrega para um participante. 'eu' é o próprio anfitrião.
   constructor({ codigo, enviar, chutar, mudou, solo }) {
@@ -222,7 +224,7 @@ export class Sala {
     if (!c || !c.est.has(j.id) || this.fim(j.id) || c.t < 5) return
     tempo = num(tempo, c.t - 3, c.t + 1, c.t)
     c.fins.push({ id: j.id, tempo: +tempo.toFixed(2) })
-    if (!j.bot && !c.limite) c.limite = c.t + 45 // depois do primeiro amigo, os outros têm 45 s
+    if (!c.limite) c.limite = c.t + ESPERA_FIM // chegou o primeiro: a corrida acaba sozinha
     this.todos({ t: 'chegou', id: j.id, tempo: +tempo.toFixed(2), limite: c.limite ? Math.round(c.limite - c.t) : 0 })
     this.checarFim()
   }
@@ -235,13 +237,11 @@ export class Sala {
     c.acabou = c.t + (forcar ? 0.5 : 3)
   }
   resultado() {
-    const c = this.c, total = c.voltas * c.pista.L
-    // bots que ainda corriam recebem um tempo estimado; gente que não chegou fica sem tempo
-    for (const [id, b] of c.bots) if (!this.fim(id)) c.fins.push({ id, tempo: +(c.t + (total - b.c.dist) / 10500).toFixed(2) })
-    const cl = this.classificacao()
+    // quem ainda corria fica sem tempo, mas vale a posição na pista (e os pontos dela)
+    const c = this.c, cl = this.classificacao()
     this.ultimo = {
       idx: c.pista.idx, linhas: cl.map((id, i) => {
-        const j = this.achar(id), f = this.fim(id), premio = PREMIO[i] || 300, pts = f ? PONTOS[i] || 0 : 0
+        const j = this.achar(id), f = this.fim(id), premio = PREMIO[i] || 300, pts = PONTOS[i] || 0
         if (j) { j.pts += pts; j.grana += premio; if (i === 0 && f) j.vit++ }
         return { id, nome: j?.nome || '?', tempo: f?.tempo || 0, pts, premio, pista: c.ganho.get(id) || 0 }
       }),
