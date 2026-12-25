@@ -21,7 +21,7 @@ export class Corrida {
     Object.assign(this, { tela, pista, voltas, manda, recorde, relogio, fantasma, aoGravar })
     this.js = new Map(js.map((j) => [j.id, j])); this.eu = eu
     this.outros = new Map(); this.fins = []; this.pego = new Map(); this.manchas = []; this.palQ = new Map()
-    this.t = -99; this.acum = 0; this.envio = 0; this.pedidos = new Map(); this.melhor = 0; this.iniVolta = 0; this.volta = 0; this.ganho = 0
+    this.t = -99; this.buzT = -1e9; this.acum = 0; this.envio = 0; this.pedidos = new Map(); this.melhor = 0; this.iniVolta = 0; this.volta = 0; this.ganho = 0
     js.forEach((j, i) => { const c = novoCarro(j, i, pista.def.clima); if (eu && j.id === eu.id) this.c = c; else this.outros.set(j.id, { id: j.id, dist: c.dist, x: c.x, v: 0, y: 0, dir: 0, f: 0, ad: c.dist, ax: c.x, em: 0 }) })
     this.par = eu?.eq === undefined ? null : js.find((j) => j !== eu && j.eq === eu.eq)?.id // parceiro na carreira em dupla
     if (relogio) for (const o of pista.objs) if (['grana', 'saco', 'caixa'].includes(o.tipo)) this.pego.set(o.i, 99) // sozinho, isso não serve para nada
@@ -64,7 +64,8 @@ export class Corrida {
         this.aviso(p + 'º lugar!', p === 1 ? 'Vitória! Volta de honra' : 'Você completou a prova', 9); if (p <= 3) this.confete = 4 }
       else if (m.limite && !this.acabei) this.aviso('', `${this.nome(m.id)} chegou!`, 2)
     }
-    if (m.t === 'buz') { const o = this.outros.get(m.id); if (!o || !this.c || Math.abs(mod(o.dist - this.c.dist + this.pista.L / 2, this.pista.L) - this.pista.L / 2) < 12000) som.fx('buzina', m.n) }
+    if (m.t === 'buz' && m.id !== this.eu?.id) { // a minha já tocou na hora do toque
+      const o = this.outros.get(m.id); if (!o || !this.c || Math.abs(mod(o.dist - this.c.dist + this.pista.L / 2, this.pista.L) - this.pista.L / 2) < 12000) som.fx('buzina', m.n) }
   }
   nome(id) { return this.js.get(id)?.nome || '?' }
   foiPego(m) {
@@ -143,7 +144,7 @@ export class Corrida {
     if (c) {
       inp.nitro = this.t > 0.1 && !!inp.pulso.nitro
       if (inp.pulso.item && this.meuItem && this.t > 0 && !this.acabei) this.manda({ t: 'usar' })
-      if (inp.pulso.buzina && this.t > this.buzT) { this.buzT = this.t + 1; this.manda({ t: 'buz' }) }
+      if (inp.pulso.buzina && this.t > this.buzT) { this.buzT = this.t + 1; som.fx('buzina', this.eu.look.buz); this.manda({ t: 'buz' }) }
       this.acum = Math.min(0.25, this.acum + dt)
       while (this.acum >= 1 / 60) { this.acum -= 1 / 60; this.simular(1 / 60, inp) }
       if (this.grava && this.t >= 0 && !this.acabei) this.grava.amostra(this.t, c)
