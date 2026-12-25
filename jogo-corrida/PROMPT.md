@@ -20,14 +20,19 @@ Crie um jogo de corrida multiplayer completo para navegador, no estilo dos clás
 
 **Copa e oficina**
 - Sequência: oficina, corrida, resultado, próxima pista e pódio no final. Pontos e prêmio em dinheiro por posição.
-- Oficina entre as corridas: motor, câmbio, pneus, nitro e blindagem, cada um com 5 níveis pagos.
+- Oficina entre as corridas: motor, câmbio, pneus, nitro e blindagem, cada um com 5 níveis pagos. Vitrine ilustrada: cada nível tem nome e desenho próprios, com o antes e depois da potência.
+- Pódio animado: pilotos com macacão na cor do carro erguem a taça e estouram champanhe, com torcida atrás e fotógrafos na frente.
+
+**Carreira**: solo contra 7 rivais, um país por etapa (Brasil, Itália, França, Egito, Estados Unidos, Inglaterra, Japão, final mundial). Precisa ficar entre os 3 primeiros para seguir. Tudo salvo no aparelho, inclusive no meio da etapa.
+
+**Recordes por pista**, sem banco de dados nem login: cada aparelho guarda os 10 melhores e, ao entrar na mesma sala, os aparelhos juntam as tabelas.
 - Escolha grátis do tipo de pneu (macio, misto, chuva) conforme o clima da próxima pista.
 - 8 carros com velocidade, arrancada, curva, nitro e lataria diferentes, mas equilibrados.
 
-**10 pistas**, cada uma com cores, fundo, cenário, clima e traçado próprios: praia, serra com neblina, cânion, porto, fábrica à noite, neve, cidade neon, selva com chuva, vulcão e autódromo final.
+**20 pistas**, cada uma com música, cores, fundo, cenário, clima e traçado próprios: praia, serra com neblina, cânion, porto, fábrica à noite, neve, cidade neon, selva com chuva, vulcão e autódromo final; mais São Paulo, Toscana, Roma, Paris, Gizé, Luxor, Nova York, Londres (duas) e Monte Fuji, com monumentos no horizonte e um portal típico sobre a pista.
 
 **Na pista**
-- Dinheiro no meio de algumas pistas: o primeiro que passa coleta e ele some para quem vem atrás; volta na volta seguinte.
+- Pouco dinheiro na pista, quase sempre uma nota só, em lugares diferentes a cada corrida: o primeiro que passa coleta e ele some para quem vem atrás; volta na volta seguinte.
 - Paletes que derrubam a velocidade, só nas pistas 4 e 5, sempre com uma faixa livre.
 - Óleo em algumas pistas: a tela fica borrada e respingada por uns 3 segundos e o carro escorrega.
 - Também: gelo, poças, rampas para saltar, faixas turbo, cilindro de nitro, caixa de ferramentas que conserta e saco de dinheiro.
@@ -42,6 +47,6 @@ Crie um jogo de corrida multiplayer completo para navegador, no estilo dos clás
 
 **Painel**: posição, volta, tempo, dinheiro, velocidade, marcha, nitro, dano, item, lista de pilotos e minimapa.
 
-**Som**: músicas originais sintetizadas no navegador (uma do menu e várias de corrida), motor que muda com a marcha e efeitos para cada acontecimento.
+**Som**: músicas originais sintetizadas no navegador (menu, carreira, pódio e um estilo por país: samba, tarantela, valsa, árabe, funk, rock, japonesa), motor que muda com a marcha e efeitos para cada acontecimento.
 
 **Teste antes de entregar**: três aparelhos na mesma sala; todos veem as mesmas posições; dois jogadores nunca pegam o mesmo item; copa do início ao pódio; alguém recarregando no meio da corrida; o dono saindo.

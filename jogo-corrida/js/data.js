@@ -28,11 +28,12 @@ export const BUZINAS = ['Bi-bi', 'Caminhão', 'Musical', 'Pato']
 
 export const NIVEL_MAX = 5
 export const PECAS = [
-  { id: 'motor',  nome: 'Motor',     desc: 'Mais velocidade final',            base: 600 },
-  { id: 'cambio', nome: 'Câmbio',    desc: 'Arranca e retoma mais rápido',     base: 450 },
-  { id: 'pneu',   nome: 'Pneus',     desc: 'Segura mais nas curvas',           base: 450 },
-  { id: 'nitro',  nome: 'Nitro',     desc: 'Cargas extras e sopro mais longo', base: 500 },
-  { id: 'casco',  nome: 'Blindagem', desc: 'Menos dano e batidas mais leves',  base: 350 },
+  // niveis[0] é a peça de fábrica; os outros são os que se compra, em ordem
+  { id: 'motor',  nome: 'Motor',     desc: 'Mais velocidade final',            base: 600, niveis: ['1.0 de fábrica', '1.6 quatro cilindros', '2.0 turbo', 'V6 biturbo', 'V8 com compressor', 'V12 de competição'] },
+  { id: 'cambio', nome: 'Câmbio',    desc: 'Arranca e retoma mais rápido',     base: 450, niveis: ['4 marchas', '5 marchas', '5 marchas curtas', '6 marchas', 'Sequencial', 'Borboleta de fórmula'] },
+  { id: 'pneu',   nome: 'Pneus',     desc: 'Segura mais nas curvas',           base: 450, niveis: ['Aro de ferro', 'Radial', 'Esportivo', 'Perfil baixo', 'Semi-slick', 'Slick de corrida'] },
+  { id: 'nitro',  nome: 'Nitro',     desc: 'Cargas extras e sopro mais longo', base: 500, niveis: ['Garrafinha', 'Garrafa', 'Garrafão', 'Par de garrafas', 'Trio cromado', 'Foguete'] },
+  { id: 'casco',  nome: 'Blindagem', desc: 'Menos dano e batidas mais leves',  base: 350, niveis: ['Lata original', 'Para-choque de aço', 'Quebra-mato', 'Chapa reforçada', 'Gaiola de proteção', 'Titânio'] },
 ]
 export const precoPeca = (id, nivel) => {
   const p = PECAS.find((q) => q.id === id)
@@ -56,7 +57,8 @@ export const ITENS = {
 }
 
 export const PONTOS = [10, 8, 6, 5, 4, 3, 2, 1]
-export const PREMIO = [1200, 1000, 850, 700, 600, 500, 450, 400]
+export const PREMIO = [900, 750, 600, 500, 420, 350, 300, 250]
+export const VALOR = { grana: 50, saco: 200 } // dinheiro no chão
 export const DINHEIRO_INICIAL = 1000
 export const MAX_JOGADORES = 8
 
@@ -76,3 +78,20 @@ export function limparVisual(v = {}) {
   }
 }
 export const limparNome = (n) => String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12) || 'Piloto'
+
+// ---------- modo carreira ----------
+// Cada etapa é um país: soma os pontos das corridas e precisa ficar entre os 3 primeiros para seguir viagem.
+export const CARREIRA = [
+  { pais: 'br', nome: 'Brasil', gp: 'GP do Brasil', pistas: ['orla', 'serra', 'paulista'] },
+  { pais: 'it', nome: 'Itália', gp: 'GP da Itália', pistas: ['toscana', 'roma'] },
+  { pais: 'fr', nome: 'França', gp: 'GP da França', pistas: ['alpes', 'paris'] },
+  { pais: 'eg', nome: 'Egito', gp: 'GP do Egito', pistas: ['cairo', 'nilo'] },
+  { pais: 'us', nome: 'Estados Unidos', gp: 'GP dos Estados Unidos', pistas: ['canion', 'novaiorque'] },
+  { pais: 'gb', nome: 'Inglaterra', gp: 'GP da Inglaterra', pistas: ['londres', 'tamisa'] },
+  { pais: 'jp', nome: 'Japão', gp: 'GP do Japão', pistas: ['fuji', 'neon'] },
+  { pais: 'br', nome: 'Brasil, a volta', gp: 'GP do Brasil 2', pistas: ['selva', 'porto', 'fabrica'] },
+  { pais: 'mundo', nome: 'Final mundial', gp: 'Final mundial', pistas: ['vulcao', 'final'] },
+]
+export const PASSA = 3 // colocação mínima para liberar o próximo país
+// Os rivais começam mansos e melhoram a cada país: ritmo e peças do carro.
+export const rivais = (etapa, dif) => ({ mul: DIFICULDADES.find((d) => d.id === dif).mul - 0.05 + etapa * 0.01, nivel: Math.min(NIVEL_MAX, etapa * 0.5) })

@@ -13,8 +13,8 @@ const ICONE = { oleo: '🛢️', pulso: '⚡', escudo: '🛡️', turbo: '🚀',
 
 export class Corrida {
   static retro = false // o retrovisor continua como você deixou na corrida seguinte
-  constructor({ tela, pista, eu, js, voltas, manda }) {
-    Object.assign(this, { tela, pista, voltas, manda })
+  constructor({ tela, pista, eu, js, voltas, manda, recorde }) {
+    Object.assign(this, { tela, pista, voltas, manda, recorde })
     this.js = new Map(js.map((j) => [j.id, j])); this.eu = eu
     this.outros = new Map(); this.fins = []; this.pego = new Map(); this.manchas = []; this.palQ = new Map()
     this.t = -99; this.acum = 0; this.envio = 0; this.pedidos = new Map(); this.melhor = 0; this.iniVolta = 0; this.volta = 0; this.ganho = 0
@@ -113,7 +113,8 @@ export class Corrida {
     const v = Math.floor(c.dist / this.pista.L)
     if (v > this.volta) {
       const tv = this.t - this.iniVolta; this.iniVolta = this.t; this.volta = v
-      if (!this.melhor || tv < this.melhor) this.melhor = tv
+      if (!this.melhor || tv < this.melhor) { this.melhor = tv; this.manda({ t: 'volta', v: +tv.toFixed(2) }) }
+      if (this.recorde && tv < this.recorde) { this.recorde = tv; this.flutua('Volta recorde!') }
       if (v >= this.voltas) { this.acabei = true; som.fx('chegada'); this.manda({ t: 'fim', tempo: this.t }) }
       else { som.fx('volta'); this.aviso(v === this.voltas - 1 ? 'Última volta!' : `Volta ${v + 1}`, tempoTxt(tv), 2) }
     }

@@ -2,9 +2,10 @@
 // quem pegou cada item, dinheiro, ordem de chegada, pontos e bots.
 import { montarPista, PISTAS } from './tracks.js'
 import { novoCarro, passo, entreCarros, pilotar, mod } from './physics.js'
-import { CARS, CORES, PINTURAS, ASAS, NEONS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, PONTOS, PREMIO, DINHEIRO_INICIAL, MAX_JOGADORES, NOMES_BOT, DIFICULDADES, limparNome, limparVisual } from './data.js'
+import { CARS, CORES, PINTURAS, ASAS, NEONS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, PONTOS, PREMIO, VALOR, DINHEIRO_INICIAL, MAX_JOGADORES, NOMES_BOT, DIFICULDADES, rivais, limparNome, limparVisual } from './data.js'
 
 const sorte = (a) => a[(Math.random() * a.length) | 0]
+const zeradas = () => ({ motor: 0, cambio: 0, pneu: 0, nitro: 0, casco: 0 })
 const num = (v, a, b, d) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d)
 export const REDE_HZ = 20
 
@@ -12,10 +13,10 @@ const ESPERA_FIM = 10 // segundos entre a chegada do primeiro e o fim da corrida
 
 export class Sala {
   // enviar(pid, msg, rapido) entrega para um participante. 'eu' é o próprio anfitrião.
-  constructor({ codigo, enviar, chutar, mudou, solo }) {
-    Object.assign(this, { codigo, enviar, chutar, mudou, solo })
+  constructor({ codigo, enviar, chutar, mudou, solo, recordes }) {
+    Object.assign(this, { codigo, enviar, chutar, mudou, solo, recordes })
     this.fase = 'sala'; this.js = []; this.prox = 1; this.con = new Map() // pid -> jogador
-    this.cfg = { pistas: PISTAS.map((_, i) => i), voltas: 3, bots: solo ? 7 : 3, dif: 'normal' }
+    this.cfg = { pistas: ['orla', 'paulista', 'roma', 'neon', 'final'].map((id) => PISTAS.findIndex((p) => p.id === id)).sort((a, b) => a - b), voltas: 3, bots: solo ? 7 : 3, dif: 'normal' }
     this.etapa = 0; this.ultimo = null
     this.ajustarBots()
     this.rel = setInterval(() => this.tique(), 1000 / REDE_HZ); this.antes = performance.now()
@@ -34,7 +35,7 @@ export class Sala {
   avisar() { this.todos(this.publico()); this.mudou?.(this) }
 
   novo(extra) {
-    return { id: 'j' + this.prox++, nome: 'Piloto', look: limparVisual(), tire: 'misto', up: { motor: 0, cambio: 0, pneu: 0, nitro: 0, casco: 0 }, grana: DINHEIRO_INICIAL, pts: 0, vit: 0, pronto: false, on: true, ...extra }
+    return { id: 'j' + this.prox++, nome: 'Piloto', look: limparVisual(), tire: 'misto', up: zeradas(), grana: DINHEIRO_INICIAL, pts: 0, vit: 0, pronto: false, on: true, ...extra }
   }
   ajustarBots() {
     if (this.fase !== 'sala') return
@@ -86,6 +87,8 @@ export class Sala {
       case 'pega': this.pega(j, m.i | 0, m.v | 0); break
       case 'usar': this.usar(j); break
       case 'buz': this.todos({ t: 'buz', id: j.id, n: j.look.buz }); break
+      case 'volta': if (this.c?.est.has(j.id) && Number.isFinite(m.v)) this.c.volta.set(j.id, Math.min(m.v, this.c.volta.get(j.id) ?? 1e9)); break
+      case 'rec': this.recordes?.(pid, m); break
       case 'fim': this.chegou(j, m.tempo); break
     }
   }
@@ -103,7 +106,7 @@ export class Sala {
       }
       j = this.novo({ cid: m.cid, dono: pid === 'eu' })
       if (this.js.length >= MAX_JOGADORES && this.fase !== 'corrida') this.tirarBot()
-      if (this.fase !== 'sala') { j.grana += this.etapa * 900; j.espera = this.fase === 'corrida' }
+      if (this.fase !== 'sala') { j.grana += this.etapa * 700; j.espera = this.fase === 'corrida' }
       this.js.push(j)
     } else j.espera = this.fase === 'corrida'
     j.on = true; j.visto = Date.now(); j.pronto = false
@@ -117,9 +120,24 @@ export class Sala {
 
   // ---------- fluxo da copa ----------
   comecarCopa() {
-    for (const j of this.js) Object.assign(j, { pts: 0, vit: 0, grana: DINHEIRO_INICIAL, up: { motor: 0, cambio: 0, pneu: 0, nitro: 0, casco: 0 } })
+    for (const j of this.js) Object.assign(j, { pts: 0, vit: 0, grana: DINHEIRO_INICIAL, up: zeradas() })
     this.ordem = [...this.cfg.pistas]; this.etapa = 0; this.ultimo = null; this.oficina()
   }
+  // Carreira (solo): o dinheiro e as peças vêm do que o jogador já conquistou.
+  // `foto` retoma uma etapa parada no meio.
+  comecarEtapa({ n, pistas, dif, voltas, grana, up, premio = 1, foto }) {
+    this.carreira = { n, premio }; this.cfg.dif = dif; this.cfg.voltas = voltas; this.cfg.bots = 7; this.ajustarBots()
+    this.ordem = pistas; this.etapa = 0; this.ultimo = null; this.mul = rivais(n, dif).mul
+    const eu = this.js.find((j) => !j.bot), nivel = rivais(n, dif).nivel
+    Object.assign(eu, { grana, up: { ...zeradas(), ...up }, pts: 0, vit: 0 })
+    for (const j of this.js) if (j.bot) { j.up = zeradas(); j.grana = 0; for (const p of PECAS) j.up[p.id] = Math.min(NIVEL_MAX, Math.floor(nivel + Math.random())) }
+    if (foto?.etapa <= pistas.length && foto.js?.length === this.js.length) {
+      this.etapa = foto.etapa; const bots = this.js.filter((j) => j.bot)
+      for (const f of foto.js) Object.assign(f.bot ? bots.pop() : eu, f.bot ? { nome: f.nome, look: limparVisual(f.look), up: f.up, pts: f.pts, vit: f.vit } : { pts: f.pts, vit: f.vit })
+    }
+    if (this.etapa >= pistas.length) { this.fase = 'final'; this.avisar() } else this.oficina()
+  }
+  foto() { return { etapa: this.etapa + (this.fase === 'resultado' ? 1 : 0), js: this.js.map((j) => ({ bot: !!j.bot, nome: j.nome, look: j.look, up: j.up, pts: j.pts, vit: j.vit })) } }
   oficina() {
     this.fase = 'oficina'; this.c = null
     while (this.js.length > MAX_JOGADORES && this.js.some((j) => j.bot)) this.tirarBot() // alguém entrou no meio da corrida
@@ -127,6 +145,7 @@ export class Sala {
     for (const j of this.js) {
       j.espera = false; j.pronto = !!j.bot || !j.on
       if (j.bot) { // bots também gastam o que ganharam
+        if (this.carreira) j.grana = 0 // na carreira as peças deles já vêm da etapa
         j.tire = Math.random() < 0.8 ? (clima === 'chuva' || clima === 'neve' ? 'chuva' : 'macio') : 'misto'
         for (let k = 0; k < 6; k++) { const p = sorte(PECAS); if (j.up[p.id] < NIVEL_MAX && j.grana >= precoPeca(p.id, j.up[p.id])) { j.grana -= precoPeca(p.id, j.up[p.id]); j.up[p.id]++ } }
       }
@@ -151,11 +170,11 @@ export class Sala {
 
   // ---------- corrida ----------
   largar() {
-    const idx = this.ordem[this.etapa], pista = montarPista(idx), mul = DIFICULDADES.find((d) => d.id === this.cfg.dif).mul
+    const idx = this.ordem[this.etapa], sorteio = 1 + ((Math.random() * 9999) | 0), pista = montarPista(idx, sorteio), mul = this.carreira ? this.mul : DIFICULDADES.find((d) => d.id === this.cfg.dif).mul
     // quem tem menos pontos larga na frente
     const grid = this.js.filter((j) => j.on).sort((a, b) => a.pts - b.pts || Math.random() - 0.5)
     this.fase = 'corrida'; this.prazo = 0
-    this.c = { pista, voltas: this.cfg.voltas, prontos: new Set(), pego: new Map(), est: new Map(), bots: new Map(), fins: [], manchas: 0, t: -99, criada: Date.now(), ids: grid.map((j) => j.id), itens: new Map(), ganho: new Map() }
+    this.c = { pista, voltas: this.cfg.voltas, prontos: new Set(), pego: new Map(), est: new Map(), bots: new Map(), fins: [], manchas: 0, t: -99, criada: Date.now(), ids: grid.map((j) => j.id), itens: new Map(), ganho: new Map(), volta: new Map() }
     grid.forEach((j, i) => {
       const c = novoCarro(j, i, pista.def.clima)
       if (j.bot) this.c.bots.set(j.id, { c, inp: {}, b: { hab: j.bot.hab, mul: mul - j.bot.var, largada: Math.random() * 0.5 } })
@@ -163,7 +182,7 @@ export class Sala {
     })
     for (const j of this.js) { j.espera = !j.on; j.pronto = false }
     this.avisar()
-    this.todos({ t: 'corrida', idx, voltas: this.cfg.voltas, grid: this.c.ids })
+    this.todos({ t: 'corrida', idx, sorteio, voltas: this.cfg.voltas, grid: this.c.ids })
   }
   checarLargada(forcar) {
     const c = this.c
@@ -184,8 +203,7 @@ export class Sala {
     if ((c.pego.get(i) ?? -1) >= volta) return
     c.pego.set(i, volta)
     const m = { t: 'pego', i, v: volta, id: j.id }
-    if (o.tipo === 'grana') m.g = 100
-    if (o.tipo === 'saco') m.g = 400
+    m.g = VALOR[o.tipo]
     if (m.g) { j.grana += m.g; c.ganho.set(j.id, (c.ganho.get(j.id) || 0) + m.g) }
     if (o.tipo === 'caixa' && !c.itens.get(j.id)) {
       const pos = this.classificacao().indexOf(j.id) / Math.max(1, c.ids.length - 1) // quem está atrás tira itens melhores
@@ -240,10 +258,10 @@ export class Sala {
     // quem ainda corria fica sem tempo, mas vale a posição na pista (e os pontos dela)
     const c = this.c, cl = this.classificacao()
     this.ultimo = {
-      idx: c.pista.idx, linhas: cl.map((id, i) => {
-        const j = this.achar(id), f = this.fim(id), premio = PREMIO[i] || 300, pts = PONTOS[i] || 0
+      idx: c.pista.idx, voltas: c.voltas, linhas: cl.map((id, i) => {
+        const j = this.achar(id), f = this.fim(id), premio = Math.round((PREMIO[i] || 250) * (this.carreira?.premio ?? 1)), pts = PONTOS[i] || 0
         if (j) { j.pts += pts; j.grana += premio; if (i === 0 && f) j.vit++ }
-        return { id, nome: j?.nome || '?', tempo: f?.tempo || 0, pts, premio, pista: c.ganho.get(id) || 0 }
+        return { id, nome: j?.nome || '?', gente: !!j && !j.bot, tempo: f?.tempo || 0, volta: c.volta.get(id) || 0, pts, premio, pista: c.ganho.get(id) || 0 }
       }),
     }
     this.fase = 'resultado'; this.c = null; this.prazo = this.solo ? 0 : Date.now() + 30000

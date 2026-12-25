@@ -1,6 +1,7 @@
 // Toda a arte do jogo é desenhada por código e depois "pixelizada":
 // cor em 15 bits (como nos consoles 16-bit), sem meia transparência e com contorno escuro.
 import { rng } from './tracks.js'
+import { CENA_MUNDO, FUNDO_MUNDO } from './mundo.js'
 
 const ESC = '#14121f'
 export function tela(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
@@ -28,10 +29,10 @@ function pixel(c, contorno = true) {
   g.putImageData(im, 0, 0)
   return c
 }
-const faz = (w, h, fn, cont) => { const c = tela(w, h), g = c.getContext('2d'); fn(g, w, h); return pixel(c, cont) }
-const pol = (g, cor, ...p) => { g.fillStyle = cor; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill() }
-const ret = (g, cor, x, y, w, h) => { g.fillStyle = cor; g.fillRect(x, y, w, h) }
-const bola = (g, cor, x, y, rx, ry = rx) => { g.fillStyle = cor; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill() }
+export const faz = (w, h, fn, cont) => { const c = tela(w, h), g = c.getContext('2d'); fn(g, w, h); return pixel(c, cont) }
+export const pol = (g, cor, ...p) => { g.fillStyle = cor; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill() }
+export const ret = (g, cor, x, y, w, h) => { g.fillStyle = cor; g.fillRect(x, y, w, h) }
+export const bola = (g, cor, x, y, rx, ry = rx) => { g.fillStyle = cor; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill() }
 
 // ---------- Carros (vistos de trás; de frente só no retrovisor) ----------
 const FORMA = {
@@ -173,7 +174,7 @@ export function spritesCarro(v) {
 
 // ---------- Objetos da pista ----------
 const FAZ = {
-  grana: [34, 26, 330, (g) => { for (const [x, y] of [[10, 20], [23, 20], [16, 12]]) { bola(g, '#a86a10', x, y + 1, 9, 5); bola(g, '#ffc81f', x, y - 1, 9, 5); bola(g, '#ffeb8a', x - 1, y - 2, 6, 3); ret(g, '#c98712', x - 1, y - 4, 2, 5) } }],
+  grana: [34, 26, 380, (g) => { for (const [x, y] of [[10, 20], [23, 20], [16, 12]]) { bola(g, '#a86a10', x, y + 1, 9, 5); bola(g, '#ffc81f', x, y - 1, 9, 5); bola(g, '#ffeb8a', x - 1, y - 2, 6, 3); ret(g, '#c98712', x - 1, y - 4, 2, 5) } }],
   saco: [40, 42, 420, (g) => { bola(g, '#8a5a24', 20, 28, 17, 13); bola(g, '#c78b3f', 19, 26, 15, 12); pol(g, '#c78b3f', 13, 16, 9, 5, 20, 9, 31, 5, 27, 16); ret(g, '#6b3f14', 13, 14, 14, 3); g.fillStyle = '#1f6b2f'; g.font = '24px "Jersey 10"'; g.textAlign = 'center'; g.fillText('$', 20, 35) }],
   nitro: [26, 44, 300, (g) => { ret(g, '#1a57c4', 5, 12, 16, 30); ret(g, '#4f9dff', 7, 12, 4, 30); ret(g, '#0d357f', 18, 12, 3, 30); ret(g, '#ffc81f', 5, 21, 16, 9); ret(g, '#dfe4ee', 9, 6, 8, 6); ret(g, '#8b93a7', 6, 3, 14, 4); pol(g, '#e5282c', 14, 21, 9, 27, 13, 27, 11, 31, 18, 25, 14, 25, 16, 21) }],
   chave: [40, 36, 360, (g) => { ret(g, '#c92a2a', 3, 14, 34, 20); ret(g, '#ff6257', 3, 14, 34, 4); ret(g, '#7d1414', 3, 30, 34, 4); g.strokeStyle = '#d6d9e2'; g.lineWidth = 3; g.strokeRect(13, 7, 14, 8); ret(g, '#fff', 17, 19, 6, 12); ret(g, '#fff', 14, 22, 12, 6) }],
@@ -219,7 +220,7 @@ const cache = {}
 export function sprite(tipo, v = 0) {
   const k = tipo + v
   if (!cache[k]) {
-    const d = FAZ[tipo] || CENA[tipo], w = d[0], h = d[1]
+    const d = FAZ[tipo] || CENA[tipo] || CENA_MUNDO[tipo], w = d[0], h = d[1]
     // 1px de folga para o contorno não ser cortado
     const c = faz(w + 2, h + 2, (g) => { g.translate(1, 1); d[3](g, w, h, v) })
     cache[k] = { img: c, w: d[2] }
@@ -252,5 +253,5 @@ export function fundo(def, idx) {
     vulcao: () => [camada((() => { const m = cordilheira(8, 24, 60, '#2a1014', '#3d181a'); return (g) => { pol(g, '#3a1518', 300, H, 440, H - 128, 500, H - 128, 660, H); pol(g, '#571f1c', 300, H, 440, H - 128, 456, H - 128, 390, H); pol(g, '#ff6a1f', 444, H - 128, 496, H - 128, 484, H - 116, 478, H - 80, 486, H - 40, 470, H, 462, H - 50, 466, H - 92, 456, H - 116); pol(g, '#ffd23f', 452, H - 128, 488, H - 128, 474, H - 112, 470, H - 70, 468, H - 112); for (const [x, y, r] of [[470, 6, 22], [500, -2, 26], [440, -2, 20]]) bola(g, '#4a1c1c', x, y, r, r * 0.6); m(g) } })()), camada(cordilheira(14, 12, 40, '#170a0e', '#24100f'))],
     estadio: () => [camada(blocos(24, 26, 70, '#101a48', '#ffe28a')), camada((g) => { for (let i = 0; i < 4; i++) { const x = i * 256; ret(g, '#0b1232', x, H - 38, 200, 38); for (let k = 0; k < 90; k++) ret(g, ['#ffc81f', '#fff', '#e5282c', '#5cf0ff'][k % 4], x + 4 + ((k * 53) % 192), H - 34 + ((k * 7) % 28), 2, 2); for (const d of [10, 180]) { ret(g, '#26326b', x + d, H - 104, 5, 70); ret(g, '#fff8d8', x + d - 10, H - 112, 25, 10) } } })],
   }
-  return T[def.fundo]()
+  return T[def.fundo] ? T[def.fundo]() : FUNDO_MUNDO[def.fundo]({ camada, cordilheira, morros, blocos, def, W, H })
 }

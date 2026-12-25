@@ -1,6 +1,8 @@
+import { DO_MUNDO } from './musicas.js'
 // Som 100% sintetizado: músicas originais em estilo chiptune, motor e efeitos.
 // Notação: "E5.2" = nota mi da 5ª oitava por 2 semicolcheias; "-.4" = pausa. Cada linha da melodia é um compasso (16).
 const M = {
+  ...DO_MUNDO,
   menu: { bpm: 112, som: 'suave', bat: 'leve', baixo: 'x..x..x.x..x..x.',
     ac: ['Am', 'F', 'C', 'G', 'Am', 'F', 'Dm', 'E'],
     mel: ['A4.6 C5.2 E5.6 D5.2', 'C5.6 A4.2 F4.4 A4.4', 'G4.6 C5.2 E5.6 G5.2', 'D5.8 B4.4 D5.4', 'E5.6 C5.2 A5.6 G5.2', 'F5.4 E5.4 C5.8', 'D5.4 F5.4 A5.4 F5.4', 'E5.8 G#4.4 B4.4'] },
@@ -31,7 +33,7 @@ const hz = (m) => 440 * 2 ** ((m - 69) / 12)
 const acorde = (a) => { const m = /^([A-G])([#b]?)(m?)$/.exec(a), r = SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); return [r, r + (m[3] ? 3 : 4), r + 7] }
 for (const s of Object.values(M)) {
   s.acordes = s.ac.map(acorde)
-  s.notas = s.mel.map((l, i) => { let t = 0; const r = {}; for (const q of l.split(' ')) { const [n, d] = q.split('.'); if (n !== '-') r[t] = [hz(midi(n)), +d]; t += +d } if (t !== 16) console.warn('compasso torto', i, l, t); return r })
+  s.notas = s.mel.map((l, i) => { let t = 0; const r = {}; for (const q of l.split(' ')) { const [n, d] = q.split('.'); if (n !== '-') r[t] = [hz(midi(n)), +d]; t += +d } if (t !== (s.n || 16)) console.warn('compasso torto', i, l, t); return r })
 }
 export const MUSICAS = Object.keys(M)
 
@@ -59,8 +61,10 @@ class Som {
     if (this.atual === nome) return
     this.atual = nome; clearInterval(this.rel)
     if (!nome) return
+    // "egito:-3:-12" é a mesma música 3 semitons abaixo e 12 bpm mais lenta: pistas do mesmo país não soam iguais
+    const [base, tom, bpm] = nome.split(':')
     this.passo = 0; this.prox = this.c.currentTime + 0.08
-    const s = M[nome]; this.eco.delayTime.value = (60 / s.bpm) * 0.75
+    const s = { ...M[base], bpm: M[base].bpm + (+bpm || 0), tom: +tom || 0 }; this.eco.delayTime.value = (60 / s.bpm) * 0.75
     this.rel = setInterval(() => { // agenda um pouco à frente para nunca engasgar
       if (this.c.state !== 'running') { this.prox = this.c.currentTime + 0.1; return }
       if (this.prox < this.c.currentTime - 0.3) this.prox = this.c.currentTime + 0.05
@@ -75,33 +79,40 @@ class Som {
     o.connect(l); l.connect(g); g.connect(this.gm); if (eco) g.connect(this.eco); o.start(t); o.stop(t + d + 0.02)
     return o
   }
-  bate(k, t) {
+  bate(k, t, forte) {
     const c = this.c, g = c.createGain(); g.connect(this.gm)
+    const som = { t: ['triangle', 880, 620, 0.06, 0.3], g: ['square', 1180, 1180, 0.09, 0.05], m: ['sine', forte ? 130 : 105, 58, 0.3, forte ? 0.8 : 0.5] }[k]
+    if (som) { const [tp, a, b, d, v] = som, o = c.createOscillator(); o.type = tp; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); o.start(t); o.stop(t + d + 0.02); return }
     if (k === 'b') { const o = c.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); g.gain.setValueAtTime(0.75, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); o.connect(g); o.start(t); o.stop(t + 0.2); return }
     const n = c.createBufferSource(), f = c.createBiquadFilter(), d = k === 'c' ? 0.16 : k === 'o' ? 0.12 : 0.035
     n.buffer = this.ru; f.type = k === 'c' ? 'bandpass' : 'highpass'; f.frequency.value = k === 'c' ? 1900 : 7500; f.Q.value = 0.6
     g.gain.setValueAtTime(k === 'c' ? 0.5 : 0.13, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); n.connect(f); f.connect(g); n.start(t, Math.random() * 0.5, d + 0.02)
   }
   tocar(s, p, t) {
-    const u = 15 / s.bpm, comp = ((p / 16) | 0) % s.ac.length, i = p % 16, volta = (p / (16 * s.ac.length)) | 0, ac = s.acordes[comp]
+    const N = s.n || 16, u = 15 / s.bpm, comp = ((p / N) | 0) % s.ac.length, i = p % N, volta = (p / (N * s.ac.length)) | 0, ac = s.acordes[comp].map((x) => x + s.tom), leve = s.bat === 'leve'
     // baixo
-    if (s.baixo[i] === 'x') { const r = ac[0] + (i % 8 === 6 ? 12 : 0); this.nota('sawtooth', hz(36 + r), t, u * 1.7, 0.3, 620) }
-    // arpejo: abre a harmonia; muda de desenho a cada repetição
-    const ord = volta & 1 ? [0, 2, 1, 2, 3, 2, 1, 2] : [0, 1, 2, 3, 2, 1, 2, 1], q = ord[i % 8], n = 60 + (q === 3 ? ac[0] + 12 : ac[q])
-    if (s.bat !== 'leve' || i % 2 === 0) this.nota('pulso', hz(n), t, u * 1.1, 0.075, 2600, true)
+    if (s.baixo[i] === 'x') { const r = ac[0] + (i % 8 === 6 && N === 16 ? 12 : 0); this.nota('sawtooth', hz(36 + r), t, u * 1.7, 0.3, 620) }
+    // harmonia: acordes marcados (acomp) ou arpejo, que muda de desenho a cada repetição
+    if (s.acomp) { if (s.acomp[i] === 'x') for (const x of ac) this.nota('triangle', hz(60 + x), t, u * 1.3, 0.11, 2400, true) }
+    else {
+      const ord = volta & 1 ? [0, 2, 1, 2, 3, 2, 1, 2] : [0, 1, 2, 3, 2, 1, 2, 1], q = ord[i % 8], n = 60 + (q === 3 ? ac[0] + 12 : ac[q])
+      if (!leve || i % 2 === 0) this.nota('pulso', hz(n), t, u * 1.1, 0.075, 2600, true)
+    }
     // melodia, com segunda voz uma terça/quarta abaixo depois da primeira passada
     const m = s.notas[comp][i]
-    if (m && !(s.bat !== 'leve' && volta % 3 === 2 && comp < 4)) {
-      const d = m[1] * u * 0.96, tp = { pulso: 'pulso', suave: 'triangle', serra: 'sawtooth' }[s.som], v = { pulso: 0.2, suave: 0.36, serra: 0.13 }[s.som]
-      const o = this.nota(tp, m[0], t, d, v, 4200, true), o2 = this.nota(tp, m[0], t, d, v * 0.55, 3200); o2.detune.value = 9
-      if (m[1] >= 4) { const l = this.c.createOscillator(), lg = this.c.createGain(); l.frequency.value = 5.6; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(16, t + d * 0.7); l.connect(lg); lg.connect(o.detune); l.start(t); l.stop(t + d) }
-      if (volta > 0) { const alvo = 69 + 12 * Math.log2(m[0] / 440); let h = Math.round(alvo) - 3; while (!ac.some((a) => (a - h) % 12 === 0)) h--; this.nota(tp, hz(h), t, d, v * 0.5, 2600) }
+    if (m && !(!leve && volta % 3 === 2 && comp < 4)) {
+      const [tp, v, corte, cola] = { pulso: ['pulso', 0.2, 4200], suave: ['triangle', 0.36, 4200], serra: ['sawtooth', 0.13, 4200], corda: ['sawtooth', 0.2, 2600, 1], sanfona: ['square', 0.1, 2200], metal: ['sawtooth', 0.17, 2000] }[s.som]
+      const f = m[0] * 2 ** (s.tom / 12), d = Math.min(m[1], cola ? 3 : 99) * u * 0.96 // corda: nota curta, como bandolim ou cavaquinho
+      const o = this.nota(tp, f, t, d, v, corte, true), o2 = this.nota(tp, f, t, d, v * 0.55, corte * 0.75); o2.detune.value = s.som === 'sanfona' ? 16 : 9
+      if (m[1] >= 4 && !cola) { const l = this.c.createOscillator(), lg = this.c.createGain(); l.frequency.value = 5.6; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(16, t + d * 0.7); l.connect(lg); lg.connect(o.detune); l.start(t); l.stop(t + d) }
+      if (volta > 0) { const alvo = 69 + 12 * Math.log2(f / 440); let h = Math.round(alvo) - 3; while (!ac.some((a) => (a - h) % 12 === 0)) h--; this.nota(tp, hz(h), t, d, v * 0.5, corte * 0.6) }
     }
     // bateria
+    if (typeof s.bat === 'object') { for (const k in s.bat) if (s.bat[k][i] !== '.') this.bate(k, t, s.bat[k][i] === 'X'); return }
     const vira = comp % 8 === 7 && i >= 12
     if (s.bat === 'rock') { if (i === 0 || i === 6 || i === 8 || (i === 11 && comp & 1)) this.bate('b', t); if (i === 4 || i === 12 || vira) this.bate('c', t); if (i % 2 === 0) this.bate(i === 14 ? 'o' : 'h', t) }
     if (s.bat === 'quatro') { if (i % 4 === 0) this.bate('b', t); if (i === 4 || i === 12 || vira) this.bate('c', t); this.bate(i % 4 === 2 ? 'o' : 'h', t) }
-    if (s.bat === 'leve') { if (i === 0 || i === 10) this.bate('b', t); if (i === 8) this.bate('c', t); if (i % 4 === 2) this.bate('h', t) }
+    if (leve) { if (i === 0 || i === 10) this.bate('b', t); if (i === 8) this.bate('c', t); if (i % 4 === 2) this.bate('h', t) }
   }
 
   // ---- motor: rpm sobe dentro da marcha e cai na troca ----
@@ -158,6 +169,9 @@ class Som {
       case 'luz': return b(440, 0.26, 'square', 0.2)
       case 'verde': return b(880, 0.7, 'square', 0.22)
       case 'volta': b(784, 0.1); return b(1175, 0.2, 'square', 0.15, 0, 0.1)
+      case 'flash': r(5200, 0.05, 0.12, 'highpass'); return b(2400, 0.03, 'square', 0.03)
+      case 'champanhe': r(700, 0.12, 0.7, 'lowpass', 160); b(300, 0.09, 'sine', 0.4, 900); return setTimeout(() => this.chiado(3200, 1.4, 0.22, 'bandpass', 1500), 90)
+      case 'torcida': return r(900, 2.6, 0.3, 'bandpass', 1300)
       case 'chegada': return [523, 523, 523, 698, 880, 784, 880, 1047].forEach((f, i) => b(f, i === 7 ? 0.7 : 0.13, 'square', 0.16, 0, [0, 0.12, 0.24, 0.36, 0.52, 0.68, 0.8, 0.92][i]))
       case 'buzina':
         if (a === 1) { b(147, 0.8, 'sawtooth', 0.24); return b(185, 0.8, 'sawtooth', 0.2) }
