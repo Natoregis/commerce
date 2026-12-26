@@ -2,7 +2,7 @@
 import { CARS, CORES, PINTURAS, ASAS, NEONS, BUZINAS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, DIFICULDADES, MAX_JOGADORES, DINHEIRO_INICIAL, CARREIRA, PASSA, duplas, carById, limparVisual, limparNome } from './data.js'
 import { PISTAS, PERIGOS, montarPista } from './tracks.js'
 import { novoCarro, passo, entreCarros, pilotar } from './physics.js'
-import { spritesCarro, limparCache, CARRO_W, CARRO_H } from './sprites.js'
+import { spriteCarro, limparCache, CARRO_W, CARRO_H } from './sprites.js'
 import { bandeira } from './mundo.js'
 import { desenhoPeca, efeitoPeca, nomePeca, limparPecas } from './pecas.js'
 import { abrirPodio, fecharPodio } from './podio.js'
@@ -189,7 +189,7 @@ function laco(ag) {
 }
 
 // ---------- peças de interface ----------
-function desenhaCarro(cv, look, pose = 0, freio = 0) { cv.width = CARRO_W; cv.height = CARRO_H; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; if (look.neon) { g.globalAlpha = 0.6; g.fillStyle = look.neon; g.beginPath(); g.ellipse(CARRO_W / 2, CARRO_H - 5, 56, 5, 0, 0, 7); g.fill(); g.globalAlpha = 1 } g.drawImage(spritesCarro(look)[pose + ',' + freio], 0, 0); return cv }
+function desenhaCarro(cv, look, pose = 0, freio = 0) { cv.width = CARRO_W; cv.height = CARRO_H; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; if (look.neon) { g.globalAlpha = 0.6; g.fillStyle = look.neon; g.beginPath(); g.ellipse(CARRO_W / 2, CARRO_H - 5, 56, 5, 0, 0, 7); g.fill(); g.globalAlpha = 1 } g.drawImage(spriteCarro(look, pose, freio), 0, 0); return cv }
 const pistasProntas = new Map(), pistaDe = (i) => { if (!pistasProntas.has(i)) pistasProntas.set(i, montarPista(i)); return pistasProntas.get(i) }
 function desenhaTracado(cv, idx, n, grosso) { cv.width = cv.height = n; const g = cv.getContext('2d'), m = pistaDe(idx).mapa, k = n - grosso * 3, o = grosso * 1.5, d = PISTAS[idx].cor; for (const [w, c] of [[grosso * 1.7, d.zebra[0]], [grosso, '#f4f1e4']]) { g.lineWidth = w; g.strokeStyle = c; g.lineJoin = 'round'; g.beginPath(); m.forEach((q, i) => i % 8 === 0 && g.lineTo(o + q[0] * k, o + q[1] * k)); g.closePath(); g.stroke() } return cv }
 const chips = (l, atual, fn, trava) => h('div.chips', {}, ...l.map((o) => h('button.chip', { type: 'button', 'aria-pressed': String(o.id === atual), disabled: trava, onclick: () => { som.fx('clique'); fn(o.id) } }, o.nome)))
@@ -217,7 +217,7 @@ function desenharGaragem() {
       h('div.escolha', {}, opcoes[parte]())))
   if (foco) g.querySelector(`[data-f="${CSS.escape(foco)}"]`)?.focus()
 }
-setInterval(() => { const v = $('vit'); if (v?.offsetParent) { pose = [0, 1, 0, -1][(performance.now() / 1100 | 0) % 4]; desenhaCarro(v, perfil.look, pose) } }, 300)
+setInterval(() => { const v = $('vit'); if (v?.offsetParent) { pose = Math.round(Math.sin(performance.now() / 900) * 3.4); desenhaCarro(v, perfil.look, pose) } }, 120)
 
 // ---------- sala ----------
 let pagPistas = 0

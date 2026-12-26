@@ -22,15 +22,15 @@ export class Corrida {
     Object.assign(this, { tela, pista, voltas, manda, recorde, relogio, fantasma, aoGravar })
     this.js = new Map(js.map((j) => [j.id, j])); this.eu = eu
     this.outros = new Map(); this.fins = []; this.pego = new Map(); this.manchas = []; this.palQ = new Map()
-    this.t = -99; this.buzT = this.emoT = -1e9; this.emo = new Map(); this.chegada = new Chegada(pista.L * voltas); this.acum = 0; this.envio = 0; this.pedidos = new Map(); this.melhor = 0; this.iniVolta = 0; this.volta = 0; this.ganho = 0
-    js.forEach((j, i) => { const c = novoCarro(j, i, pista.def.clima); if (eu && j.id === eu.id) this.c = c; else this.outros.set(j.id, { id: j.id, dist: c.dist, x: c.x, v: 0, y: 0, dir: 0, f: 0, ad: c.dist, ax: c.x, em: 0 }) })
+    this.toques = []; this.t = -99; this.buzT = this.emoT = -1e9; this.emo = new Map(); this.chegada = new Chegada(pista.L * voltas); this.acum = 0; this.envio = 0; this.pedidos = new Map(); this.melhor = 0; this.iniVolta = 0; this.volta = 0; this.ganho = 0
+    js.forEach((j, i) => { const c = novoCarro(j, i, pista.def.clima); if (eu && j.id === eu.id) this.c = c; else this.outros.set(j.id, { id: j.id, dist: c.dist, x: c.x, v: 0, y: 0, dir: 0, f: 0, dv: 0, ad: c.dist, ax: c.x, em: 0 }) })
     this.par = eu?.eq === undefined ? null : js.find((j) => j !== eu && j.eq === eu.eq)?.id // parceiro na carreira em dupla
     if (relogio) for (const o of pista.objs) if (['grana', 'saco', 'caixa'].includes(o.tipo)) this.pego.set(o.i, 99) // sozinho, isso não serve para nada
     if (this.c) { this.gravaV = new Gravador(); if (voltas === VOLTAS_RANK) this.grava = new Gravador() }
     this.plateia = !this.c // entrou no meio: assiste ao líder
     this.bot = { hab: 0.8, mul: 0.85 }; this.inpBot = {}
     tela.pista(pista); this.mapaBase = this.fazMapa()
-    $('hud').classList.toggle('plateia', this.plateia); $('hud').classList.toggle('relogio', !!relogio); $('hud').classList.remove('lenta', 'fala')
+    $('hud').classList.toggle('plateia', this.plateia); $('hud').classList.toggle('relogio', !!relogio); $('hud').classList.remove('lenta', 'fala', 'mira'); $('sinal').className = ''
     $('gapNm').textContent = fantasma ? 'Fantasma' : 'Gravando'; poe($('gap'), fantasma ? '0,00' : '●'); $('gap').className = ''
     for (const id of ['msg', 'submsg']) { $(id).textContent = ''; $(id)._v = '' }
     $('oleo').style.opacity = 0; this.tela.cv.style.filter = ''
@@ -45,7 +45,7 @@ export class Corrida {
   }
   ja() { this.t = -4; som.motor(!this.plateia) }
   guardarVolta() { const v = this.voltaQ; this.voltaQ = null; if (v) this.aoGravar?.('v', v.tempo, v.q) }
-  fim() { this.guardarVolta(); som.motor(false); $('hud').classList.remove('lenta', 'fala'); this.tela.cv.style.filter = ''; $('oleo').style.opacity = 0 }
+  fim() { this.guardarVolta(); som.motor(false); $('sinal').className = ''; $('hud').classList.remove('lenta', 'fala', 'mira'); this.tela.cv.style.filter = ''; $('oleo').style.opacity = 0 }
 
   // ---------- mensagens da sala ----------
   msg(m) {
@@ -101,7 +101,7 @@ export class Corrida {
     if (q.passou) this.tela.solta('confete', 2)
     this.tela.desenhar({
       dist: q.dist, x: q.x, y: 0, vel: q.carros[0].vel, dt: dt * Math.max(0.02, q.vel), manchas: [], escondido: (o) => o.tipo !== 'turbo' && o.tipo !== 'rampa',
-      carros: q.carros.map((o) => { const j = this.js.get(o.id); return { ...o, look: j.look, nome: j.nome, par: o.id === this.par, freio: o.f & 4, nitro: o.f & 1 } }),
+      carros: q.carros.map((o) => { const j = this.js.get(o.id); return { ...o, look: j.look, nome: j.nome, par: o.id === this.par, freio: o.f & 4, nitro: o.f & 1, risca: o.f & 32, dano: (o.f >> 6) & 3 } }),
     })
   }
   nome(id) { return this.js.get(id)?.nome || '?' }
@@ -168,17 +168,29 @@ export class Corrida {
       else { som.fx('volta'); this.aviso(v === this.voltas - 1 ? 'Última volta!' : `Volta ${v + 1}`, this.fantasma?.volta ? `${segundos(tv - this.fantasma.tempo)} s ${tv < this.fantasma.tempo ? 'mais rápido que' : 'atrás de'} ${this.fantasma.nome}` : tempoTxt(tv), 2) }
     }
   }
+  // Semáforo. Acelerar (ou tocar no nitro) bem na hora do JÁ dá um turbo; quem já vem acelerando patina um pouquinho.
+  largada(c, inp, antes) {
+    const t = this.t, auto = entrada.auto && !inp.gasReal
+    for (const n of [3, 2, 1]) if (antes < -n && t >= -n) { this.aviso('', c ? `${entrada.auto ? 'Nitro' : 'Acelere'} bem na hora do JÁ!` : '', 1.1); som.fx('luz') }
+    $('sinal').className = t < -3 || t > 0.9 ? '' : t >= 0 ? 'vai' : 'l' + -Math.floor(t)
+    const mira = c && !this.largou && t > -1; $('hud').classList.toggle('mira', !!mira); if (mira) estilo($('hud'), '--m', (1 + Math.max(0, -t) * 1.1).toFixed(3))
+    if (antes < 0 && t >= 0) { this.aviso('JÁ!', '', 1); som.fx('verde') }
+    if (!c || this.largou) return
+    if (inp.pulso.gas || inp.pulso.nitro) this.toques.push(t)
+    if (inp.gas && !auto && t < 0 && t > -1.5) { this.tela.solta('fumaca'); this.tela.treme = Math.max(this.tela.treme, 0.12) }
+    const n = this.toques.length, u = this.toques[n - 1], q = !n ? null : u < -0.4 || (n > 1 && u - this.toques[n - 2] < 0.45) ? 'cedo' : u >= -0.16 && u <= 0.13 ? 'perfeita' : 'boa' // tocar sem parar não vale
+    if (t < 0 || (!q && t < 0.35)) return
+    this.largou = true; $('hud').classList.remove('mira')
+    if (q === 'perfeita') { c.v = Math.max(c.v, 2600); c.turboT = 1.6; ganhar('perfeita'); som.fx('turbo'); this.flutua('Largada perfeita!') }
+    else if (q === 'boa') { c.v = Math.max(c.v, 1200); c.turboT = 0.6; som.fx('turbo'); this.flutua('Boa largada!') }
+    else if (q === 'cedo' && inp.gas && !auto) { c.patinaT = 0.5; this.flutua('Cedo demais: patinou!') }
+  }
   quadro(dt) {
     if (this.vendo) return this.repetir(dt)
     const c = this.c, antesT = this.t
     if (this.t > -90) this.t += dt
     const inp = entrada.ler()
-    // semáforo e largada perfeita
-    if (this.t > -90 && this.t < 1) {
-      for (const n of [3, 2, 1]) if (antesT < -n && this.t >= -n) { this.aviso(String(n), '', 1); som.fx('luz') }
-      if (antesT < 0 && this.t >= 0) { this.aviso('JÁ!', '', 1); som.fx('verde'); if (this.perfeita && c) { c.v = 2600; c.turboT = 1.4; ganhar('perfeita'); this.flutua('Largada perfeita!') } }
-      if (c && this.t < 0.05 && (inp.pulso.gas || inp.pulso.nitro)) this.perfeita = this.t > -0.55
-    }
+    if (this.t > -90 && this.t < 1.2) this.largada(c, inp, antesT)
     if (c) {
       inp.nitro = this.t > 0.1 && !!inp.pulso.nitro
       if (inp.pulso.item && this.meuItem && this.t > 0 && !this.acabei) this.manda({ t: 'usar' })
@@ -198,6 +210,7 @@ export class Corrida {
     for (const o of this.outros.values()) {
       const alvo = o.ad + o.v * Math.min(0.4, (ag - o.em) / 1000 || 0)
       o.dist += o.v * dt; const e = alvo - o.dist
+      o.dv += (o.dir - o.dv) * Math.min(1, dt * 12)
       o.dist += Math.abs(e) > 5000 ? e : e * Math.min(1, dt * 7); o.x += (o.ax - o.x) * Math.min(1, dt * 10); o.y += ((o.ay || 0) - o.y) * Math.min(1, dt * 14)
     }
     if (this.t > 0 && !this.relogio) this.chegada.gravar(this.t, [...(c ? [[this.eu.id, c.dist, c.x, c.y, c.v, c.dir, sinais(c)]] : []), ...[...this.outros.values()].map((o) => [o.id, o.dist, o.x, o.y, o.v, o.dir, o.f])], this.fins[0]?.em)
@@ -219,15 +232,17 @@ export class Corrida {
     this.desvio = this.desvio === undefined ? quer : this.desvio + (quer - this.desvio) * Math.min(1, dt * 5)
     return { ...f, x: f.x + this.desvio }
   }
+  aspecto(id, dist, x, f) { this.tela.marcar(id, dist, x, f & 32); return { freio: f & 4, nitro: f & 1, escudo: f & 2, pulso: f & 16, risca: f & 32, dano: (f >> 6) & 3 } }
   pintar(dt, inp) {
     const c = this.c, ord = this.ordem(), foco = c || ord[0], tl = this.tela
     if (!foco) return
     const carros = []
-    for (const o of this.outros.values()) { const j = this.js.get(o.id); carros.push({ dist: o.dist, x: o.x, y: o.y, vel: o.v, look: j.look, nome: o === foco ? '' : j.nome, par: o.id === this.par, dir: o.dir, freio: o.f & 4, nitro: o.f & 1, escudo: o.f & 2, pulso: o.f & 16, eu: o === foco, emo: this.falando(o.id) }) }
-    if (c) carros.push({ dist: c.dist, x: c.x, y: c.y, vel: c.v, look: this.eu.look, dir: c.dir, freio: c.freando, nitro: c.nitroT > 0 || c.turboT > 0, escudo: c.escudoT > 0, pulso: c.pulsoT > 0, eu: true, emo: this.falando(this.eu.id) })
+    for (const o of this.outros.values()) { const j = this.js.get(o.id); carros.push({ dist: o.dist, x: o.x, y: o.y, vel: o.v, look: j.look, nome: o === foco ? '' : j.nome, par: o.id === this.par, dir: o.dv, ...this.aspecto(o.id, o.dist, o.x, o.f), eu: o === foco, emo: this.falando(o.id) }) }
+    if (c) carros.push({ dist: c.dist, x: c.x, y: c.y, vel: c.v, look: this.eu.look, dir: c.dir, ...this.aspecto(this.eu.id, c.dist, c.x, sinais(c)), eu: true, emo: this.falando(this.eu.id) })
     const fan = this.vulto(dt)
     if (fan) carros.push({ dist: fan.dist, x: fan.x, y: fan.y, vel: fan.v, look: this.fantasma.look, dir: fan.dir, nitro: fan.nitro, nome: this.fantasma.nome, fantasma: 0.6 + Math.min(0.25, Math.abs(fan.dist - foco.dist) / 30000) }) // de longe, um pouco mais firme
     this.fan = fan
+    if (c && c.patinaT > 0) tl.solta('fumaca', 2)
     if (c && c.v > 1500) { if (c.derrapa && Math.random() < 0.6) tl.solta('fumaca'); if (c.fora) tl.solta('terra', 2); if (c.dano > 60 && Math.random() < 0.3) tl.solta('fumaca') }
     if (this.confete > 0) { this.confete -= dt; tl.solta('confete', 2) }
     const volta = Math.max(0, Math.floor(foco.dist / this.pista.L)), seg = foco.dist / 200, N = this.pista.N
@@ -244,7 +259,7 @@ export class Corrida {
     this.painel(dt, ord, foco, inp)
   }
   lista() { $('rank').replaceChildren(...[...this.js.values()].map(() => { const l = document.createElement('li'); l.append(document.createElement('i'), document.createElement('span')); return l })) }
-  painel(dt, ord, foco) {
+  painel(dt, ord, foco, inp) {
     if (this.avT > 0 && (this.avT -= dt) <= 0) { poe($('msg'), ''); poe($('submsg'), '') }
     const c = this.c, p = ord.indexOf(foco) + 1
     poe($('pos'), String(p)); poe($('posT'), 'º/' + ord.length)
@@ -272,6 +287,7 @@ export class Corrida {
     poe($('marcha'), String(k)); estilo($('rpm'), '--r', (Math.min(1, rpm)).toFixed(2))
     poe($('nitros'), '▮'.repeat(Math.min(9, c.nitros)) || '—'); $('nitros').classList.toggle('on', c.nitroT > 0); poe($('tNitroN'), String(c.nitros))
     estilo($('dano'), '--d', (c.dano / 100).toFixed(2)); $('dano').classList.toggle('mal', c.dano > 60)
-    if (this.q % 3 === 0) som.girar(Math.min(1.1, rpm + (c.nitroT > 0 ? 0.25 : 0)), !this.acabei && c.v > 100, c.derrapa && c.v > 3000, c.fora && c.v > 1500)
+    if (this.t < 0) { if (this.q % 3 === 0) som.girar(inp.gas ? 0.8 : 0.12, inp.gas, false, false); return } // ronca parado
+    if (this.q % 3 === 0) som.girar(Math.min(1.1, rpm + (c.nitroT > 0 ? 0.25 : 0)), !this.acabei && c.v > 100, (c.derrapa && c.v > 3000) || c.patinaT > 0, c.fora && c.v > 1500)
   }
 }

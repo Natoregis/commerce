@@ -54,28 +54,33 @@ function algarismo(g, n, x, y) {
   [[1, 0, 3, 1], [0, 0, 1, 4], [4, 0, 1, 4], [1, 3, 3, 1], [0, 3, 1, 4], [4, 3, 1, 4], [1, 6, 3, 1]].forEach((r, i) => { if (TRACO[n] >> i & 1) ret(g, '#1b1a28', x + r[0], y + r[1], r[2], r[3]) })
 }
 
-function carro(v, esterco, freio, frente) {
-  const F = FORMA[v.car], c = tela(CARRO_W, CARRO_H), g = c.getContext('2d')
-  const chao = CARRO_H - 3, vao = F.vao || 3, e = esterco
+// esterco: de -1 a 1 (um pouco mais quando derrapa); dano: 0 (inteiro) a 3 (acabado)
+function carro(v, esterco, freio, frente, dano = 0) {
+  const F = FORMA[v.car], c = tela(CARRO_W, CARRO_H)
+  let g = c.getContext('2d')
+  const chao = CARRO_H - 3, vao = F.vao || 3, e = esterco, d = Math.sign(e), a = Math.abs(e)
+  const tomba = (x) => Math.round(-e * (x - cx) * 0.052) - (freio && !frente ? 1 : 0) // a carroceria deita para fora da curva e a traseira levanta na freada
   // Virando: a traseira inteira (com rodas) vai para um lado, a lateral aparece do outro
   // e a cabine, que fica mais à frente, desloca um pouco para dentro da curva.
-  const cx = CARRO_W / 2 - e * 5, cab = chao - vao - F.alt
+  const cx = Math.round(CARRO_W / 2 - e * 5), cab = chao - vao - F.alt
   let rigido = false
   const X = (x, y) => cx + x + (rigido ? 0 : e * Math.max(0, cab - y) * 0.2)
   const P = (cor, ...p) => { const q = []; for (let i = 0; i < p.length; i += 2) q.push(X(p[i], p[i + 1]), p[i + 1]); pol(g, cor, ...q) }
   const { c1, c2 } = v, claro = tom(c1, 0.38), esc = tom(c1, -0.32), esc2 = tom(c1, -0.58)
   const baixo = chao - vao, topo = baixo - F.alt, teto = topo - F.th, b = F.b
   // roda da frente e lateral, só do lado que a curva mostra
-  if (e || F.f1) for (const l of F.f1 ? [-1, 1] : [e]) {
-    const w = F.f1 ? 13 : 9, x = F.f1 ? l * 38 + e * 9 : e * (b + 5), h = F.ph * 0.8
-    ret(g, '#101017', cx + x - w / 2, chao - 5 - h, w, h); ret(g, '#2a2a35', cx + x - w / 2 + 1, chao - 5 - h, w - 2, 2)
+  if (e || F.f1) for (const l of F.f1 ? [-1, 1] : [d]) {
+    const w = F.f1 ? 13 : 9, x = Math.round(F.f1 ? l * 38 + e * 9 : d * (b - 4 + a * 9)), h = F.ph * 0.8
+    ret(g, '#101017', cx + x - (w >> 1), chao - 5 - h, w, h); ret(g, '#2a2a35', cx + x - (w >> 1) + 1, chao - 5 - h, w - 2, 2)
   }
   if (e && !F.f1) {
-    pol(g, esc, cx + e * (b - 9), topo, cx + e * (b + 5), topo + 2, cx + e * (b + 10), topo + 6, cx + e * (b + 10), baixo - 9, cx + e * (b - 5), baixo - 1)
-    pol(g, esc2, cx + e * (b - 2), baixo - 8, cx + e * (b + 10), baixo - 13, cx + e * (b + 10), baixo - 9, cx + e * (b - 5), baixo - 1)
-    ret(g, '#101017', cx + e * (b + 6) - 4, chao - 5 - F.ph * 0.62, 8, F.ph * 0.62)
-    P(esc2, e * (F.tt - 2), teto, e * (F.tt + 5), teto + 2, e * (F.tb + 9), topo + 2, e * (F.tb - 2), topo + 2)
-    P('#16223a', e * F.tt, teto + 4, e * (F.tt + 4), teto + 5, e * (F.tb + 6), topo - 1, e * F.tb, topo - 1)
+    g.save(); g.translate(0, tomba(cx + d * b))
+    pol(g, esc, cx + d * (b - 9), topo, cx + d * (b + a * 5), topo + 2, cx + d * (b + a * 10), topo + 6, cx + d * (b + a * 10), baixo - 9, cx + d * (b - 5), baixo - 1)
+    pol(g, esc2, cx + d * (b - 2), baixo - 8, cx + d * (b + a * 10), baixo - 13, cx + d * (b + a * 10), baixo - 9, cx + d * (b - 5), baixo - 1)
+    ret(g, '#101017', Math.round(cx + d * (b - 3 + a * 9)) - 4, chao - 5 - F.ph * 0.62, 8, F.ph * 0.62)
+    P(esc2, d * (F.tt - 2), teto, d * (F.tt + a * 5), teto + 2, d * (F.tb + a * 9), topo + 2, d * (F.tb - 2), topo + 2)
+    P('#16223a', d * F.tt, teto + 4, d * (F.tt + a * 4), teto + 5, d * (F.tb + a * 6), topo - 1, d * F.tb, topo - 1)
+    g.restore()
   }
   // pneus
   for (const l of [-1, 1]) {
@@ -84,6 +89,8 @@ function carro(v, esterco, freio, frente) {
     ret(g, '#33333f', cx + x + 2, chao - F.ph, F.pw - 4, 2)
     for (let y = chao - F.ph + 5; y < chao; y += 4) ret(g, '#0c0c12', cx + x, y, F.pw, 1)
   }
+  // daqui em diante é a carroceria: vai numa camada à parte, que se inclina por cima das rodas
+  const corpoTela = tela(CARRO_W, CARRO_H); g = corpoTela.getContext('2d')
   if (F.f1) {
     ret(g, '#3b3b47', cx - 38, chao - 13, 76, 3)
     P(esc2, -b, baixo, -b + 3, topo + 4, b - 3, topo + 4, b, baixo)
@@ -96,6 +103,7 @@ function carro(v, esterco, freio, frente) {
     P(c2, -44, teto - 3, -44, teto - 9, 44, teto - 9, 44, teto - 3); P(tom(c2, -0.3), -44, teto - 3, -44, teto - 5, 44, teto - 5, 44, teto - 3)
     P(freio ? '#ff5040' : '#8e1a1a', -5, baixo - 4, -5, baixo - 11, 5, baixo - 11, 5, baixo - 4)
     ret(g, '#c9ccd6', cx - 2, baixo - 3, 5, 3)
+    if (dano) amassar(g, P, F, dano, { b, topo, baixo, teto, esc2, claro })
   } else {
     // teto e vidro
     P(esc, -F.tb, topo + 1, -F.tt, teto, F.tt, teto, F.tb, topo + 1)
@@ -135,6 +143,7 @@ function carro(v, esterco, freio, frente) {
       if (F.luz === 'fina') { R('#1b1420', b - 26, ly - 1, 22, 5); R(l1, b - 25, ly, 20, 3); R(l2, b - 22, ly, 10, 1) }
       if (F.luz === 'barra') { R('#1b1420', 13, ly - 1, b - 17, 8); for (let k = 0; k < 3; k++) { R(l1, 14 + k * 10, ly, 8, 6); R(l2, 15 + k * 10, ly + 1, 5, 2) } }
     }
+    if (dano) amassar(g, P, F, dano, { b, topo, baixo, teto, esc2, claro })
     // placa com o número
     if (!frente) ret(g, '#f4f1e4', X(-10, baixo - 10) | 0, baixo - 12, 20, 9)
     if (!frente) [...String(v.num).padStart(2, '0')].forEach((n, i) => algarismo(g, +n, (X(-10, baixo) | 0) + 4 + i * 7, baixo - 11))
@@ -145,6 +154,7 @@ function carro(v, esterco, freio, frente) {
     // aerofólio (peça rígida; nos carros altos vai em cima do teto, para não tampar o vidro)
     rigido = true
     const alto = F.teto
+    if (dano > 2 && !frente) { g.save(); g.translate(cx, topo); g.rotate(0.1); g.translate(-cx, -topo) } // asa torta
     if (v.asa === 'baixo') { P(esc2, -b + 9, topo + 1, -b + 7, topo - 4, b - 7, topo - 4, b - 9, topo + 1); P(c1, -b + 7, topo - 2, -b + 6, topo - 5, b - 6, topo - 5, b - 7, topo - 2) }
     if (v.asa === 'gt' && alto) {
       const d = e * F.th * 0.2, m = F.tt + 3, y = teto - 4, A = (cor, x0, y0, w, h) => ret(g, cor, Math.round(cx + d + x0), y0, w, h)
@@ -157,19 +167,33 @@ function carro(v, esterco, freio, frente) {
       P(esc2, -b, y + 6, -b, y - 6, -b + 3, y - 6, -b + 3, y + 6); P(esc2, b - 3, y + 6, b - 3, y - 6, b, y - 6, b, y + 6)
     }
   }
+  if (!F.f1 && dano > 2 && !frente) g.restore()
+  // inclina em degraus de 1 ponto, para o desenho continuar nítido
+  const base = c.getContext('2d')
+  for (let x = 0, x1; x < CARRO_W; x = x1) { const y = tomba(x); for (x1 = x + 1; x1 < CARRO_W && tomba(x1) === y;) x1++; base.drawImage(corpoTela, x, 0, x1 - x, CARRO_H, x, y, x1 - x, CARRO_H) }
   return pixel(c)
 }
+// Batidas: 1 = riscos e canto amassado, 2 = lanterna quebrada e vidro trincado, 3 = lata aberta e para-choque pendurado
+function amassar(g, P, F, dano, { b, topo, baixo, teto, esc2, claro }) {
+  const preto = '#14121f', lata = '#8d8f9c', meio = (topo + baixo) / 2
+  P(esc2, -b, topo + 3, -b + 9, topo, -b + 6, topo + 6, -b + 10, meio + 1, -b, meio + 3); P(claro, -b + 6, topo + 6, -b + 10, meio + 1, -b + 8, meio + 1, -b + 5, topo + 6)
+  for (const [x, y, n] of F.f1 ? [[-14, 5, 9]] : [[-27, 3, 12], [-24, 6, 8]]) P(lata, x, topo + y + 1, x, topo + y, x + n, topo + y - 1, x + n, topo + y)
+  if (dano < 2) return
+  P(preto, b - 14, topo + 3, b - 3, topo + 3, b - 2, topo + 12, b - 9, topo + 10, b - 13, topo + 12); P('#e8463c', b - 12, topo + 5, b - 9, topo + 4, b - 11, topo + 8); P(lata, b - 6, topo + 9, b - 3, topo + 6, b - 4, topo + 10)
+  if (!F.f1) for (const [x0, y0, x1, y1] of [[4, 5, 12, 11], [12, 11, 8, 15], [12, 11, 19, 9], [4, 5, 0, 10]]) P('#dfe9f5', x0, teto + y0, x0 + 1, teto + y0, x1 + 1, teto + Math.min(y1, F.th - 2), x1, teto + Math.min(y1, F.th - 2))
+  if (dano < 3) return
+  P(preto, -b + 1, meio, -b + 13, meio - 3, -b + 10, meio + 3, -b + 15, baixo - 5, -b + 3, baixo - 4); P(lata, -b + 4, meio + 1, -b + 10, meio - 1, -b + 8, meio + 3)
+  if (F.f1) return
+  P(preto, b * 0.2, topo + 1, b * 0.55, topo + 1, b * 0.45, topo + 4, b * 0.35, topo + 3)
+  P('#23232e', 8, baixo - 4, b - 5, baixo - 1, b - 8, baixo + 3, 8, baixo) // para-choque caindo de um lado
+}
 const cacheCarro = new Map()
-export function spritesCarro(v) {
-  const k = [v.car, v.c1, v.c2, v.pint, v.asa, v.num].join()
-  if (!cacheCarro.has(k)) {
-    if (cacheCarro.size > 60) cacheCarro.clear()
-    const s = {}
-    for (const e of [-1, 0, 1]) for (const f of [0, 1]) s[e + ',' + f] = carro(v, e, f)
-    s.frente = carro(v, 0, 0, true)
-    cacheCarro.set(k, s)
-  }
-  return cacheCarro.get(k)
+// Um desenho por posição, feito só quando aparece. passo: de -4 a 4 (3 = curva cheia, 4 = derrapando)
+export function spriteCarro(v, passo = 0, freio = 0, dano = 0, frente = false) {
+  const k = [v.car, v.c1, v.c2, v.pint, v.asa, v.num, passo, freio ? 1 : 0, dano, frente ? 1 : 0].join()
+  let s = cacheCarro.get(k)
+  if (!s) { if (cacheCarro.size > 800) cacheCarro.clear(); cacheCarro.set(k, s = carro(v, passo / 3, freio, frente, dano)) }
+  return s
 }
 
 // ---------- Objetos da pista ----------
