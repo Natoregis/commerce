@@ -1,5 +1,5 @@
 // Telas e fluxo do jogo.
-import { CARS, CORES, PINTURAS, ASAS, NEONS, BUZINAS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, DIFICULDADES, MAX_JOGADORES, DINHEIRO_INICIAL, CARREIRA, PASSA, RIVAIS, motorRival, duplas, carById, limparVisual, limparNome } from './data.js'
+import { CARS, CORES, PINTURAS, ASAS, NEONS, BUZINAS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, DIFICULDADES, MAX_JOGADORES, DINHEIRO_INICIAL, CARREIRA, PASSA, RIVAIS, motorRival, niveis, liberou, duros, duplas, carById, limparVisual, limparNome } from './data.js'
 import { PISTAS, PERIGOS, montarPista } from './tracks.js'
 import { novoCarro, passo, entreCarros, pilotar } from './physics.js'
 import { spriteCarro, limparCache, CARRO_W, CARRO_H } from './sprites.js'
@@ -137,7 +137,7 @@ function largar(m) {
   const js = m.grid.map((id) => estado.js.find((j) => j.id === id)).filter(Boolean), pista = montarPista(m.idx, m.sorteio), p = m.grid.includes(meuId) ? eu() : null
   corrida?.fim(); demo = null
   const id = pista.def.id, f = estado.relogio ? (alvoF.nome && fantasma(id, alvoF.tipo, alvoF.nome)) || fantasmaCasa(pista, alvoF.tipo) : null; rival = f && { nome: f.nome, tempo: f.tempo, volta: alvoF.tipo === 'v' }
-  corrida = new Corrida({ tela, pista, eu: p, js, voltas: m.voltas, manda, recorde: recorde(id, 'v')?.[3], relogio: estado.relogio, fantasma: f && new Fantasma(f, rival.volta), aoGravar: (tipo, tempo, q) => {
+  corrida = new Corrida({ tela, pista, eu: p, js, voltas: m.voltas, manda, recorde: recorde(id, 'v')?.[3], relogio: estado.relogio, fantasma: f && new Fantasma(f, rival.volta && { L: pista.L, voltas: m.voltas }), aoGravar: (tipo, tempo, q) => {
     if (juntarFantasma(id, tipo, { nome: p.nome, look: p.look, tempo, q }) && con) { const m = pacoteFantasma(id, tipo, p.nome); if (sala) sala.todos(m); else con.enviar(m) }
   } }); if (location.hash === '#teste') window.corrida = corrida
   $('hud').querySelector('.toque').classList.toggle('auto', ajustes.auto); $('bPular').hidden = $('bResJa').hidden = !souDono()
@@ -192,7 +192,7 @@ function laco(ag) {
 function desenhaCarro(cv, look, pose = 0, freio = 0) { cv.width = CARRO_W; cv.height = CARRO_H; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; if (look.neon) { g.globalAlpha = 0.6; g.fillStyle = look.neon; g.beginPath(); g.ellipse(CARRO_W / 2, CARRO_H - 5, 56, 5, 0, 0, 7); g.fill(); g.globalAlpha = 1 } g.drawImage(spriteCarro(look, pose, freio), 0, 0); return cv }
 const pistasProntas = new Map(), pistaDe = (i) => { if (!pistasProntas.has(i)) pistasProntas.set(i, montarPista(i)); return pistasProntas.get(i) }
 function desenhaTracado(cv, idx, n, grosso) { cv.width = cv.height = n; const g = cv.getContext('2d'), m = pistaDe(idx).mapa, k = n - grosso * 3, o = grosso * 1.5, d = PISTAS[idx].cor; for (const [w, c] of [[grosso * 1.7, d.zebra[0]], [grosso, '#f4f1e4']]) { g.lineWidth = w; g.strokeStyle = c; g.lineJoin = 'round'; g.beginPath(); m.forEach((q, i) => i % 8 === 0 && g.lineTo(o + q[0] * k, o + q[1] * k)); g.closePath(); g.stroke() } return cv }
-const chips = (l, atual, fn, trava) => h('div.chips', {}, ...l.map((o) => h('button.chip', { type: 'button', 'aria-pressed': String(o.id === atual), disabled: trava, onclick: () => { som.fx('clique'); fn(o.id) } }, o.nome)))
+const chips = (l, atual, fn, trava) => h('div.chips', {}, ...l.map((o) => h('button.chip', { type: 'button', 'aria-pressed': String(o.id === atual), disabled: trava, 'aria-disabled': o.presa ? 'true' : undefined, onclick: () => { som.fx('clique'); o.presa ? aviso(o.presa) : fn(o.id) } }, o.presa ? '🔒 ' + o.nome : o.nome)))
 
 let pose = 0, parte = 'c1'
 const PARTES = [['c1', 'Cor'], ['c2', 'Detalhe'], ['pint', 'Pintura'], ['asa', 'Aerofólio'], ['neon', 'Neon'], ['num', 'Número'], ['buz', 'Buzina']]
@@ -245,7 +245,7 @@ function desenharSala() {
   $('cfg').replaceChildren(
     h('div.opc', {}, h('span', {}, 'Voltas'), chips(lst([1, 2, 3, 5]), cfg.voltas, (v) => muda({ voltas: v }), !dono)),
     h('div.opc', {}, h('span', {}, 'Bots'), chips(lst([0, 1, 3, 5, 7]), cfg.bots, (v) => muda({ bots: v }), !dono)),
-    h('div.opc', {}, h('span', {}, 'Nível'), chips(DIFICULDADES, cfg.dif, (v) => muda({ dif: v }), !dono)),
+    h('div.opc.nivel', {}, h('span', {}, 'Nível'), chips(niveis(liberou(comum), cfg.dif), cfg.dif, (v) => muda({ dif: v }), !dono)),
     h('div.opc', {}, h('span', {}, `${cfg.pistas.length} pista${cfg.pistas.length > 1 ? 's' : ''}`), dono && h('div.chips', {}, h('button.chip', { type: 'button', onclick: () => muda({ pistas: PISTAS.map((_, i) => i) }) }, 'Todas'), h('button.chip', { type: 'button', onclick: () => muda({ pistas: [...PISTAS.keys()].sort(() => Math.random() - 0.5).slice(0, 3) }) }, 'Sortear 3'))))
   const eue = eu(), faltam = gente.filter((j) => !j.pronto && !j.dono).length
   $('bComecar').textContent = dono ? 'Começar' : eue?.pronto ? 'Esperar' : 'Pronto!'
@@ -297,35 +297,47 @@ function desenharLoja(j, clima) {
 
 // ---------- carreira ----------
 const zero = { motor: 0, cambio: 0, pneu: 0, nitro: 0, casco: 0 }
-const carreira = { aberta: 0, medalhas: [], grana: DINHEIRO_INICIAL, up: zero, dif: 'normal', foto: null, ...guarda.ler('carreira', {}) }
+const viagem = (k, dif) => { const v = { aberta: 0, medalhas: [], grana: DINHEIRO_INICIAL, up: zero, dif, foto: null, ...guarda.ler(k, {}) }; v.duro = duros(v); return v }
+// Duas viagens separadas: a comum e a suprema, que abre quando a comum foi toda vencida no Difícil e recomeça do zero.
+const comum = viagem('carreira', 'normal'), suprema = viagem('carreira-suprema', 'supremo')
+let carreira = liberou(comum) && guarda.ler('na-suprema', false) ? suprema : comum
+const guardarViagem = () => { guarda.por(carreira === suprema ? 'carreira-suprema' : 'carreira', carreira); guarda.por('na-suprema', carreira === suprema) }
 let alvo = 0, avisoEtapa = ''
 const idxPista = (id) => PISTAS.findIndex((p) => p.id === id), MEDALHA = ['🥇', '🥈', '🥉']
+const ondeParou = () => Math.min(carreira.foto?.n ?? carreira.aberta, CARREIRA.length - 1)
+function mudarNivel(v) {
+  const antes = carreira; carreira = v === 'supremo' ? suprema : comum; carreira.dif = v
+  if (carreira !== antes) alvo = ondeParou()
+  guardarViagem(); desenharCarreira()
+}
 function abrirCarreira() {
-  alvo = Math.min(carreira.foto?.n ?? carreira.aberta, CARREIRA.length - 1); aba('carreira', 'paises'); desenharCarreira(); mostrar('carreira')
+  alvo = ondeParou(); aba('carreira', 'paises'); desenharCarreira(); mostrar('carreira')
 }
 function desenharCarreira() {
   if ($('garagem').parentNode !== $('lugarGar3')) { $('lugarGar3').append($('garagem')); desenharGaragem() }
   $('carGrana').textContent = dinheiro(carreira.grana)
-  const r = desenharPaises($('lugarPaises'), { ...carreira, meio: carreira.foto, alvo }, (i) => { alvo = i; desenharCarreira() }, (v) => { carreira.dif = v; guarda.por('carreira', carreira); desenharCarreira() })
+  const r = desenharPaises($('lugarPaises'), { ...carreira, meio: carreira.foto, alvo, livre: liberou(comum) }, (i) => { alvo = i; desenharCarreira() }, mudarNivel)
   $('bCorrer').disabled = r.presa; $('bCorrer').textContent = r.meio ? 'Continuar' : 'Correr!'
 }
 // Mapa de países: o mesmo quadro serve à carreira solo e à sala da dupla. Sem `escolhe`, só mostra (convidado).
 function desenharPaises(lugar, c, escolhe, mudaDif, emDupla) {
   if ($('paises').parentNode !== lugar) lugar.append($('paises'), $('etapa'))
-  const alvo = c.alvo, e = CARREIRA[alvo], presa = alvo > c.aberta, meio = c.meio?.n === alvo && c.meio.etapa > 0, lista = e.pistas.map(idxPista)
+  const alvo = c.alvo, e = CARREIRA[alvo], presa = alvo > c.aberta, meio = c.meio?.n === alvo && c.meio.etapa > 0, lista = e.pistas.map(idxPista), sup = c.dif === 'supremo', nd = c.duro.filter(Boolean).length, conta = `${nd} de ${CARREIRA.length}`
   demonstrar(lista[0])
-  $('paises').replaceChildren(...CARREIRA.map((x, i) => h('button' + (i > c.aberta ? '.presa' : ''), { type: 'button', 'aria-pressed': String(i === alvo), disabled: !escolhe, onclick: () => { som.fx('clique'); escolhe(i) } }, bandeirinha(x.pais), h('b', {}, x.nome), h('span', {}, i > c.aberta ? '🔒' : MEDALHA[c.medalhas[i] - 1] || (i === c.aberta ? '▶' : '')))))
+  $('paises').replaceChildren(...CARREIRA.map((x, i) => h('button' + (i > c.aberta ? '.presa' : ''), { type: 'button', 'aria-pressed': String(i === alvo), disabled: !escolhe, onclick: () => { som.fx('clique'); escolhe(i) } }, bandeirinha(x.pais), h('b', {}, x.nome), h('span', {}, i > c.aberta ? '🔒' : MEDALHA[c.medalhas[i] - 1] || (i === c.aberta ? '▶' : '')), c.duro[i] && h('span.duro', {}, '🔥'))))
   $('etapa').replaceChildren(
-    h('h3', {}, bandeirinha(e.pais), e.gp),
+    h('h3', {}, bandeirinha(e.pais), e.gp + (sup ? ' 👑' : '')),
     h('div.roteiro', {}, ...lista.map((i) => h('div', {}, desenhaTracado(h('canvas'), i, 120, 9), h('b', {}, PISTAS[i].nome), h('small', {}, PISTAS[i].lugar)))),
-    h('p.dica', {}, presa ? 'Passe pelos países anteriores para liberar.' : meio ? `${emDupla ? 'Vocês pararam' : 'Você parou'} na corrida ${Math.min(c.meio.etapa + 1, lista.length)} de ${lista.length}.` : alvo < c.aberta ? 'Já conquistado. Correr de novo paga metade do prêmio.' : emDupla ? `Os pontos somam. Passam as ${PASSA_DUPLA} melhores duplas.` : `Termine entre os ${PASSA} primeiros para seguir viagem.`, !presa && !meio && h('span.deles', {}, ` Rivais com ${nomePeca('motor', motorRival(alvo, c.dif))}.`)),
-    h('div.opc', {}, h('span', {}, 'Nível'), chips(DIFICULDADES, c.dif, mudaDif, !mudaDif)))
+    h('p.dica', {}, presa ? 'Passe pelos países anteriores para liberar.' : meio ? `${emDupla ? 'Vocês pararam' : 'Você parou'} na corrida ${Math.min(c.meio.etapa + 1, lista.length)} de ${lista.length}.` : alvo < c.aberta ? (c.livre && !sup ? 'Mundial conquistado! Toque em Supremo e recomece contra rivais bem mais fortes.' : sup ? 'Já conquistado. Correr de novo paga metade do prêmio.' : c.duro[alvo] ? `Passou no Difícil 🔥 Com os ${CARREIRA.length} países assim, o Supremo abre (${conta}).` : `Já conquistado. Passe também no Difícil para abrir o Supremo (${conta}).`) : emDupla ? `Os pontos somam. Passam as ${PASSA_DUPLA} melhores duplas.` : `Termine entre os ${PASSA} primeiros para seguir viagem.`, !presa && !meio && h('span.deles', {}, ` Rivais com ${nomePeca('motor', motorRival(alvo, c.dif))}.`)),
+    h('div.opc.nivel', {}, h('span', {}, 'Nível'), chips(DIFICULDADES.map((d) => ({ ...d, presa: d.id === 'supremo' && !c.livre && `🔒 O Supremo abre ao passar pelos ${CARREIRA.length} países no Difícil (${conta})` })), c.dif, mudaDif, !mudaDif)))
   return { presa, meio }
 }
 function correrEtapa() {
   const e = CARREIRA[alvo], foto = carreira.foto?.n === alvo ? carreira.foto : null
   som.fx('ok'); criar(true, { n: alvo, pistas: e.pistas.map(idxPista), voltas: 3, dif: carreira.dif, grana: carreira.grana, up: carreira.up, premio: alvo < carreira.aberta ? 0.5 : 1, foto })
 }
+const ABRIU = ' Nível Supremo liberado!'
+const fimDoMundo = (p, sup, titulo) => (p === 1 ? `${titulo} ${sup ? 'do Supremo' : titulo === 'Campeão' ? 'mundial' : 'mundiais'}!` : `${p}º do mundo!`) + (p > 1 ? ' Falta só o ouro.' : '')
 // Guarda a cada passo: dá para fechar o jogo no meio e continuar depois.
 function salvarCarreira(f, antes) {
   const j = eu(); if (!j || !sala?.carreira || !['oficina', 'resultado', 'final'].includes(f)) return
@@ -333,32 +345,37 @@ function salvarCarreira(f, antes) {
   if (f !== 'final') carreira.foto = { n: etapa, ...sala.foto() }
   else if (antes !== f) {
     carreira.foto = null
-    const p = [...estado.js].sort((a, b) => b.pts - a.pts || b.vit - a.vit).findIndex((x) => x.id === meuId) + 1, inedita = etapa === carreira.aberta
-    if (p <= PASSA) { carreira.medalhas[etapa] = Math.min(p, carreira.medalhas[etapa] || 9); if (inedita) carreira.aberta++ }
+    const p = [...estado.js].sort((a, b) => b.pts - a.pts || b.vit - a.vit).findIndex((x) => x.id === meuId) + 1, inedita = etapa === carreira.aberta, antesLivre = liberou(comum)
+    if (p <= PASSA) { carreira.medalhas[etapa] = Math.min(p, carreira.medalhas[etapa] || 9); if (inedita) carreira.aberta++; if (sala.carreira.duro) carreira.duro[etapa] = true }
     const prox = CARREIRA[etapa + 1]
-    avisoEtapa = p > PASSA ? `${p}º lugar. Precisa ficar entre os ${PASSA}: tente de novo!` : !prox ? (p === 1 ? 'Campeão mundial!' : `${p}º do mundo! Falta só o ouro.`) : inedita ? `${p}º lugar! Próximo país: ${prox.nome}` : `${p}º lugar!`
+    avisoEtapa = p > PASSA ? `${p}º lugar. Precisa ficar entre os ${PASSA}: tente de novo!` : !prox ? fimDoMundo(p, carreira === suprema, 'Campeão') : inedita ? `${p}º lugar! Próximo país: ${prox.nome}` : `${p}º lugar!`
+    if (!antesLivre && liberou(comum)) avisoEtapa += ABRIU
   }
-  guarda.por('carreira', carreira); verificar()
+  guardarViagem(); verificar()
 }
 
 // ---------- carreira em dupla ----------
 // O dono guarda a viagem e manda cópia ao parceiro a cada passo: na próxima vez, qualquer um dos dois pode abrir a sala.
 let doc = null, chaveVista = null
-const publicarDupla = (alvo) => { const d = doc || novaDupla(); Object.assign(sala.dupla, { aberta: d.aberta, medalhas: d.medalhas, dif: d.dif, meio: d.foto && { n: d.foto.n, etapa: d.foto.etapa }, alvo: alvo ?? Math.min(d.foto?.n ?? d.aberta, CARREIRA.length - 1) }) }
+const SUP = '|+' // a viagem suprema da dupla fica ao lado da comum
+const publicarDupla = (alvo) => { const d = doc || novaDupla(); Object.assign(sala.dupla, { livre: sala.dupla.sup || liberou(d), aberta: d.aberta, medalhas: d.medalhas, duro: d.duro, dif: d.dif, meio: d.foto && { n: d.foto.n, etapa: d.foto.etapa }, alvo: alvo ?? Math.min(d.foto?.n ?? d.aberta, CARREIRA.length - 1) }) }
 function cuidarDupla(f, antes) {
   const gente = estado.js.filter((j) => !j.bot), k = gente.length === 2 ? chaveDupla(gente[0].nome, gente[1].nome) : null
+  const { n: atual, dura, duro } = estado.dupla, abriu = dura && !liberou({ duro }) && liberou({ duro: CARREIRA.map((_, i) => i === atual || duro[i]) }) // antes de somar o país que acabou agora
   if (!sala) { // convidado: mostra a cópia que tem, caso seja mais nova
     const c = estado.dupla.chave
     if (c && c !== chaveVista) { chaveVista = c; const d = lerDupla(c); if (d) manda({ t: 'dupla', k: c, d }) }
   } else if (f === 'sala') {
-    if (sala.dupla.chave !== k) { sala.dupla.chave = k; doc = k ? lerDupla(k) || novaDupla() : null; publicarDupla(); sala.avisar(); if (k) aba('sala', 'pistas') }
+    if (sala.dupla.sup && !(k && liberou(lerDupla(k) || novaDupla()))) sala.dupla.sup = false
+    const ch = k && sala.dupla.sup ? k + SUP : k
+    if (sala.dupla.chave !== ch) { sala.dupla.chave = ch; doc = ch ? lerDupla(ch) || Object.assign(novaDupla(), sala.dupla.sup && { dif: 'supremo' }) : null; publicarDupla(); sala.avisar(); if (k) aba('sala', 'pistas') }
   } else if (doc && sala.carreira) {
     const n = sala.carreira.n
     for (const j of gente) doc.pil[nomeChave(j.nome)] = { grana: j.grana, up: { ...j.up } }
     if (f === 'oficina' || f === 'resultado') doc.foto = { n, ...sala.foto() }
     if (f === 'final' && antes !== f) {
       const p = duplas(estado.js).findIndex((d) => d.eq === 0) + 1; doc.foto = null
-      if (p <= PASSA_DUPLA) { doc.medalhas[n] = Math.min(p, doc.medalhas[n] || 9); if (n === doc.aberta) doc.aberta++ }
+      if (p <= PASSA_DUPLA) { doc.medalhas[n] = Math.min(p, doc.medalhas[n] || 9); if (n === doc.aberta) doc.aberta++; if (sala.carreira.duro) doc.duro = CARREIRA.map((_, i) => i === n || !!doc.duro[i]) }
       publicarDupla()
     }
     if (f !== 'corrida') { doc.seq++; guardarDupla(sala.dupla.chave, doc); sala.todos({ t: 'dupla', k: sala.dupla.chave, d: doc }) }
@@ -366,7 +383,8 @@ function cuidarDupla(f, antes) {
   if (f === 'final' && antes !== f) {
     const p = duplas(estado.js).findIndex((d) => d.eq === 0) + 1, prox = CARREIRA[estado.dupla.n + 1]
     if (p <= PASSA_DUPLA) ganhar('amigos')
-    avisoEtapa = p > PASSA_DUPLA ? `${p}º lugar. Precisam ficar entre as ${PASSA_DUPLA} melhores: tentem de novo!` : prox ? `${p}º lugar! Próximo país: ${prox.nome}` : p === 1 ? 'Campeões mundiais!' : `${p}º do mundo! Falta só o ouro.`
+    avisoEtapa = p > PASSA_DUPLA ? `${p}º lugar. Precisam ficar entre as ${PASSA_DUPLA} melhores: tentem de novo!` : prox ? `${p}º lugar! Próximo país: ${prox.nome}` : fimDoMundo(p, estado.dupla.dif === 'supremo', 'Campeões')
+    if (abriu && p <= PASSA_DUPLA) avisoEtapa += ABRIU
     verificar()
   }
 }
@@ -375,7 +393,7 @@ function receberDupla(m) { // o parceiro tinha uma cópia mais nova
   doc = d; guardarDupla(m.k, d); publicarDupla(); sala.avisar()
 }
 function desenharSalaDupla(du, gente) {
-  const dono = souDono(), pronta = dono && !!du.chave, r = desenharPaises($('lugarPistas'), du, pronta && ((i) => { publicarDupla(i); sala.avisar() }), pronta && ((v) => { doc.dif = v; publicarDupla(du.alvo); sala.avisar() }), true)
+  const dono = souDono(), pronta = dono && !!du.chave, r = desenharPaises($('lugarPistas'), du, pronta && ((i) => { publicarDupla(i); sala.avisar() }), pronta && ((v) => { const sup = v === 'supremo'; const mudou = sup !== sala.dupla.sup; sala.dupla.sup = sup; if (mudou) cuidarDupla('sala'); doc.dif = v; publicarDupla(mudou ? undefined : du.alvo); sala.avisar() }), true)
   const outro = gente.find((j) => j.id !== meuId), eue = eu()
   $('bComecar').disabled = dono && (!pronta || r.presa); $('bComecar').textContent = dono ? (r.meio ? 'Continuar' : 'Correr!') : eue?.pronto ? 'Esperar' : 'Pronto!'
   $('salaDica').textContent = !outro ? 'Chame sua dupla em Pilotos' : dono ? (outro.pronto ? `${outro.nome} está pronto!` : `Dupla com ${outro.nome}`) : eue?.pronto ? `Esperando ${outro.nome}` : `Dupla com ${outro.nome}`
@@ -389,9 +407,9 @@ function correrDupla() {
 let vista = CONQUISTAS[0].id
 quandoGanhar((c) => { som.fx('chegada'); const d = h('div.conq', {}, h('span', {}, c.ic), h('div', {}, h('small', {}, 'Conquista!'), c.nome)); $('avisos').append(d); setTimeout(() => d.remove(), 4200) })
 function verificar() { // olha o que já foi conquistado na carreira, sozinho ou em dupla
-  const longe = Math.max(carreira.aberta, maisLonge())
-  if (longe >= 1) ganhar('estrada'); if (longe >= 4) ganhar('meio'); if (carreira.medalhas[CARREIRA.length - 1] === 1) ganhar('campeao')
-  if (CARREIRA.every((_, i) => carreira.medalhas[i] === 1)) ganhar('ouro')
+  const longe = Math.max(comum.aberta, suprema.aberta, maisLonge()), fim = CARREIRA.length - 1, algum = (f) => f(comum) || f(suprema)
+  if (longe >= 1) ganhar('estrada'); if (longe >= 4) ganhar('meio'); if (algum((c) => c.medalhas[fim] === 1)) ganhar('campeao'); if (suprema.medalhas[fim] === 1) ganhar('supremo')
+  if (algum((c) => CARREIRA.every((_, i) => c.medalhas[i] === 1))) ganhar('ouro')
   const j = eu(); if (!j || estado.relogio) return
   if (j.grana >= 5000) ganhar('cofre'); const nv = Object.values(j.up); if (nv.some((n) => n >= NIVEL_MAX)) ganhar('topo'); if (nv.every((n) => n >= NIVEL_MAX)) ganhar('sonho')
 }

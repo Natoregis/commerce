@@ -24,18 +24,39 @@ export class Gravador {
 }
 
 export class Fantasma {
-  constructor(f, volta) {
-    Object.assign(this, { nome: f.nome, look: f.look, tempo: f.tempo, volta }); this.a = []
+  // corrida = { L, voltas }: o fantasma de uma volta só é repetido, sem salto, para dar a corrida inteira
+  constructor(f, corrida) {
+    Object.assign(this, { nome: f.nome, look: f.look, tempo: f.tempo, volta: !!corrida }); this.a = []
     let d = -INICIO
     for (let i = 0; i < f.q.length; i += TAM) {
       const v = [0, 1, 2, 3, 4].map((k) => ABC.indexOf(f.q[i + k])); d += (v[0] * B + v[1]) * PASSO
       const m = v[2] * B + v[3]; this.a.push([d, (m >> 3) / 150 - 3, v[4] * 20, ((m & 7) >> 1) - 1, m & 1])
     }
+    if (corrida) this.emendar(corrida)
+  }
+  // Larga parado como você, faz a volta gravada e, ao cruzar a linha, segue para a próxima no mesmo embalo.
+  emendar({ L, voltas }) {
+    const T = this.tempo, ARRANCA = 4, GRID = 300, r = this.a, fim = r.length - 1
+    const le = (t) => { const p = Math.min(fim - 1, Math.max(0, Math.floor(t * HZ))), f = Math.min(1, t * HZ - p), k = (i) => r[p][i] + (r[p + 1][i] - r[p][i]) * f; return [k(0), k(1), k(2), r[p][3], r[p][4]] }
+    const parado = (r[Math.min(fim, 4)][0] - r[0][0]) * (HZ / 4) < 4000 // a volta gravada saiu do grid
+    const d0 = parado ? 0 : le(0)[0], esc = L / (le(T)[0] - d0), [, xf, yf] = le(T)
+    // se a volta gravada tem a arrancada, nas seguintes ele já chega embalado: tira a arrancada e estica o resto para dar o mesmo tempo
+    const vel = (t) => (le(t + 0.25)[0] - le(t)[0]) * 4; let emb = 0; if (parado) while (emb < 6 && vel(emb) < 9500) emb += 0.25
+    const ve = parado ? vel(emb) : 1, te = parado ? le(emb)[0] / ve : 0, corta = emb - te
+    const perde = parado ? 0 : ARRANCA / 2, total = T * voltas + perde
+    this.a = []
+    for (let i = 0; i <= Math.ceil(total * HZ) + HZ * 2; i++) {
+      const t = i / HZ, s = parado ? t : t < ARRANCA ? (t * t) / (2 * ARRANCA) : t - perde // sem grid gravado, acelera do zero em 4 s
+      const n = Math.floor(s / T + 1e-9), u = Math.max(0, s - n * T), w = n && parado ? (u * (T - corta)) / T : u, q = le(n && parado ? w + corta : u), d = (n && w < te ? ve * w : q[0] - d0) * esc
+      if (!n && !parado) { const j = Math.max(0, 1 - t / 3); q[0] = d - GRID * j; q[1] += (0.42 - q[1]) * j }
+      else q[0] = n * L + d
+      if (n && u < 1) { q[1] = xf + (q[1] - xf) * u; q[2] = yf * (1 - u) + q[2] * u } // emenda a posição na pista
+      this.a.push(q)
+    }
   }
   em(t) { // onde ele estava no tempo t; nada depois que ele termina
     const i = Math.floor(t * HZ), p = this.a[Math.max(0, i)], q = this.a[i + 1]
     if (t <= 0) return { dist: this.a[0][0], x: this.a[0][1], y: 0, v: 0, dir: 0, nitro: 0 }
-    if (this.volta && !q) { const n = this.a.length - 1, z = this.a[n], v = (z[0] - this.a[n - 1][0]) * HZ; return { dist: z[0] + v * (t - n / HZ), x: z[1], y: 0, v, dir: 0, nitro: 0 } } // segue adiante até você fechar a sua volta
     if (!p || !q) return null
     const f = t * HZ - i, m = (k) => p[k] + (q[k] - p[k]) * f
     return { dist: m(0), x: m(1), y: m(2), v: (q[0] - p[0]) * HZ, dir: p[3], nitro: p[4] }

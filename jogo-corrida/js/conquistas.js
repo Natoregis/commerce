@@ -24,6 +24,7 @@ export const CONQUISTAS = [
   { id: 'meio', ic: '✈️', nome: 'Meio mundo', desc: 'Chegue aos Estados Unidos na carreira.' },
   { id: 'campeao', ic: '🌍', nome: 'Campeão mundial', desc: 'Vença a final mundial da carreira.' },
   { id: 'ouro', ic: '🥇', nome: 'Só ouro', desc: 'Ganhe ouro em todos os países da carreira.' },
+  { id: 'supremo', ic: '👑', nome: 'Supremo', desc: 'Vença a final mundial no nível Supremo.' },
 ]
 const CHAVE = 'copa-nitro-conquistas'
 let C = {}

@@ -1,7 +1,7 @@
 // Pista pseudo-3D no estilo 16-bit: a estrada é uma pilha de faixas projetadas de perto para longe.
 import { SEG, ROAD } from './tracks.js'
 import { mod } from './physics.js'
-import { sprite, spriteCarro, fundo, tela, tom, FUNDO_W, FUNDO_H, CARRO_W, CARRO_H } from './sprites.js'
+import { sprite, spriteCarro, fundo, tela, tom, FUNDO_W, FUNDO_H, CARRO_W, CARRO_H, canos, fogo, FOGO_W, FOGO_H, FOGO_N } from './sprites.js'
 
 const VISAO = 170, CAM_H = 1050, CAM_D = 0.84, FRENTE = 1120
 const CARRO_MUNDO = 470 // largura do sprite inteiro, com folga lateral
@@ -228,17 +228,18 @@ export class Tela {
     if (o.look.neon) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 + Math.sin(this.t * 6) * 0.08; g.fillStyle = o.look.neon; g.beginPath(); g.ellipse(x, y, sh * 1.18, h * 0.13, 0, 0, 7); g.fill(); g.restore() }
     g.save(); g.globalAlpha *= 0.42; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y - 1, sh, h * 0.08, 0, 0, 7); g.fill(); g.restore()
     const giro = (o.dir || 0) * 3, e = Math.round(giro) + (o.risca && Math.abs(giro) > 1.4 ? Math.sign(giro) : 0) // derrapando, vira um pouco mais
-    const im0 = spriteCarro(o.look, Math.max(-4, Math.min(4, e)), o.freio, o.dano), im = o.fantasma ? palido(im0) : im0
+    const passo = Math.max(-4, Math.min(4, e)), im0 = spriteCarro(o.look, passo, o.freio, o.dano, false, o.vel > 1500 ? (this.t * 24 | 0) & 1 : 0), im = o.fantasma ? palido(im0) : im0
     const pulo = o.y ? 0 : Math.sin(this.t * 42 + x) * (o.vel > 1500 ? 0.45 : 0)
     const X = Math.round(x - w / 2), Y = Math.round(y - h - sobe + pulo), some = Math.max(0, y - sobe - corte)
     g.imageSmoothingEnabled = w < CARRO_W * 0.85 // reduzido sem suavizar, o carro perde linhas do desenho
     if (some < h) g.drawImage(im, 0, 0, CARRO_W, CARRO_H * (1 - some / h), X, Y, Math.round(w), Math.round(h * (1 - some / h)))
     g.imageSmoothingEnabled = false
     const B = y - sobe
-    if (o.nitro && w > 8) for (const l of o.look.car === 'cometa' ? [0] : [-0.18, 0.18]) {
-      const c = w * (0.12 + Math.random() * 0.12); g.fillStyle = '#2a9dff'; g.beginPath(); g.ellipse(x + l * w, B - h * 0.1, w * 0.06, c, 0, 0, 7); g.fill()
-      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x + l * w, B - h * 0.13, w * 0.03, c * 0.5, 0, 0, 7); g.fill()
+    if (o.freio && w > 14) { // a luz de freio ilumina em volta
+      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= 0.2; g.fillStyle = '#ff2a1a'
+      for (const l of o.look.car === 'cometa' ? [0] : [-0.27, 0.27]) { g.beginPath(); g.ellipse(x + l * w, B - h * 0.27, w * 0.13, h * 0.15, 0, 0, 7); g.fill() } g.restore()
     }
+    if ((o.nitro || o.estalo) && w > 8) this.fogo(o, passo, x, B, w, h)
     if (o.escudo) { g.save(); g.globalAlpha = 0.28 + Math.sin(this.t * 9) * 0.1; g.fillStyle = '#5cf0ff'; g.beginPath(); g.ellipse(x, B - h * 0.42, w * 0.52, h * 0.62, 0, 0, 7); g.fill(); g.globalAlpha = 0.9; g.strokeStyle = '#d8fbff'; g.lineWidth = 1; g.stroke(); g.restore() }
     if (o.pulso && w > 8) { g.strokeStyle = '#ffe45c'; g.lineWidth = 1; for (let i = 0; i < 3; i++) { g.beginPath(); let a = x + (Math.random() - 0.5) * w * 0.8, b = B - h; g.moveTo(a, b); for (let j = 0; j < 4; j++) { a += (Math.random() - 0.5) * w * 0.25; b += h * 0.28; g.lineTo(a, b) } g.stroke() } }
     if (o.emo && w > 8) { // emoji num balão, com um pulinho ao aparecer
@@ -254,6 +255,16 @@ export class Tela {
     }
   }
 
+  // Fogo do escapamento: labaredas que mudam a cada instante e clareiam o chão. Num estalo, só uma chama curta.
+  fogo(o, passo, x, B, w, h) {
+    const g = this.g, e = w / CARRO_W, forca = o.nitro ? 1 : 0.5, q = this.t * 22 | 0
+    g.save(); g.globalCompositeOperation = 'lighter'; const al = g.globalAlpha; g.globalAlpha = al * (0.42 + Math.random() * 0.16) * forca
+    g.translate(x, B + h * 0.04); g.scale(1, 0.32); const luz = g.createRadialGradient(0, 0, 0, 0, 0, w * 0.56); luz.addColorStop(0, '#ff8a2a'); luz.addColorStop(0.5, '#ff7a1a55'); luz.addColorStop(1, '#ff7a1a00'); g.fillStyle = luz; g.fillRect(-w * 0.56, -w * 0.56, w * 1.12, w * 1.12); g.restore()
+    canos(o.look, passo).forEach(([cx, cy], i, l) => {
+      const im = fogo((q + i * 2) % FOGO_N), k = e * (l.length > 2 ? 0.72 : l.length > 1 ? 0.9 : 1.15), lw = Math.max(2, FOGO_W * k), lh = FOGO_H * k * forca * (0.85 + Math.random() * 0.3)
+      g.drawImage(im, Math.round(x - w / 2 + cx * e - lw / 2), Math.round(B - h + cy * e - 1), Math.round(lw), Math.round(lh))
+    })
+  }
   farol() {
     if (!this.euW) return
     const g = this.g, x = this.euX, y = this.euY - this.euW * 0.3
@@ -270,6 +281,7 @@ export class Tela {
       const l = r() < 0.5 ? -1 : 1
       if (tipo === 'fumaca') this.pts.push({ x: x + l * w * 0.32, y: y - 3, vx: l * r() * 30, vy: -10 - r() * 20, t: 0.5, m: 0.5, r: 2 + r() * 4, cr: 14, c: '#d9dbe2' })
       if (tipo === 'terra') this.pts.push({ x: x + l * w * 0.32, y: y - 2, vx: l * r() * 60, vy: -40 - r() * 60, g: 220, t: 0.45, m: 0.45, r: 1 + r() * 2, c: tom(this.p.def.cor.chao[1], -0.2) })
+      if (tipo === 'brasa') this.pts.push({ x: x + (r() - 0.5) * w * 0.5, y: y + 2, vx: l * r() * 50, vy: 20 + r() * 70, g: -60, t: 0.4, m: 0.4, r: 1 + r() * 2, c: ['#ffd23f', '#ff8a1f', '#e8391a'][(r() * 3) | 0] })
       if (tipo === 'faisca') this.pts.push({ x: x + l * w * 0.4 * r(), y: y - w * 0.2, vx: (r() - 0.5) * 220, vy: -60 - r() * 120, g: 380, t: 0.5, m: 0.5, r: 1, c: r() < 0.5 ? '#ffe45c' : '#ff9a3a' })
       if (tipo === 'lasca') this.pts.push({ x: x + (r() - 0.5) * w, y: y - w * 0.3, vx: (r() - 0.5) * 260, vy: -90 - r() * 150, g: 420, t: 0.9, m: 0.9, r: 2 + r() * 3, c: r() < 0.5 ? '#c99355' : '#7a4d22' })
       if (tipo === 'grana') this.pts.push({ x: x + (r() - 0.5) * w * 0.6, y: y - w * 0.3, vx: (r() - 0.5) * 120, vy: -90 - r() * 90, g: 260, t: 0.6, m: 0.6, r: 2, c: r() < 0.5 ? '#ffc81f' : '#ffeb8a' })

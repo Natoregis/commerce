@@ -1,6 +1,6 @@
 // Regras da sala. Roda só no aparelho de quem criou (o "anfitrião"), que decide tudo:
 // quem pegou cada item, dinheiro, ordem de chegada, pontos e bots.
-import { montarPista, PISTAS } from './tracks.js'
+import { montarPista, PISTAS, leva } from './tracks.js'
 import { nomeChave } from './dupla.js'
 import { novoCarro, passo, entreCarros, pilotar, mod } from './physics.js'
 import { EMOJIS, CARS, CORES, PINTURAS, ASAS, NEONS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, PONTOS, PREMIO, VALOR, DINHEIRO_INICIAL, MAX_JOGADORES, NOMES_BOT, RIVAIS, DIFICULDADES, nivelDe, rivais, gastar, limparNome, limparVisual } from './data.js'
@@ -18,7 +18,7 @@ export class Sala {
   // enviar(pid, msg, rapido) entrega para um participante. 'eu' é o próprio anfitrião.
   constructor({ codigo, enviar, chutar, mudou, solo, extra, entrou, dupla }) {
     Object.assign(this, { codigo, enviar, chutar, mudou, solo, extra, entrou }) // extra(pid, m): recordes, fantasmas e carreira em dupla
-    if (dupla) this.dupla = { chave: null, aberta: 0, medalhas: [], dif: 'normal', alvo: 0, meio: null }
+    if (dupla) this.dupla = { chave: null, aberta: 0, medalhas: [], duro: [], dif: 'normal', alvo: 0, meio: null, sup: false, livre: false }
     this.fase = 'sala'; this.js = []; this.prox = 1; this.con = new Map() // pid -> jogador
     this.cfg = { pistas: ['orla', 'paulista', 'roma', 'neon', 'final'].map((id) => PISTAS.findIndex((p) => p.id === id)).sort((a, b) => a - b), voltas: 3, bots: solo ? 7 : 3, dif: 'normal' }
     this.etapa = 0; this.ultimo = null
@@ -32,7 +32,7 @@ export class Sala {
 
   publico() {
     return {
-      t: 'estado', codigo: this.codigo, fase: this.fase, cfg: this.cfg, etapa: this.etapa, pistas: this.ordem || this.cfg.pistas, ultimo: this.ultimo, relogio: !!this.relogio, dupla: this.dupla && { ...this.dupla, n: this.carreira?.n ?? -1 }, prazo: this.prazo ? Math.max(0, Math.round((this.prazo - Date.now()) / 1000)) : 0,
+      t: 'estado', codigo: this.codigo, fase: this.fase, cfg: this.cfg, etapa: this.etapa, pistas: this.ordem || this.cfg.pistas, ultimo: this.ultimo, relogio: !!this.relogio, dupla: this.dupla && { ...this.dupla, n: this.carreira?.n ?? -1, dura: !!this.carreira?.duro }, prazo: this.prazo ? Math.max(0, Math.round((this.prazo - Date.now()) / 1000)) : 0,
       js: this.js.map((j) => ({ id: j.id, nome: j.nome, look: j.look, tire: j.tire, up: j.up, grana: j.grana, pts: j.pts, vit: j.vit, pronto: j.pronto, bot: !!j.bot, on: j.on, dono: j.dono, espera: j.espera, eq: j.eq })),
     }
   }
@@ -150,7 +150,8 @@ export class Sala {
   // `pil` (nome -> dinheiro e peças) liga o modo dupla: os dois amigos somam pontos contra 3 duplas de bots.
   // `foto` retoma uma etapa parada no meio.
   comecarEtapa({ n, pistas, dif, voltas, grana, up, pil, premio = 1, foto }) {
-    this.carreira = { n, premio }; this.cfg.dif = dif; this.cfg.voltas = voltas; this.cfg.bots = 7; this.ajustarBots()
+    this.carreira = { n, premio, duro: dif === 'dificil' && !(foto?.etapa > 0 && foto.duro === false) }; // duro: o país inteiro no Difícil
+     this.cfg.dif = dif; this.cfg.voltas = voltas; this.cfg.bots = 7; this.ajustarBots()
     this.ordem = pistas; this.etapa = 0; this.ultimo = null; this.mul = rivais(n, dif).mul
     const gente = this.js.filter((j) => !j.bot), verba = rivais(n, dif).verba
     for (const j of gente) { const q = pil ? pil[nomeChave(j.nome)] : { grana, up }; Object.assign(j, { grana: q?.grana ?? DINHEIRO_INICIAL, up: { ...zeradas(), ...q?.up }, pts: 0, vit: 0 }) }
@@ -162,7 +163,7 @@ export class Sala {
     let b = 0; for (const j of this.js) j.eq = !pil ? undefined : j.bot ? 1 + (b++ >> 1) : 0
     if (this.etapa >= pistas.length) { this.fase = 'final'; this.avisar() } else this.oficina()
   }
-  foto() { return { etapa: this.etapa + (this.fase === 'resultado' ? 1 : 0), js: this.js.map((j) => ({ bot: !!j.bot, nome: j.nome, look: j.look, up: j.up, pts: j.pts, vit: j.vit })) } }
+  foto() { return { duro: this.carreira?.duro, etapa: this.etapa + (this.fase === 'resultado' ? 1 : 0), js: this.js.map((j) => ({ bot: !!j.bot, nome: j.nome, look: j.look, up: j.up, pts: j.pts, vit: j.vit })) } }
   oficina() {
     this.fase = 'oficina'; this.c = null
     while (this.js.length > MAX_JOGADORES && this.js.some((j) => j.bot)) this.tirarBot() // alguém entrou no meio da corrida
@@ -204,7 +205,7 @@ export class Sala {
       const c = novoCarro(j, i, pista.def.clima)
       if (j.bot) {
         const e = RIVAIS[j.nome] || {}, acertou = Math.random() < (e.gasta?.[0] === 'cambio' ? dif.larga * 1.5 : dif.larga)
-        c.acertou = acertou
+        c.acertou = acertou; c.st.vmax *= dif.preparo || 1
         this.c.bots.set(j.id, { c, inp: {}, b: { hab: num(dif.hab[0] + (dif.hab[1] - dif.hab[0]) * j.bot.hab + (e.hab || 0), 0.2, 1.1, 1), mul: mul - j.bot.var, freia: dif.freia + (e.freia || 0), nitro: dif.nitro * (e.nitro || 1), busca: dif.busca, espera: dif.espera, largada: acertou ? 0 : Math.random() * 0.5 } })
       }
       this.c.est.set(j.id, { dist: c.dist, x: c.x, v: 0, y: 0, dir: 0, f: 0 })
@@ -225,10 +226,11 @@ export class Sala {
     if (![dist, x, v, y, dir, f].every(Number.isFinite)) return
     Object.assign(c.est.get(j.id), { dist, x: num(x, -3, 3, 0), v: num(v, 0, 20000, 0), y, dir, f: f | 0 })
   }
-  // Quem passa primeiro leva. O item some para todo mundo que ainda está nessa volta e reaparece para a volta seguinte.
+  // Quem passa primeiro leva. O item some para todo mundo e reaparece na volta seguinte; o dinheiro, só na última.
   pega(j, i, volta) {
     const c = this.c, o = c?.pista.objs[i]
     if (!o || volta < 0 || volta > c.voltas || !c.est.has(j.id)) return
+    volta = leva(o, volta, c.voltas)
     if ((c.pego.get(i) ?? -1) >= volta) return
     c.pego.set(i, volta)
     const m = { t: 'pego', i, v: volta, id: j.id }
