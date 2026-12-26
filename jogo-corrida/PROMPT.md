@@ -42,7 +42,7 @@ Crie um jogo de corrida multiplayer completo para navegador, no estilo dos clás
 - Paletes que derrubam a velocidade, só nas pistas 4 e 5, sempre com uma faixa livre.
 - Óleo em algumas pistas: a tela fica borrada e respingada por uns 3 segundos e o carro escorrega.
 - Também: gelo, poças, rampas para saltar, faixas turbo, cilindro de nitro, caixa de ferramentas que conserta e saco de dinheiro.
-- Caixa surpresa com galão de óleo, pulso que corta o motor de quem está à frente, escudo, turbo e ímã. Quem está atrás recebe itens melhores.
+- Caixa surpresa com galão de óleo (a mancha pega só o primeiro carro que passar e some), pulso que corta o motor de quem está à frente, escudo, turbo e ímã. Quem está atrás recebe itens melhores.
 - Vácuo atrás de outro carro, batidas, dano que reduz a velocidade e largada perfeita.
 
 **Controles**

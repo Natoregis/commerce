@@ -88,6 +88,7 @@ export class Sala {
       case 'st': this.estado(j, m.s); break
       case 'pega': this.pega(j, m.i | 0, m.v | 0); break
       case 'usar': this.usar(j); break
+      case 'pisou': this.pisou(j.id, m.n); break
       case 'buz': this.todos({ t: 'buz', id: j.id, n: j.look.buz }); break
       case 'volta': if (this.c?.est.has(j.id) && Number.isFinite(m.v)) this.c.volta.set(j.id, Math.min(m.v, this.c.volta.get(j.id) ?? 1e9)); break
       case 'rec': case 'fan': case 'dupla': this.extra?.(pid, m); break
@@ -244,13 +245,19 @@ export class Sala {
     if (!item || !e || c.t < 0) return
     c.itens.delete(j.id)
     const m = { t: 'usou', id: j.id, item }
-    if (item === 'oleo') { m.d = Math.round(e.dist - 700); m.x = +e.x.toFixed(2); m.n = c.manchas++; c.derr = [...(c.derr || []).slice(-11), { dist: m.d, x: m.x, id: j.id }] }
+    if (item === 'oleo') { m.d = Math.round(e.dist - 700); m.x = +e.x.toFixed(2); m.n = c.manchas++; c.derr = [...(c.derr || []).slice(-11), { dist: m.d, x: m.x, n: m.n }] }
     if (item === 'pulso') { const cl = this.classificacao(), k = cl.indexOf(j.id); const alvo = cl.slice(0, k).reverse().find((id) => !this.fim(id) && (j.eq === undefined || this.achar(id)?.eq !== j.eq)); /* nunca no parceiro de dupla */ if (alvo) m.alvo = alvo }
     this.todos(m)
     const b = c.bots.get(j.id)
     if (b) { b.c.item = null; if (item === 'escudo') b.c.escudoT = 8; if (item === 'turbo') b.c.nitroT = 2; if (item === 'ima') b.c.imaT = 8 }
     const a = m.alvo && c.bots.get(m.alvo)
     if (a && a.c.escudoT <= 0) a.c.pulsoT = 1.8
+  }
+  // Óleo derramado vale para um carro só: quem a sala vir primeiro escorrega, e a mancha some para todos.
+  pisou(id, n) {
+    const c = this.c, i = c?.est.has(id) ? (c.derr || []).findIndex((m) => m.n === n) : -1; if (i < 0) return
+    c.derr.splice(i, 1); this.todos({ t: 'limpou', id, n })
+    const b = c.bots.get(id); if (b && b.c.escudoT <= 0) b.c.oleoT = 2.6
   }
   fim(id) { return this.c.fins.find((f) => f.id === id) }
   classificacao() {
@@ -316,7 +323,7 @@ export class Sala {
           const ev = (tipo, d) => { if (tipo === 'pega') this.pega(j, d.o.i, d.volta) }
           const antes = k.dist
           passo(k, b.inp, h, c.pista, ev); entreCarros(k, carros, h, ev)
-          for (const m of c.derr || []) { const rel = mod(m.dist - antes, c.pista.L); if (m.id !== id && rel < k.v * h && Math.abs(m.x - k.x) < 0.28 && k.y < 200 && k.escudoT <= 0) k.oleoT = 2.6 }
+          if (!chegou) for (const m of [...(c.derr || [])]) if (mod(m.dist - antes, c.pista.L) < k.v * h && Math.abs(m.x - k.x) < 0.28 && k.y < 200) this.pisou(id, m.n)
           if (k.item && (k.usarEm -= h) <= 0) this.usar(j)
           if (!chegou && k.dist >= c.voltas * c.pista.L) this.chegou(j, c.t)
         }

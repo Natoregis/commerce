@@ -57,6 +57,10 @@ export class Corrida {
     }
     if (m.t === 'pego') this.foiPego(m)
     if (m.t === 'usou') this.foiUsado(m)
+    if (m.t === 'limpou') {
+      this.manchas = this.manchas.filter((q) => q.n !== m.n)
+      if (this.c && m.id === this.eu.id) { if (this.c.escudoT > 0) som.fx('escudo'); else { this.c.oleoT = 2.8; this.evento('oleo') } }
+    }
     if (m.t === 'chegou') {
       this.fins.push(m)
       if (m.limite && !this.fimT && !this.relogio) this.fimT = this.t + m.limite
@@ -79,7 +83,7 @@ export class Corrida {
   }
   foiUsado(m) {
     const meu = this.eu && m.id === this.eu.id, c = this.c
-    if (m.item === 'oleo') { this.manchas.push({ dist: m.d, x: m.x }); if (this.manchas.length > 12) this.manchas.shift(); if (meu) som.fx('oleo') }
+    if (m.item === 'oleo') { this.manchas.push({ dist: m.d, x: m.x, n: m.n }); if (this.manchas.length > 12) this.manchas.shift(); if (meu) som.fx('oleo') }
     if (meu) {
       this.item(null)
       if (m.item === 'escudo') { c.escudoT = 8; som.fx('escudo') }
@@ -119,8 +123,8 @@ export class Corrida {
     const antes = c.dist, ev = (a, b) => this.evento(a, b)
     passo(c, i, h, this.pista, ev); i.nitro = false
     entreCarros(c, [...this.outros.values()], h, ev)
-    for (const m of this.manchas) if (mod(m.dist - antes, this.pista.L) < c.dist - antes && Math.abs(m.x - c.x) < 0.28 && c.y < 200) { if (c.escudoT > 0) som.fx('escudo'); else { c.oleoT = 2.8; this.evento('oleo') } }
     if (this.acabei) return
+    for (const m of this.manchas) if (!m.foi && mod(m.dist - antes, this.pista.L) < c.dist - antes && Math.abs(m.x - c.x) < 0.28 && c.y < 200) { m.foi = true; this.manda({ t: 'pisou', n: m.n }) } // a sala confirma se fui o primeiro
     const v = Math.floor(c.dist / this.pista.L)
     if (v > this.volta) {
       const tv = this.t - this.iniVolta; this.iniVolta = this.t; this.volta = v

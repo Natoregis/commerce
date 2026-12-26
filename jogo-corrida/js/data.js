@@ -49,7 +49,7 @@ export const COMPOSTOS = [
 
 // Itens da caixa surpresa.
 export const ITENS = {
-  oleo:   { nome: 'Galão de óleo', desc: 'Derrama óleo atrás de você' },
+  oleo:   { nome: 'Galão de óleo', desc: 'Derrama óleo atrás de você: pega o primeiro que passar' },
   pulso:  { nome: 'Pulso',         desc: 'Corta o motor de quem está logo à frente' },
   escudo: { nome: 'Escudo',        desc: 'Protege de óleo, palete e pulso' },
   turbo:  { nome: 'Turbo',         desc: 'Sopro de nitro grátis' },
