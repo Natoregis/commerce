@@ -6,6 +6,7 @@ import { som } from './audio.js'
 import { ITENS, EMOJIS } from './data.js'
 import { Chegada } from './chegada.js'
 import { Gravador } from './fantasma.js'
+import { leva } from './tracks.js'
 import { VOLTAS_RANK } from './recordes.js'
 import { ganhar, somar } from './conquistas.js'
 
@@ -21,7 +22,7 @@ export class Corrida {
   constructor({ tela, pista, eu, js, voltas, manda, recorde, relogio, fantasma, aoGravar }) {
     Object.assign(this, { tela, pista, voltas, manda, recorde, relogio, fantasma, aoGravar })
     this.js = new Map(js.map((j) => [j.id, j])); this.eu = eu
-    this.outros = new Map(); this.fins = []; this.pego = new Map(); this.manchas = []; this.palQ = new Map()
+    this.outros = new Map(); this.fins = []; this.pego = new Map(); this.manchas = []; this.palQ = new Map(); this.pipoco = new Map()
     this.toques = []; this.t = -99; this.buzT = this.emoT = -1e9; this.emo = new Map(); this.chegada = new Chegada(pista.L * voltas); this.acum = 0; this.envio = 0; this.pedidos = new Map(); this.melhor = 0; this.iniVolta = 0; this.volta = 0; this.ganho = 0
     js.forEach((j, i) => { const c = novoCarro(j, i, pista.def.clima); if (eu && j.id === eu.id) this.c = c; else this.outros.set(j.id, { id: j.id, dist: c.dist, x: c.x, v: 0, y: 0, dir: 0, f: 0, dv: 0, ad: c.dist, ax: c.x, em: 0 }) })
     this.par = eu?.eq === undefined ? null : js.find((j) => j !== eu && j.eq === eu.eq)?.id // parceiro na carreira em dupla
@@ -128,7 +129,8 @@ export class Corrida {
     if (m.alvo && c && m.alvo === this.eu.id) { if (c.escudoT > 0) { som.fx('escudo'); this.flutua('Bloqueado!') } else { c.pulsoT = 1.8; som.fx('pulso'); this.tela.treme = 0.5; this.aviso('', `${this.nome(m.id)} cortou seu motor!`, 1.8) } }
   }
   item(i) { this.meuItem = i; const el = $('item'); el.classList.toggle('tem', !!i); $('itemIc').textContent = i ? ICONE[i] : ''; $('itemNm').textContent = i ? ITENS[i].nome : ''; $('tItem').textContent = i ? ICONE[i] : '·' }
-  aviso(a, b, t = 2) { poe($('msg'), a); poe($('submsg'), b); this.avT = t }
+  // leve = uma linha pequena no alto, para não tapar a pista no meio da corrida
+  aviso(a, b, t = 2, leve = false) { $('msg').classList.toggle('leve', leve); poe($('msg'), a); poe($('submsg'), b); this.avT = t }
   flutua(t) { const e = document.createElement('b'); e.textContent = t; $('flutua').append(e); setTimeout(() => e.remove(), 1000) }
 
   // ---------- simulação ----------
@@ -137,9 +139,9 @@ export class Corrida {
     if (!this.acabei) { if (tipo === 'batida' || tipo === 'palete') this.bateu = true; if (tipo === 'salto') somar('saltos'); if (tipo === 'nitro') somar('nitros') }
     switch (tipo) {
       case 'pega': { // pede ao anfitrião; ele responde a quem passou primeiro
-        const k = d.o.i; if ((this.pego.get(k) ?? -1) >= d.volta || this.pedidos.get(k) === d.volta || d.volta >= this.voltas) return
+        const k = d.o.i, lv = leva(d.o, d.volta, this.voltas); if ((this.pego.get(k) ?? -1) >= lv || this.pedidos.get(k) === lv || d.volta >= this.voltas) return
         if (d.o.tipo === 'caixa' && this.meuItem) return
-        this.pedidos.set(k, d.volta); this.manda({ t: 'pega', i: k, v: d.volta }); return
+        this.pedidos.set(k, lv); this.manda({ t: 'pega', i: k, v: d.volta }); return
       }
       case 'palete': this.palQ.set(d.o.i, Math.floor(c.dist / this.pista.L)); som.fx('palete'); tl.solta('lasca', 22); tl.treme = 0.7; navigator.vibrate?.(60); return
       case 'batida': som.fx('batida', Math.min(1, d.forte)); tl.solta('faisca', 10); tl.treme = Math.max(tl.treme, 0.25 + d.forte * 0.6); navigator.vibrate?.(40); return
@@ -166,7 +168,7 @@ export class Corrida {
       if (this.recorde && tv < this.recorde) { this.recorde = tv; this.flutua('Volta recorde!') }
       if (v === this.voltas - 1) this.posUltima = this.ordem().indexOf(c) + 1
       if (v >= this.voltas) { this.acabei = true; this.guardarVolta(); if (this.grava) this.aoGravar?.('c', +this.t.toFixed(2), this.grava.fechar(this.t, c)); som.fx('chegada'); this.manda({ t: 'fim', tempo: this.t }) }
-      else { som.fx('volta'); this.aviso(v === this.voltas - 1 ? 'Última volta!' : `Volta ${v + 1}`, this.fantasma?.volta ? `${segundos(tv - this.fantasma.tempo)} s ${tv < this.fantasma.tempo ? 'mais rápido que' : 'atrás de'} ${this.fantasma.nome}` : tempoTxt(tv), 2) }
+      else { som.fx('volta'); const ult = v === this.voltas - 1; this.aviso(`${ult ? 'Última volta' : `Volta ${v + 1}`} · ${this.fantasma?.volta ? `${segundos(tv - this.fantasma.tempo)} s mais ${tv < this.fantasma.tempo ? 'rápida' : 'lenta'}` : ult && !this.relogio ? 'dinheiro na pista!' : tempoTxt(tv)}`, '', 2, true) }
     }
   }
   // Semáforo. Acelerar (ou tocar no nitro) bem na hora do JÁ dá um turbo; quem já vem acelerando patina um pouquinho.
@@ -224,8 +226,7 @@ export class Corrida {
 
   vulto(dt) { // onde desenhar o fantasma: colado em você, ele abre para o lado, senão o seu carro o esconderia
     const G = this.fantasma, c = this.c, ABRE = 0.5
-    if (G?.volta && this.acabei) return null
-    const f = G?.volta ? G.em(this.t - this.iniVolta) : G?.em(this.t); if (f && G.volta) f.dist += this.volta * this.pista.L // o da melhor volta larga de novo a cada volta sua
+    const f = G?.em(this.t)
     if (!f || !c) return f
     const dx = f.x - c.x, junto = Math.max(0, Math.min(1, 1.6 - Math.abs(f.dist - c.dist) / 900))
     if (!junto || !this.ladoF || Math.abs(dx) > ABRE) this.ladoF = Math.abs(dx) > 0.1 ? Math.sign(dx) : c.x > 0 ? -1 : 1
@@ -233,7 +234,12 @@ export class Corrida {
     this.desvio = this.desvio === undefined ? quer : this.desvio + (quer - this.desvio) * Math.min(1, dt * 5)
     return { ...f, x: f.x + this.desvio }
   }
-  aspecto(id, dist, x, f) { this.tela.marcar(id, dist, x, f & 32); return { freio: f & 4, nitro: f & 1, escudo: f & 2, pulso: f & 16, risca: f & 32, dano: (f >> 6) & 3 } }
+  aspecto(id, dist, x, f) {
+    this.tela.marcar(id, dist, x, f & 32)
+    const a = this.pipoco.get(id) || [0, -9]; if (f & 4 && !(a[0] & 4) || (a[0] & 1 && !(f & 1))) a[1] = this.t + 0.16 // ao frear ou no fim do nitro o escapamento dá um estalo
+    a[0] = f; this.pipoco.set(id, a)
+    return { estalo: this.t < a[1], freio: f & 4, nitro: f & 1, escudo: f & 2, pulso: f & 16, risca: f & 32, dano: (f >> 6) & 3 }
+  }
   pintar(dt, inp) {
     const c = this.c, ord = this.ordem(), foco = c || ord[0], tl = this.tela
     if (!foco) return
@@ -244,12 +250,13 @@ export class Corrida {
     if (fan) carros.push({ dist: fan.dist, x: fan.x, y: fan.y, vel: fan.v, look: this.fantasma.look, dir: fan.dir, nitro: fan.nitro, nome: this.fantasma.nome, fantasma: 0.6 + Math.min(0.25, Math.abs(fan.dist - foco.dist) / 30000) }) // de longe, um pouco mais firme
     this.fan = fan
     if (c && c.patinaT > 0) tl.solta('fumaca', 2)
+    if (c && (c.nitroT > 0 || c.turboT > 0) && Math.random() < 0.7) tl.solta('brasa')
     if (c && c.v > 1500) { if (c.derrapa && Math.random() < 0.6) tl.solta('fumaca'); if (c.fora) tl.solta('terra', 2); if (c.dano > 60 && Math.random() < 0.3) tl.solta('fumaca') }
     if (this.confete > 0) { this.confete -= dt; tl.solta('confete', 2) }
     const volta = Math.max(0, Math.floor(foco.dist / this.pista.L)), seg = foco.dist / 200, N = this.pista.N
     const cena = {
       dist: foco.dist, x: foco.x, y: foco.y || 0, vel: foco.v, dt, carros, manchas: this.manchas, nitro: c && c.nitroT > 0,
-      escondido: (o) => { const vo = o.seg < seg % N - 1 ? volta + 1 : volta; return (this.pego.get(o.i) ?? -1) >= vo || (o.tipo === 'palete' && this.palQ.get(o.i) === vo) },
+      escondido: (o) => { const vo = o.seg < seg % N - 1 ? volta + 1 : volta; return (this.pego.get(o.i) ?? -1) >= leva(o, vo, this.voltas) || (o.tipo === 'palete' && this.palQ.get(o.i) === vo) },
     }
     tl.desenhar(cena)
     if (inp.pulso.retro) { Corrida.retro = !Corrida.retro; som.fx('clique') }
@@ -277,7 +284,7 @@ export class Corrida {
         g.fillStyle = '#14121f'; g.fillRect(x - 7, y - 7, 14, 14); g.fillStyle = '#5cf0ff'; g.fillRect(x - 5, y - 5, 10, 10)
         g.font = '27px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('👻', Math.max(17, Math.min(115, x)), y < 36 ? y + 22 : y - 20)
       }
-      if (this.fantasma && this.t > 0 && !this.acabei) { const vt = this.fantasma.volta, k = this.fantasma.quando(c.dist - (vt ? this.volta * this.pista.L : 0)); if (k !== null) { const d = this.t - (vt ? this.iniVolta : 0) - k; poe($('gap'), (d < 0 ? '−' : '+') + segundos(d)); $('gap').className = d < 0 ? 'bom' : 'mau'; poe($('gapNm'), Math.abs(d) < 0.05 ? 'Fantasma do lado' : d < 0 ? 'Fantasma atrás' : 'Fantasma à frente') } }
+      if (this.fantasma && this.t > 0 && !this.acabei) { const k = this.fantasma.quando(c.dist); if (k !== null) { const d = this.t - k; poe($('gap'), (d < 0 ? '−' : '+') + segundos(d)); $('gap').className = d < 0 ? 'bom' : 'mau'; poe($('gapNm'), Math.abs(d) < 0.05 ? 'Fantasma do lado' : d < 0 ? 'Fantasma atrás' : 'Fantasma à frente') } }
       for (const o of [...ord].reverse()) { const q = this.pista.mapa[mod(Math.floor(o.dist / 200), this.pista.N)], x = 12 + q[0] * 108, y = 12 + q[1] * 108, r = o === c ? 6 : 4; g.fillStyle = '#14121f'; g.fillRect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 + 2); g.fillStyle = o === c ? '#ffc81f' : this.js.get(o.id).look.c1; g.fillRect(x - r, y - r, r * 2, r * 2) }
     }
     if (!c) return

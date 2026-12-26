@@ -270,3 +270,7 @@ function contorno(curva) {
   const s = 1 / Math.max(a1 - a0, b1 - b0), ox = (1 - (a1 - a0) * s) / 2, oy = (1 - (b1 - b0) * s) / 2
   return p.map((q) => [(q[0] - a0) * s + ox, (q[1] - b0) * s + oy])
 }
+
+// Dinheiro é contado: quem pega leva e ele não volta. Só na última volta a pista ganha uma segunda (e última) leva.
+// Devolve em qual "leva" o objeto está naquela volta; os outros itens voltam a cada volta.
+export const leva = (o, volta, voltas) => (o.tipo !== 'grana' && o.tipo !== 'saco' ? volta : voltas > 1 && volta >= voltas - 1 ? voltas - 1 : 0)

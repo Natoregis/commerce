@@ -27,11 +27,13 @@ Crie um jogo de corrida multiplayer completo para navegador, no estilo dos clás
 
 **Carreira**: solo contra 7 rivais, um país por etapa (Brasil, Itália, França, Egito, Estados Unidos, Inglaterra, Japão, final mundial). Precisa ficar entre os 3 primeiros para seguir. Tudo salvo no aparelho, inclusive no meio da etapa.
 
+**Supremo**: abre só depois de passar por todos os países no Difícil. O mundial recomeça do zero, em uma viagem separada, contra rivais bem mais fortes, mas possíveis de vencer. A medalha de campeão supremo é o troféu.
+
 **Carreira em dupla**: o amigo entra pelo código; os pontos dos dois somam contra 3 duplas de bots e as 2 melhores passam. Progresso salvo nos dois aparelhos, qualquer um pode abrir a sala depois.
 
 **Contra fantasma**: no ranking de cada pista (melhor volta e 3 voltas), tocar em um piloto e desafiar. Pista vazia, carro no máximo, e um carro transparente que repete o que aquele piloto fez, também no mapa, com a diferença de tempo ao vivo. Sem gravação, corre o fantasma da casa.
 
-**Conquistas**: 24 medalhas com aviso na hora e barra de progresso.
+**Conquistas**: 25 medalhas com aviso na hora e barra de progresso.
 
 **Durante e depois da corrida**: aviso para todos de quem caiu no óleo de quem; seis emojis que aparecem em cima do carro e no ranking; no fim, a chegada do primeiro colocado repete em câmera lenta com a diferença para o segundo.
 
@@ -42,7 +44,7 @@ Crie um jogo de corrida multiplayer completo para navegador, no estilo dos clás
 **20 pistas**, cada uma com música, cores, fundo, cenário, clima e traçado próprios: praia, serra com neblina, cânion, porto, fábrica à noite, neve, cidade neon, selva com chuva, vulcão e autódromo final; mais São Paulo, Toscana, Roma, Paris, Gizé, Luxor, Nova York, Londres (duas) e Monte Fuji, com monumentos no horizonte e um portal típico sobre a pista.
 
 **Na pista**
-- Pouco dinheiro na pista, quase sempre uma nota só, em lugares diferentes a cada corrida: o primeiro que passa coleta e ele some para quem vem atrás; volta na volta seguinte.
+- Pouco dinheiro na pista, quase sempre uma nota só, em lugares diferentes a cada corrida: o primeiro que passa coleta e ele some de vez. Uma leva vale desde a primeira volta; a segunda e última entra só na última volta (corrida de 1 volta tem uma leva só).
 - Paletes que derrubam a velocidade, só nas pistas 4 e 5, sempre com uma faixa livre.
 - Óleo em algumas pistas: a tela fica borrada e respingada por uns 3 segundos e o carro escorrega.
 - Também: gelo, poças, rampas para saltar, faixas turbo, cilindro de nitro, caixa de ferramentas que conserta e saco de dinheiro.

@@ -28,6 +28,9 @@ você parou ficam salvos no aparelho.
 Os rivais são 12 pilotos com jeito próprio (em `js/data.js`, `RIVAIS`): cada um junta dinheiro e compra peças como você, então
 os motores deles melhoram a cada país. O nível de dificuldade muda o piloto e o bolso (`DIFICULDADES`).
 
+**Supremo:** quem passa pelos 9 países no Difícil (cada um ganha um 🔥) abre o nível Supremo. É uma segunda viagem, do zero,
+contra rivais bem mais fortes; a primeira continua guardada. Vale também em dupla e, depois de aberto, nas salas livres.
+
 **Em dupla:** em *Carreira*, toque em **Em dupla** e mostre o código ao amigo. Os pontos dos dois somam contra 3 duplas de
 bots, e as 2 melhores duplas passam de país. Cada um tem o próprio dinheiro e as próprias peças. A viagem fica salva nos
 dois aparelhos, pelos nomes: usem sempre os mesmos nomes e qualquer um dos dois pode abrir a sala na próxima vez.
@@ -41,13 +44,13 @@ ficam na pista até o fim da corrida, também no retrovisor.
 ## Contra fantasma
 
 Pista vazia, sempre igual, e carro com todas as peças no máximo. No **Ranking**, toque em um piloto e em **Desafiar**:
-o fantasma dele corre com você. Em *Melhor volta*, o fantasma larga de novo a cada volta sua (são três tentativas); em
+o fantasma dele corre com você. Em *Melhor volta*, o fantasma emenda uma volta na outra sem parar na linha (são três tentativas); em
 *3 voltas*, ele repete a corrida inteira. O jogo grava sozinho, em qualquer modo, e os fantasmas dos amigos chegam quando
 vocês entram na mesma sala. Onde ainda não há gravação, corre o **fantasma da casa**. No mapa ele é o 👻.
 
 ## Conquistas
 
-24 medalhas, salvas no aparelho. A lista fica em `js/conquistas.js`.
+25 medalhas, salvas no aparelho. A lista fica em `js/conquistas.js`.
 
 ## Recordes sem banco de dados
 
