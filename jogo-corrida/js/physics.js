@@ -27,7 +27,7 @@ export function novoCarro(p, vaga, clima) {
   const st = atributos(p, clima)
   return {
     id: p.id, st, dist: -300 - vaga * 330, x: vaga % 2 ? 0.42 : -0.42, v: 0, y: 0, vy: 0, dir: 0,
-    nitros: st.nitros, nitroT: 0, turboT: 0, oleoT: 0, geloT: 0, pulsoT: 0, escudoT: 0, imaT: 0, batT: 0,
+    nitros: st.nitros, nitroT: 0, turboT: 0, oleoT: 0, geloT: 0, pulsoT: 0, escudoT: 0, imaT: 0, batT: 0, patinaT: 0,
     dano: 0, vacuo: 0, fora: false, derrapa: false, freando: false, item: null, visto: new Map(),
   }
 }
@@ -37,7 +37,7 @@ export function passo(c, inp, dt, pista, ev) {
   const N = pista.N, st = c.st
   const seg0 = Math.floor(c.dist / SEG), s = mod(seg0, N)
   const curva = pista.curva[s], rampa = (pista.alt[(s + 1) % N] - pista.alt[s]) / SEG
-  for (const k of ['nitroT', 'turboT', 'oleoT', 'geloT', 'pulsoT', 'escudoT', 'imaT', 'batT']) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt)
+  for (const k of ['nitroT', 'turboT', 'oleoT', 'geloT', 'pulsoT', 'escudoT', 'imaT', 'batT', 'patinaT']) if (c[k] > 0) c[k] = Math.max(0, c[k] - dt)
 
   const ar = c.y > 0 || c.vy > 0
   c.fora = !ar && Math.abs(c.x) > 1.04
@@ -57,7 +57,7 @@ export function passo(c, inp, dt, pista, ev) {
     if (inp.brake) c.v -= 9000 * dt
     else if (inp.gas && c.v < vmax) {
       const f = c.v / vmax, extra = c.nitroT > 0 || c.turboT > 0 ? 2.4 : 1
-      c.v = Math.min(vmax, c.v + st.acel * extra * (1.12 - f * f) * dt)
+      c.v = Math.min(vmax, c.v + st.acel * (c.patinaT > 0 ? 0.3 : extra) * (1.12 - f * f) * dt)
     } else if (!inp.gas) c.v -= 1800 * dt
     if (c.v > vmax) c.v -= Math.min(c.v - vmax, (c.fora ? 9000 : 3200) * dt)
   }

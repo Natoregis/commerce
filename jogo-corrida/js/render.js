@@ -1,10 +1,14 @@
 // Pista pseudo-3D no estilo 16-bit: a estrada é uma pilha de faixas projetadas de perto para longe.
 import { SEG, ROAD } from './tracks.js'
 import { mod } from './physics.js'
-import { sprite, spritesCarro, fundo, tela, tom, FUNDO_W, FUNDO_H, CARRO_W, CARRO_H } from './sprites.js'
+import { sprite, spriteCarro, fundo, tela, tom, FUNDO_W, FUNDO_H, CARRO_W, CARRO_H } from './sprites.js'
 
 const VISAO = 170, CAM_H = 1050, CAM_D = 0.84, FRENTE = 1120
 const CARRO_MUNDO = 470 // largura do sprite inteiro, com folga lateral
+const PNEU = (38 / CARRO_W) * CARRO_MUNDO * 1.32 / ROAD, LARG_PNEU = PNEU * 0.13 // onde os pneus riscam, em meias pistas
+const COR_RISCO = 'rgba(14,12,24,.42)'
+
+const lim01 = (v) => Math.max(0, Math.min(1, v))
 
 // Fantasma: o mesmo carro, puxado para o azul claro.
 const palidos = new WeakMap()
@@ -33,7 +37,23 @@ export class Tela {
     this.ey = (this.H * (a >= 1 ? 0.93 : 0.66) - this.hor) * (FRENTE / (CAM_D * CAM_H))
     this.ceu = null
   }
-  pista(p) { this.p = p; this.par = [0, 0]; this.fundos = fundo(p.def, p.idx); this.ceu = null; this.pts = []; this.clima = [] }
+  pista(p) { this.p = p; this.par = [0, 0]; this.fundos = fundo(p.def, p.idx); this.ceu = null; this.pts = []; this.clima = []; this.riscos = new Map(); this.fila = []; this.ultimo = new Map() }
+  // Marcas de pneu: um par de riscos por trecho da pista, que fica até a corrida acabar (ou até juntar marca demais).
+  marcar(id, dist, x, risca) {
+    const u = this.ultimo.get(id)
+    if (!risca) { if (u) this.ultimo.delete(id); return }
+    if (u && dist < u.dist) return
+    this.ultimo.set(id, { dist, x })
+    if (!u || dist - u.dist > 1500) return
+    const em = (d) => u.x + (x - u.x) * lim01((d - u.dist) / Math.max(1, dist - u.dist))
+    for (let s = Math.floor(u.dist / SEG); s < Math.floor(dist / SEG); s++) {
+      const n = mod(s, this.p.N); let l = this.riscos.get(n); if (!l) this.riscos.set(n, l = [])
+      if (l.length > 7) continue
+      const r = [u.dist > s * SEG ? u.ini ?? u.x : em(s * SEG), em((s + 1) * SEG)]; this.ultimo.get(id).ini = r[1]
+      l.push(r); this.fila.push(n); if (this.fila.length > 1500) this.riscos.get(this.fila.shift())?.shift()
+    }
+    if (this.ultimo.get(id).ini === undefined) this.ultimo.get(id).ini = u.ini
+  }
   fazCeu() {
     const { W, H, hor } = this, d = this.p.def, c = tela(W, H), g = c.getContext('2d')
     const faixas = 26, cs = d.cor.ceu.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)))
@@ -98,6 +118,10 @@ export class Tela {
         if (n > 120) break
         if (o.tipo === 'turbo') { T('#ff7a1a', o.x - 0.17, o.x + 0.17); T('#ffe45c', o.x - 0.1, o.x + 0.1) }
       }
+      const rs = n < 70 && this.riscos.get(s)
+      if (rs && w1 * LARG_PNEU > 0.35) for (const [a, b] of rs) for (const q of [a - PNEU, a + PNEU]) { // de a (perto) até b (longe)
+        const z = q + b - a, e = Math.max(LARG_PNEU, 0.6 / w1); g.fillStyle = COR_RISCO; g.beginPath(); g.moveTo(x1 + w1 * (q - e), yb); g.lineTo(x1 + w1 * (q + e), yb); g.lineTo(x2 + w2 * (z + e), y2); g.lineTo(x2 + w2 * (z - e), y2); g.fill()
+      }
       if (yb > maxY) g.restore()
       if (fogo > 0.02) { g.globalAlpha = fogo; g.fillStyle = c.nevoa; g.fillRect(0, Y2, W, Y1 - Y2); g.globalAlpha = 1 }
       maxY = Math.max(0, Y2)
@@ -157,6 +181,7 @@ export class Tela {
       const T = (cor, a, b) => { g.fillStyle = cor; g.beginPath(); g.moveTo(X[n] + w1 * a, Y[n]); g.lineTo(X[n] + w1 * b, Y[n]); g.lineTo(X[n + 1] + w2 * b, y2); g.lineTo(X[n + 1] + w2 * a, y2); g.fill() }
       g.save(); g.beginPath(); g.rect(0, 0, W, topo); g.clip(); g.fillStyle = c.chao[par]; g.fillRect(0, y2, W, y1 - y2)
       T(c.zebra[par], -1.12, 1.12); T(c.asfalto[par], -1, 1); if (par) { T(c.linha, -0.5, -0.47); T(c.linha, -0.015, 0.015); T(c.linha, 0.47, 0.5) }
+      if (n < 34) for (const [a, b] of this.riscos.get(s) || []) for (const q of [-PNEU, PNEU]) T(COR_RISCO, (a + b) / 2 + q - LARG_PNEU * 1.4, (a + b) / 2 + q + LARG_PNEU * 1.4)
       g.restore(); topo = y2
     }
     const cola = (im, x, y, w, corte) => { const h = (w * im.height) / im.width, r = 1 - Math.max(0, y - corte) / h; if (w > 1.5 && r > 0 && x > -w && x < W + w) g.drawImage(im, 0, 0, im.width, im.height * r, Math.round(x - w / 2), Math.round(y - h), Math.round(w), Math.round(h * r)) }
@@ -168,7 +193,7 @@ export class Tela {
       for (; q < atras.length && atras[q].d / SEG >= n; q++) {
         const { o, d } = atras[q], i = Math.min(V - 1, Math.max(0, d / SEG - f0)), a = Math.floor(i), f = i - a, k = CAM_D / Math.max(330, d)
         const px = X[a] + (X[a + 1] - X[a]) * f, py = Y[a] + (Y[a + 1] - Y[a]) * f, rw = (S[a] + (S[a + 1] - S[a]) * f) * ROAD * ex
-        g.globalAlpha = o.fantasma || 1; cola(o.fantasma ? palido(spritesCarro(o.look).frente) : spritesCarro(o.look).frente, px + rw * o.x, Math.min(H + 4, py) - (o.y || 0) * k * ey, CARRO_MUNDO * 1.25 * k * ex, C[a] + 4); g.globalAlpha = 1
+        g.globalAlpha = o.fantasma || 1; const fr = spriteCarro(o.look, 0, 0, 0, true); cola(o.fantasma ? palido(fr) : fr, px + rw * o.x, Math.min(H + 4, py) - (o.y || 0) * k * ey, CARRO_MUNDO * 1.25 * k * ex, C[a] + 4); g.globalAlpha = 1
       }
     }
   }
@@ -202,8 +227,8 @@ export class Tela {
     const sobe = (o.y || 0) * k * this.ey, sh = w * 0.4
     if (o.look.neon) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 + Math.sin(this.t * 6) * 0.08; g.fillStyle = o.look.neon; g.beginPath(); g.ellipse(x, y, sh * 1.18, h * 0.13, 0, 0, 7); g.fill(); g.restore() }
     g.save(); g.globalAlpha *= 0.42; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y - 1, sh, h * 0.08, 0, 0, 7); g.fill(); g.restore()
-    const e = o.dir > 0.3 ? 1 : o.dir < -0.3 ? -1 : 0
-    const im0 = spritesCarro(o.look)[e + ',' + (o.freio ? 1 : 0)], im = o.fantasma ? palido(im0) : im0
+    const giro = (o.dir || 0) * 3, e = Math.round(giro) + (o.risca && Math.abs(giro) > 1.4 ? Math.sign(giro) : 0) // derrapando, vira um pouco mais
+    const im0 = spriteCarro(o.look, Math.max(-4, Math.min(4, e)), o.freio, o.dano), im = o.fantasma ? palido(im0) : im0
     const pulo = o.y ? 0 : Math.sin(this.t * 42 + x) * (o.vel > 1500 ? 0.45 : 0)
     const X = Math.round(x - w / 2), Y = Math.round(y - h - sobe + pulo), some = Math.max(0, y - sobe - corte)
     g.imageSmoothingEnabled = w < CARRO_W * 0.85 // reduzido sem suavizar, o carro perde linhas do desenho

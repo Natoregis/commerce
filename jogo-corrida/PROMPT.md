@@ -45,7 +45,7 @@ Crie um jogo de corrida multiplayer completo para navegador, no estilo dos clás
 - Óleo em algumas pistas: a tela fica borrada e respingada por uns 3 segundos e o carro escorrega.
 - Também: gelo, poças, rampas para saltar, faixas turbo, cilindro de nitro, caixa de ferramentas que conserta e saco de dinheiro.
 - Caixa surpresa com galão de óleo (a mancha pega só o primeiro carro que passar e some), pulso que corta o motor de quem está à frente, escudo, turbo e ímã. Quem está atrás recebe itens melhores.
-- Vácuo atrás de outro carro, batidas, dano que reduz a velocidade e largada perfeita.
+- Vácuo atrás de outro carro, batidas, dano que reduz a velocidade e aparece no carro (riscos, lanterna quebrada, para-choque caindo), largada com semáforo em que acelerar na hora exata dá turbo, e marcas de pneu que ficam na pista.
 
 **Controles**
 - Quando o primeiro cruza a chegada, a corrida acaba sozinha em 10 segundos; quem não completou é classificado pela posição na pista.

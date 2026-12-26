@@ -29,6 +29,12 @@ você parou ficam salvos no aparelho.
 bots, e as 2 melhores duplas passam de país. Cada um tem o próprio dinheiro e as próprias peças. A viagem fica salva nos
 dois aparelhos, pelos nomes: usem sempre os mesmos nomes e qualquer um dos dois pode abrir a sala na próxima vez.
 
+## Largada e dano
+
+No semáforo, acelerar (ou tocar no nitro) bem na hora do JÁ dá um turbo; quase na hora, um turbo menor; quem já vem
+acelerando patina um instante. O dano aparece no carro em três níveis e some quando você pega a chave. As marcas de pneu
+ficam na pista até o fim da corrida, também no retrovisor.
+
 ## Contra fantasma
 
 Pista vazia, sempre igual, e carro com todas as peças no máximo. No **Ranking**, toque em um piloto e em **Desafiar**:

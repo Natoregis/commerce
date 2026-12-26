@@ -345,4 +345,7 @@ export class Sala {
     }
   }
 }
-export const sinais = (c) => (c.nitroT > 0 || c.turboT > 0 ? 1 : 0) | (c.escudoT > 0 ? 2 : 0) | (c.freando ? 4 : 0) | (c.oleoT > 0 ? 8 : 0) | (c.pulsoT > 0 ? 16 : 0)
+// tudo o que os outros precisam ver no seu carro, num número só. 32 = riscando o chão; 64 e 128 = dano de 0 a 3
+export const nivelDano = (c) => (c.dano >= 70 ? 3 : c.dano >= 42 ? 2 : c.dano >= 18 ? 1 : 0)
+const risca = (c) => c.y <= 0 && c.v > 60 && (c.derrapa || c.patinaT > 0 || ((c.turboT > 0 || c.nitroT > 0) && c.v < 5200))
+export const sinais = (c) => (risca(c) ? 32 : 0) | (nivelDano(c) << 6) | (c.nitroT > 0 || c.turboT > 0 ? 1 : 0) | (c.escudoT > 0 ? 2 : 0) | (c.freando ? 4 : 0) | (c.oleoT > 0 ? 8 : 0) | (c.pulsoT > 0 ? 16 : 0)
