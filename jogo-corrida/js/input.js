@@ -2,6 +2,7 @@
 const TECLAS = {
   ArrowLeft: 'esq', KeyA: 'esq', ArrowRight: 'dir', KeyD: 'dir', ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'freio', KeyS: 'freio',
   Space: 'nitro', KeyE: 'item', ShiftLeft: 'item', ShiftRight: 'item', KeyH: 'buzina', KeyC: 'retro', KeyQ: 'retro',
+  Digit1: 'e0', Digit2: 'e1', Digit3: 'e2', Digit4: 'e3', Digit5: 'e4', Digit6: 'e5',
 }
 export const entrada = {
   k: {}, toque: {}, pulso: {}, eixo: 0, auto: false, ativa: false,

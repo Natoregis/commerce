@@ -24,6 +24,7 @@ export const NEONS = [
   { id: '', nome: 'Sem' }, { id: '#35d0ff', nome: 'Azul' }, { id: '#ff4fd8', nome: 'Rosa' },
   { id: '#6dff5c', nome: 'Verde' }, { id: '#ffb01f', nome: 'Âmbar' },
 ]
+export const EMOJIS = ['😂', '😡', '😱', '😎', '👋', '👍']
 export const BUZINAS = ['Bi-bi', 'Caminhão', 'Musical', 'Pato']
 
 export const NIVEL_MAX = 5

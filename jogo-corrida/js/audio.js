@@ -173,6 +173,7 @@ class Som {
       case 'champanhe': r(700, 0.12, 0.7, 'lowpass', 160); b(300, 0.09, 'sine', 0.4, 900); return setTimeout(() => this.chiado(3200, 1.4, 0.22, 'bandpass', 1500), 90)
       case 'torcida': return r(900, 2.6, 0.3, 'bandpass', 1300)
       case 'chegada': return [523, 523, 523, 698, 880, 784, 880, 1047].forEach((f, i) => b(f, i === 7 ? 0.7 : 0.13, 'square', 0.16, 0, [0, 0.12, 0.24, 0.36, 0.52, 0.68, 0.8, 0.92][i]))
+      case 'emoji': b(740, 0.06, 'triangle', 0.3, 990); return b(1110, 0.1, 'triangle', 0.3, 1480, 0.07)
       case 'buzina':
         if (a === 1) { b(147, 0.8, 'sawtooth', 0.3); return b(185, 0.8, 'sawtooth', 0.26) }
         if (a === 2) return [392, 392, 392, 523, 659].forEach((f, i) => { b(f, 0.13, 'sawtooth', 0.4, 0, i * 0.13) })

@@ -7,7 +7,7 @@ import { bandeira } from './mundo.js'
 import { desenhoPeca, efeitoPeca, nomePeca, limparPecas } from './pecas.js'
 import { abrirPodio, fecharPodio } from './podio.js'
 import { VOLTAS_RANK, ranking, recorde, anotar, juntar, pacote, pacotes } from './recordes.js'
-import { Fantasma, fantasma, melhorFantasma, fantasmaCasa, gravar, juntarFantasma, pacoteFantasma, pacotesFantasma } from './fantasma.js'
+import { Fantasma, fantasma, fantasmaCasa, juntarFantasma, pacoteFantasma, pacotesFantasma } from './fantasma.js'
 import { PASSA_DUPLA, nomeChave, chaveDupla, novaDupla, limparDupla, lerDupla, guardarDupla, maisLonge } from './dupla.js'
 import { CONQUISTAS, quandoGanhar, tem, quanto, total, ganhar, somar, visitar } from './conquistas.js'
 import { Tela } from './render.js'
@@ -82,7 +82,7 @@ async function criar(sozinho, etapaCarreira, op = {}) { // op.relogio = pista co
     if (!sozinho) { ocupado(true, 'Abrindo…'); con = await rede.abrirSala(ev, { nome: 'Sala de ' + perfil.nome, n: 1 }) }
     rm = new Sala({ codigo: con?.codigo || '', solo: sozinho, enviar: (pid, m, r) => { if (pid === 'eu') queueMicrotask(() => sala === rm && receber(m)); else con?.enviar(pid, m, r) }, chutar: (pid) => con?.chutar(pid), dupla: op.dupla, entrou: (pid) => mandarTudo((m) => sala === rm && con?.enviar(pid, m)), extra: (pid, m) => {
       if (m.t === 'dupla') return receberDupla(m)
-      if (m.t === 'rec' ? juntar(m.p, m.l) : juntarFantasma(m.p, m.f)) for (const p of rm.con.keys()) if (p !== 'eu') con?.enviar(p, m.t === 'rec' ? pacote(m.p) : pacoteFantasma(m.p))
+      if (m.t === 'rec' ? juntar(m.p, m.l) : juntarFantasma(m.p, m.k || 'c', m.f)) for (const p of rm.con.keys()) if (p !== 'eu') con?.enviar(p, m.t === 'rec' ? pacote(m.p) : pacoteFantasma(m.p, m.k || 'c', m.f.nome))
     }, mudou: (s) => con?.info({ nome: 'Sala de ' + perfil.nome, n: s.js.filter((j) => !j.bot).length }) })
     sala = rm; codigo = rm.codigo; if (location.hash === '#teste') window.sala = rm; rm.msg('eu', ola()); if (etapaCarreira) rm.comecarEtapa(etapaCarreira); if (op.relogio >= 0) rm.comecarRelogio(op.relogio)
   } catch (e) { con = null; erro(e.message) } finally { ocupado(false) }
@@ -124,7 +124,7 @@ function receber(m) {
   switch (m.t) {
     case 'voce': meuId = m.id; if (!sala) { const c = con; mandarTudo((p) => con === c && c?.enviar(p)) } break
     case 'rec': if (!sala) juntar(m.p, m.l); break
-    case 'fan': if (!sala) juntarFantasma(m.p, m.f); break
+    case 'fan': if (!sala) juntarFantasma(m.p, m.k || 'c', m.f); break
     case 'dupla': if (!sala) { guardarDupla(m.k, m.d); verificar() } break
     case 'estado': { const antes = estado?.fase; estado = m; if (meuId) aplicar(antes); break }
     case 'aviso': aviso(m.txt); break
@@ -136,11 +136,11 @@ function receber(m) {
 function largar(m) {
   const js = m.grid.map((id) => estado.js.find((j) => j.id === id)).filter(Boolean), pista = montarPista(m.idx, m.sorteio), p = m.grid.includes(meuId) ? eu() : null
   corrida?.fim(); demo = null
-  const id = pista.def.id, f = estado.relogio ? fantasma(id, fantDe) || melhorFantasma(id) || fantasmaCasa(pista) : null; rival = f && { nome: f.nome, tempo: f.tempo }
-  corrida = new Corrida({ tela, pista, eu: p, js, voltas: m.voltas, manda, recorde: recorde(id, 'v')?.[3], relogio: estado.relogio, fantasma: f && new Fantasma(f), aoGravar: (tempo, q) => {
-    if (gravar(id, { nome: p.nome, look: p.look, tempo, q }) && con) { if (sala) sala.todos(pacoteFantasma(id)); else con.enviar(pacoteFantasma(id)) }
+  const id = pista.def.id, f = estado.relogio ? (alvoF.nome && fantasma(id, alvoF.tipo, alvoF.nome)) || fantasmaCasa(pista, alvoF.tipo) : null; rival = f && { nome: f.nome, tempo: f.tempo, volta: alvoF.tipo === 'v' }
+  corrida = new Corrida({ tela, pista, eu: p, js, voltas: m.voltas, manda, recorde: recorde(id, 'v')?.[3], relogio: estado.relogio, fantasma: f && new Fantasma(f, rival.volta), aoGravar: (tipo, tempo, q) => {
+    if (juntarFantasma(id, tipo, { nome: p.nome, look: p.look, tempo, q }) && con) { const m = pacoteFantasma(id, tipo, p.nome); if (sala) sala.todos(m); else con.enviar(m) }
   } }); if (location.hash === '#teste') window.corrida = corrida
-  $('hud').querySelector('.toque').classList.toggle('auto', ajustes.auto)
+  $('hud').querySelector('.toque').classList.toggle('auto', ajustes.auto); $('bPular').hidden = !souDono()
   som.musica(pista.def.musica); mostrar('hud'); aplicarAuto()
   corrida.aviso(pista.def.nome, pista.def.lugar, 60)
   // dá um quadro para o navegador desenhar antes de avisar que está pronto
@@ -392,7 +392,7 @@ function verificar() { // olha o que já foi conquistado na carreira, sozinho ou
 function contarCorrida() { // chamada uma vez, quando sai o resultado
   const u = estado.ultimo, i = u.linhas.findIndex((l) => l.id === meuId), l = u.linhas[i], id = PISTAS[u.idx].id
   if (!l?.tempo) return
-  visitar('pistas', id); if (estado.relogio) { visitar('relogio', id); if (rival && l.tempo < rival.tempo) ganhar('caca'); return }
+  visitar('pistas', id); if (estado.relogio) { visitar('relogio', id); if (contraRival(l) < 0) ganhar('caca'); return }
   if (u.linhas.filter((x) => x.gente).length >= 3) ganhar('cheia')
   if (i !== 0 || u.linhas.length < 4) return
   const clima = PISTAS[u.idx].clima
@@ -408,8 +408,9 @@ function desenharConquistas() {
 }
 
 // ---------- recordes ----------
-let ultCorrida = null, rival = null, fantDe = 'meu' // fantDe: correr contra o meu fantasma ou o da turma
-let recPista = 0, recTipo = 'c'
+let ultCorrida = null, rival = null, alvoF = { tipo: 'v', nome: null } // alvoF: quem estou desafiando; sem nome = fantasma da casa
+let recPista = 0, recTipo = 'v', recNome = null // recNome: linha tocada no ranking
+const contraRival = (l) => { const t = rival?.volta ? l.volta : l.tempo; return rival && l.tempo && t ? t - rival.tempo : null }
 const linhaRecorde = (id) => { const r = recorde(id, 'c'); return h('p.rec', {}, r ? `🏆 ${r[0]} · ${tempoTxt(r[3])}` : '🏆 Sem recorde ainda') }
 function anotarRecordes() {
   const u = estado.ultimo, id = PISTAS[u.idx].id
@@ -422,18 +423,19 @@ function anotarRecordes() {
     else if (l.id === meuId && r.c) aviso(`Você entrou no ranking: ${r.c}º lugar`)
   }
 }
-function escolhaFantasma(id) {
-  const a = fantasma(id, 'meu'), b = fantasma(id, 'turma'), txt = (f, n) => `${n} ${tempoTxt(f.tempo)}`
-  if (a && b) return h('div.chips.quem', {}, ...[['meu', txt(a, 'Eu')], ['turma', txt(b, b.nome)]].map(([k, t]) => h('button.chip', { type: 'button', 'aria-pressed': String(k === fantDe), onclick: () => { som.fx('clique'); fantDe = k; desenharRecordes() } }, t)))
-  return h('p.rec', {}, a || b ? `👻 ${txt(a || b, a ? 'Seu fantasma:' : b.nome + ':')}` : '👻 Ainda sem o seu: corra com o da casa')
-}
 function abrirRecordes() { desenharRecordes(); mostrar('recordes') }
 function desenharRecordes() {
-  const p = PISTAS[recPista], l = ranking(p.id, recTipo), anda = (d) => { som.fx('clique'); recPista = (recPista + d + PISTAS.length) % PISTAS.length; desenharRecordes() }
+  const p = PISTAS[recPista], l = ranking(p.id, recTipo), anda = (d) => { som.fx('clique'); recPista = (recPista + d + PISTAS.length) % PISTAS.length; recNome = null; desenharRecordes() }
+  const tem = (r) => fantasma(p.id, recTipo, r[0]), alvo = l.find((r) => r[0] === recNome && tem(r)) || l.find(tem) // sem escolher, o desafio é contra o mais rápido
+  alvoF = { tipo: recTipo, nome: alvo?.[0] || null }
   demonstrar(recPista)
-  $('recTipos').replaceChildren(...[['c', `${VOLTAS_RANK} voltas`], ['v', 'Melhor volta']].map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(k === recTipo), onclick: () => { som.fx('clique'); recTipo = k; desenharRecordes() } }, t)))
-  $('recPista').replaceChildren(h('button', { type: 'button', 'aria-label': 'Pista anterior', onclick: () => anda(-1) }, '◀'), h('div', {}, desenhaTracado(h('canvas'), recPista, 200, 12), h('h3', {}, p.nome), h('small.onde', {}, bandeirinha(p.pais), p.lugar), escolhaFantasma(p.id)), h('button', { type: 'button', 'aria-label': 'Próxima pista', onclick: () => anda(1) }, '▶'))
-  $('tabRec').replaceChildren(...(l.length ? l.map((r, i) => h('tr' + (r[0].toLowerCase() === perfil.nome.toLowerCase() ? '.eu' : ''), {}, h('td', {}, MEDALHA[i] || i + 1 + 'º'), h('td', {}, h('i', { style: 'background:' + r[2] }), r[0]), h('td', {}, carById(r[1]).nome), h('td', {}, tempoTxt(r[3])))) : [h('tr', {}, h('td.vazio', {}, 'Ninguém correu aqui ainda. Seja o primeiro!'))]))
+  $('recTipos').replaceChildren(...[['v', 'Melhor volta'], ['c', `${VOLTAS_RANK} voltas`]].map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(k === recTipo), onclick: () => { som.fx('clique'); recTipo = k; recNome = null; desenharRecordes() } }, t)))
+  $('recPista').replaceChildren(h('button', { type: 'button', 'aria-label': 'Pista anterior', onclick: () => anda(-1) }, '◀'), h('div', {}, desenhaTracado(h('canvas'), recPista, 200, 12), h('h3', {}, p.nome), h('small.onde', {}, bandeirinha(p.pais), p.lugar), h('p.rec', {}, !alvo ? '👻 contra o fantasma da casa' : `👻 contra ${alvo[0].toLowerCase() === perfil.nome.toLowerCase() ? 'você mesmo' : alvo[0]}`)), h('button', { type: 'button', 'aria-label': 'Próxima pista', onclick: () => anda(1) }, '▶'))
+  $('tabRec').style.height = `min(100%, ${Math.max(1, l.length) * 48}px)` // com pouca gente as linhas ficam altas, boas de tocar
+  $('tabRec').replaceChildren(...(l.length ? l.map((r, i) => {
+    const toca = () => { if (!tem(r)) return aviso(`Este tempo de ${r[0]} ainda não tem fantasma`); som.fx('clique'); recNome = r[0]; desenharRecordes() }
+    return h('tr' + (r[0].toLowerCase() === perfil.nome.toLowerCase() ? '.eu' : ''), { tabindex: '0', role: 'button', 'aria-pressed': String(r === alvo), onclick: toca, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toca() } } }, h('td', {}, MEDALHA[i] || i + 1 + 'º'), h('td', {}, h('i', { style: 'background:' + r[2] }), r[0]), h('td', {}, carById(r[1]).nome), h('td', {}, tempoTxt(r[3])), h('td', {}, tem(r) ? '👻' : ''))
+  }) : [h('tr', {}, h('td.vazio', {}, 'Ninguém correu aqui ainda. Seja o primeiro!'))]))
 }
 
 // ---------- resultado e pódio ----------
@@ -442,11 +444,12 @@ function textoResultado() {
   const ds = estado?.dupla && duplas(estado.js), p = ds && ds.findIndex((d) => d.eq === 0)
   return [ds && `Dupla em ${p + 1}º, ${ds[p].pts} pontos`, !souDono() && 'Esperando o dono'].filter(Boolean).join(' · ')
 }
+const linhaRes = (cl, t, v) => h('tr' + cl, {}, h('td', {}, t), h('td', {}, v))
 function desenharRelogio() {
-  const u = estado.ultimo, l = u.linhas[0], df = rival && l.tempo ? l.tempo - rival.tempo : null, r = recorde(PISTAS[u.idx].id, 'c')
-  $('resTit').textContent = !l.tempo ? PISTAS[u.idx].nome : df === null ? 'Fantasma gravado!' : df < 0 ? 'Fantasma vencido!' : 'O fantasma ganhou'
-  const linha = (cl, t, v) => h('tr' + cl, {}, h('td', {}, t), h('td', {}, v))
-  $('tabRes').replaceChildren(...[linha('.eu', 'Seu tempo', l.tempo ? tempoTxt(l.tempo) : 'não chegou'), rival && linha('', rival.nome === 'Fantasma' ? 'Fantasma da casa' : `Fantasma (${rival.nome})`, tempoTxt(rival.tempo)), df !== null && linha(df < 0 ? '.bom' : '.mau', 'Diferença', `${df < 0 ? '−' : '+'}${segundos(df)} s`), linha('', 'Sua melhor volta', l.volta ? tempoTxt(l.volta) : '—'), r && linha('', `Recorde (${r[0]})`, tempoTxt(r[3]))].filter(Boolean))
+  const u = estado.ultimo, l = u.linhas[0], df = contraRival(l), v = rival?.volta, r = recorde(PISTAS[u.idx].id, v ? 'v' : 'c'), vt = linhaRes('', 'Sua melhor volta', l.volta ? tempoTxt(l.volta) : '—'), ct = linhaRes('', `Suas ${VOLTAS_RANK} voltas`, l.tempo ? tempoTxt(l.tempo) : 'não chegou')
+  $('resTit').textContent = !l.tempo ? PISTAS[u.idx].nome : df === null ? 'Fantasma gravado!' : df < 0 ? (rival.nome === 'Fantasma' ? 'Fantasma vencido!' : `Venceu ${rival.nome}!`) : `${rival.nome} ganhou`
+  ;(v ? vt : ct).className = 'eu'
+  $('tabRes').replaceChildren(...[v ? vt : ct, rival && linhaRes('', rival.nome === 'Fantasma' ? 'Fantasma da casa' : `Fantasma (${rival.nome})`, tempoTxt(rival.tempo)), df !== null && linhaRes(df < 0 ? '.bom' : '.mau', 'Diferença', `${df < 0 ? '−' : '+'}${segundos(df)} s`), v ? ct : vt, r && linhaRes('', `Recorde (${r[0]})`, tempoTxt(r[3]))].filter(Boolean))
   $('bSeguir').hidden = false; $('bSeguir').textContent = 'De novo'
 }
 function desenharResultado() {
@@ -491,6 +494,7 @@ $('bConq').onclick = () => { som.fx('clique'); desenharConquistas(); mostrar('co
 $('bRecordes').onclick = () => { som.fx('clique'); abrirRecordes() }; $('bCorrer').onclick = correrEtapa
 for (const b of document.querySelectorAll('[data-inicio]')) b.onclick = () => { som.fx('clique'); demonstrar(0); mostrar('inicio') }
  $('fInicio').onsubmit = (e) => { e.preventDefault(); entrar($('codigo').value) }
+$('bPular').onclick = () => manda({ t: 'pular' })
 $('bComecar').onclick = () => { som.fx('ok'); if (sala?.dupla) correrDupla(); else manda(souDono() ? { t: 'comecar' } : { t: 'pronto', v: !eu()?.pronto }) }
 $('bPronto').onclick = () => { som.fx('ok'); manda({ t: 'pronto', v: !eu()?.pronto }) }
 $('bSeguir').onclick = () => { som.fx('ok'); manda({ t: 'seguir' }) }

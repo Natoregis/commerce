@@ -216,6 +216,11 @@ export class Tela {
     }
     if (o.escudo) { g.save(); g.globalAlpha = 0.28 + Math.sin(this.t * 9) * 0.1; g.fillStyle = '#5cf0ff'; g.beginPath(); g.ellipse(x, B - h * 0.42, w * 0.52, h * 0.62, 0, 0, 7); g.fill(); g.globalAlpha = 0.9; g.strokeStyle = '#d8fbff'; g.lineWidth = 1; g.stroke(); g.restore() }
     if (o.pulso && w > 8) { g.strokeStyle = '#ffe45c'; g.lineWidth = 1; for (let i = 0; i < 3; i++) { g.beginPath(); let a = x + (Math.random() - 0.5) * w * 0.8, b = B - h; g.moveTo(a, b); for (let j = 0; j < 4; j++) { a += (Math.random() - 0.5) * w * 0.25; b += h * 0.28; g.lineTo(a, b) } g.stroke() } }
+    if (o.emo && w > 8) { // emoji num balão, com um pulinho ao aparecer
+      const q = Math.min(1, (performance.now() - o.emo.ini) / 180), t = Math.round(Math.max(14, Math.min(24, w * 0.34)) * (0.5 + q * 0.5 + Math.sin(q * Math.PI) * 0.25)), yb = Math.round(B - h - t * 0.72 - (o.nome && !o.eu && comNome && w > 13 ? 18 : 4))
+      g.fillStyle = '#14121f'; g.beginPath(); g.arc(x, yb, t * 0.78 + 1, 0, 7); g.fill(); g.fillStyle = '#f4f1e4'; g.beginPath(); g.arc(x, yb, t * 0.78, 0, 7); g.fill()
+      g.font = `${t}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(o.emo.e, Math.round(x), yb + Math.round(t * 0.08)); g.textBaseline = 'alphabetic'
+    }
     if (o.eu) { this.euX = x; this.euY = B; this.euW = w }
     else if (o.nome && comNome && w > 13) {
       const t = Math.max(10, Math.min(20, Math.round((w / 5) / 10) * 10)); g.font = `${t}px "Jersey 10"`; g.textAlign = 'center'; if (o.fantasma) g.globalAlpha = Math.min(1, g.globalAlpha * 1.6) // o nome continua legível
