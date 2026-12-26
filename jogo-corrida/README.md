@@ -25,6 +25,9 @@ Sozinho contra 7 rivais, em 9 etapas: Brasil, Itália, França, Egito, Estados U
 final mundial. Quem fica entre os 3 primeiros de um país libera o próximo. Dinheiro, peças, medalhas e a corrida em que
 você parou ficam salvos no aparelho.
 
+Os rivais são 12 pilotos com jeito próprio (em `js/data.js`, `RIVAIS`): cada um junta dinheiro e compra peças como você, então
+os motores deles melhoram a cada país. O nível de dificuldade muda o piloto e o bolso (`DIFICULDADES`).
+
 **Em dupla:** em *Carreira*, toque em **Em dupla** e mostre o código ao amigo. Os pontos dos dois somam contra 3 duplas de
 bots, e as 2 melhores duplas passam de país. Cada um tem o próprio dinheiro e as próprias peças. A viagem fica salva nos
 dois aparelhos, pelos nomes: usem sempre os mesmos nomes e qualquer um dos dois pode abrir a sala na próxima vez.

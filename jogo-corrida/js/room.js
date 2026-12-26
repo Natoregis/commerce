@@ -3,7 +3,7 @@
 import { montarPista, PISTAS } from './tracks.js'
 import { nomeChave } from './dupla.js'
 import { novoCarro, passo, entreCarros, pilotar, mod } from './physics.js'
-import { EMOJIS, CARS, CORES, PINTURAS, ASAS, NEONS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, PONTOS, PREMIO, VALOR, DINHEIRO_INICIAL, MAX_JOGADORES, NOMES_BOT, DIFICULDADES, rivais, limparNome, limparVisual } from './data.js'
+import { EMOJIS, CARS, CORES, PINTURAS, ASAS, NEONS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, PONTOS, PREMIO, VALOR, DINHEIRO_INICIAL, MAX_JOGADORES, NOMES_BOT, RIVAIS, DIFICULDADES, nivelDe, rivais, gastar, limparNome, limparVisual } from './data.js'
 import { duracao } from './chegada.js'
 
 const sorte = (a) => a[(Math.random() * a.length) | 0]
@@ -11,7 +11,8 @@ const zeradas = () => ({ motor: 0, cambio: 0, pneu: 0, nitro: 0, casco: 0 })
 const num = (v, a, b, d) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d)
 export const REDE_HZ = 20
 
-const ESPERA_FIM = 10 // segundos entre a chegada do primeiro e o fim da corrida
+const ESPERA_FIM = 10 // segundos que os outros têm depois que o 3º lugar chega
+const SEM_TERCEIRO = 45 // com pouca gente pode não haver 3º: a contagem começa sozinha este tempo depois do primeiro
 
 export class Sala {
   // enviar(pid, msg, rapido) entrega para um participante. 'eu' é o próprio anfitrião.
@@ -47,8 +48,9 @@ export class Sala {
     while (bots.length > vagas) { const b = bots.pop(); this.js.splice(this.js.indexOf(b), 1) }
     while (bots.length < vagas) {
       const usados = this.js.map((j) => j.nome)
-      const b = this.novo({ bot: { hab: 0.6 + Math.random() * 0.4, var: Math.random() * 0.035 }, pronto: true, nome: sorte(NOMES_BOT.filter((n) => !usados.includes(n))),
-        look: { car: sorte(CARS).id, c1: sorte(CORES), c2: sorte(CORES), pint: sorte(PINTURAS).id, asa: sorte(ASAS).id, neon: Math.random() < 0.4 ? sorte(NEONS).id : '', num: (Math.random() * 99) | 0, buz: 0 } })
+      const nome = sorte(NOMES_BOT.filter((n) => !usados.includes(n)))
+      const b = this.novo({ bot: { hab: Math.random(), var: Math.random() * 0.035 }, pronto: true, nome,
+        look: { car: Math.random() < 0.7 ? RIVAIS[nome].car : sorte(CARS).id, c1: sorte(CORES), c2: sorte(CORES), pint: sorte(PINTURAS).id, asa: sorte(ASAS).id, neon: Math.random() < 0.4 ? sorte(NEONS).id : '', num: (Math.random() * 99) | 0, buz: 0 } })
       this.js.push(b); bots.push(b)
     }
   }
@@ -91,7 +93,7 @@ export class Sala {
       case 'usar': this.usar(j); break
       case 'pisou': this.pisou(j.id, m.n); break
       case 'emo': if (this.fase === 'corrida' && this.c.est.has(j.id) && Number.isInteger(m.n) && EMOJIS[m.n] && !(Date.now() - j.emoEm < 700)) { j.emoEm = Date.now(); this.todos({ t: 'emo', id: j.id, n: m.n }) } break
-      case 'pular': if (dono && this.c?.lenta) this.c.acabou = this.c.t; break
+      case 'pular': if (!dono || !this.c) break; if (this.c.lenta) this.c.acabou = this.c.t; else if (this.c.fins.length && !this.faltaGente()) this.c.acabou = this.c.t - 0.01; break // só pula a espera quando não falta gente de verdade
       case 'buz': this.todos({ t: 'buz', id: j.id, n: j.look.buz }); break
       case 'volta': if (this.c?.est.has(j.id) && Number.isFinite(m.v)) this.c.volta.set(j.id, Math.min(m.v, this.c.volta.get(j.id) ?? 1e9)); break
       case 'rec': case 'fan': case 'dupla': this.extra?.(pid, m); break
@@ -135,7 +137,7 @@ export class Sala {
 
   // ---------- fluxo da copa ----------
   comecarCopa() {
-    for (const j of this.js) Object.assign(j, { pts: 0, vit: 0, grana: DINHEIRO_INICIAL, up: zeradas() })
+    for (const j of this.js) Object.assign(j, { pts: 0, vit: 0, grana: Math.round(DINHEIRO_INICIAL * (j.bot ? nivelDe(this.cfg.dif).verba : 1)), up: zeradas() })
     this.ordem = [...this.cfg.pistas]; this.etapa = 0; this.ultimo = null; this.oficina()
   }
   // Contra o relógio: pista sempre igual, sem rivais, carro no máximo. Assim todos os tempos são comparáveis.
@@ -150,9 +152,9 @@ export class Sala {
   comecarEtapa({ n, pistas, dif, voltas, grana, up, pil, premio = 1, foto }) {
     this.carreira = { n, premio }; this.cfg.dif = dif; this.cfg.voltas = voltas; this.cfg.bots = 7; this.ajustarBots()
     this.ordem = pistas; this.etapa = 0; this.ultimo = null; this.mul = rivais(n, dif).mul
-    const gente = this.js.filter((j) => !j.bot), nivel = rivais(n, dif).nivel
+    const gente = this.js.filter((j) => !j.bot), verba = rivais(n, dif).verba
     for (const j of gente) { const q = pil ? pil[nomeChave(j.nome)] : { grana, up }; Object.assign(j, { grana: q?.grana ?? DINHEIRO_INICIAL, up: { ...zeradas(), ...q?.up }, pts: 0, vit: 0 }) }
-    for (const j of this.js) if (j.bot) { j.up = zeradas(); j.grana = j.pts = j.vit = 0; for (const p of PECAS) j.up[p.id] = Math.min(NIVEL_MAX, Math.floor(nivel + Math.random())) }
+    for (const j of this.js) if (j.bot) { j.up = zeradas(); j.pts = j.vit = 0; j.grana = Math.round(verba * (0.8 + Math.random() * 0.25)); gastar(j) }
     if (foto?.etapa <= pistas.length && foto.js?.length === this.js.length) {
       this.etapa = foto.etapa; const bots = this.js.filter((j) => j.bot)
       for (const f of foto.js) Object.assign((f.bot ? bots.shift() : gente.find((k) => nomeChave(k.nome) === nomeChave(f.nome)) || (!pil && gente[0])) || {}, f.bot ? { nome: f.nome, look: limparVisual(f.look), up: f.up, pts: f.pts, vit: f.vit } : { pts: f.pts, vit: f.vit })
@@ -168,9 +170,8 @@ export class Sala {
     for (const j of this.js) {
       j.espera = false; j.pronto = !!j.bot || !j.on
       if (j.bot) { // bots também gastam o que ganharam
-        if (this.carreira) j.grana = 0 // na carreira as peças deles já vêm da etapa
         j.tire = Math.random() < 0.8 ? (clima === 'chuva' || clima === 'neve' ? 'chuva' : 'macio') : 'misto'
-        for (let k = 0; k < 6; k++) { const p = sorte(PECAS); if (j.up[p.id] < NIVEL_MAX && j.grana >= precoPeca(p.id, j.up[p.id])) { j.grana -= precoPeca(p.id, j.up[p.id]); j.up[p.id]++ } }
+        gastar(j)
       }
     }
     this.prazo = this.solo ? 0 : Date.now() + 75000
@@ -194,14 +195,18 @@ export class Sala {
 
   // ---------- corrida ----------
   largar() {
-    const idx = this.ordem[this.etapa], sorteio = this.relogio ? 0 : 1 + ((Math.random() * 9999) | 0), pista = montarPista(idx, sorteio), mul = this.carreira ? this.mul : DIFICULDADES.find((d) => d.id === this.cfg.dif).mul
+    const idx = this.ordem[this.etapa], sorteio = this.relogio ? 0 : 1 + ((Math.random() * 9999) | 0), pista = montarPista(idx, sorteio), dif = nivelDe(this.cfg.dif), mul = this.carreira ? this.mul : dif.mul
     // quem tem menos pontos larga na frente
     const grid = this.js.filter((j) => j.on).sort((a, b) => a.pts - b.pts || Math.random() - 0.5)
     this.fase = 'corrida'; this.prazo = 0
     this.c = { pista, voltas: this.cfg.voltas, prontos: new Set(), pego: new Map(), est: new Map(), bots: new Map(), fins: [], manchas: 0, t: -99, criada: Date.now(), ids: grid.map((j) => j.id), itens: new Map(), ganho: new Map(), volta: new Map() }
     grid.forEach((j, i) => {
       const c = novoCarro(j, i, pista.def.clima)
-      if (j.bot) this.c.bots.set(j.id, { c, inp: {}, b: { hab: j.bot.hab, mul: mul - j.bot.var, largada: Math.random() * 0.5 } })
+      if (j.bot) {
+        const e = RIVAIS[j.nome] || {}, acertou = Math.random() < (e.gasta?.[0] === 'cambio' ? dif.larga * 1.5 : dif.larga)
+        c.acertou = acertou
+        this.c.bots.set(j.id, { c, inp: {}, b: { hab: num(dif.hab[0] + (dif.hab[1] - dif.hab[0]) * j.bot.hab + (e.hab || 0), 0.2, 1.1, 1), mul: mul - j.bot.var, freia: dif.freia + (e.freia || 0), nitro: dif.nitro * (e.nitro || 1), busca: dif.busca, espera: dif.espera, largada: acertou ? 0 : Math.random() * 0.5 } })
+      }
       this.c.est.set(j.id, { dist: c.dist, x: c.x, v: 0, y: 0, dir: 0, f: 0 })
     })
     for (const j of this.js) { j.espera = !j.on; j.pronto = false }
@@ -273,16 +278,18 @@ export class Sala {
     if (!c || c.lenta || !c.est.has(j.id) || this.fim(j.id) || c.t < 5) return
     tempo = num(tempo, c.t - 3, c.t + 1, c.t)
     c.fins.push({ id: j.id, tempo: +tempo.toFixed(2) })
-    if (!c.limite) c.limite = c.t + ESPERA_FIM // chegou o primeiro: a corrida acaba sozinha
-    this.todos({ t: 'chegou', id: j.id, tempo: +tempo.toFixed(2), limite: c.limite ? Math.round(c.limite - c.t) : 0 })
+    c.primeiro ??= c.t
+    this.todos({ t: 'chegou', id: j.id, tempo: +tempo.toFixed(2) })
+    if (c.fins.length === 3) this.contar()
     this.checarFim()
   }
+  contar() { const c = this.c; if (!c.limite) { c.limite = c.t + ESPERA_FIM; this.todos({ t: 'contagem', s: ESPERA_FIM }) } }
+  faltaGente() { return this.humanos().some((j) => !j.espera && this.c.est.has(j.id) && !this.fim(j.id)) }
+  // Acaba quando todos chegam (bots também) ou quando a contagem zera.
   checarFim(forcar) {
     const c = this.c
-    if (!c || c.acabou || this.fase !== 'corrida') return
-    const falta = this.humanos().filter((j) => !j.espera && c.est.has(j.id) && !this.fim(j.id))
-    if (!falta.length && !this.humanos().length) return
-    if (falta.length && !forcar) return
+    if (!c || c.acabou || this.fase !== 'corrida' || !this.humanos().length) return
+    if (!forcar && (this.faltaGente() || c.ids.some((id) => c.bots.has(id) && this.achar(id) && !this.fim(id)))) return
     c.acabou = c.t + (forcar ? 0.5 : 3)
   }
   resultado() {
@@ -321,9 +328,10 @@ export class Sala {
           if (c.t < b.b.largada) continue
           const k = b.c, j = this.achar(id), chegou = this.fim(id)
           if (!j) continue
+          if (k.acertou) { k.acertou = false; k.v = 1800; k.turboT = 1 }
           pilotar(k, c.pista, carros, b.b, b.inp, c.derr)
           // elástico leve: a corrida fica disputada sem parecer roubada
-          const dif = lider - k.dist, mb = b.b.mul; if (lider > 0 && !chegou) b.inp.gas = b.inp.gas || (dif > 5000 && k.v < k.st.vmax * Math.min(1, mb + 0.05)); if (dif < -9000 && k.v > k.st.vmax * (mb - 0.07)) b.inp.gas = false
+          const dif = lider - k.dist, mb = b.b.mul; if (lider > 0 && !chegou) b.inp.gas = b.inp.gas || (dif > 5000 && k.v < k.st.vmax * Math.min(1, mb + 0.05)); if (b.b.espera && dif < -9000 && k.v > k.st.vmax * (mb - b.b.espera)) b.inp.gas = false
           if (chegou && k.v > 6000) b.inp.gas = false
           const ev = (tipo, d) => { if (tipo === 'pega') this.pega(j, d.o.i, d.volta) }
           const antes = k.dist
@@ -338,6 +346,7 @@ export class Sala {
     const foto = []
     for (const id of c.ids) { const e = c.est.get(id); foto.push([id, Math.round(e.dist), +e.x.toFixed(3), Math.round(e.v), Math.round(e.y), +e.dir.toFixed(1), e.f]) }
     this.todos({ t: 'foto', n: this.n, c: foto }, true)
+    if (c.primeiro && c.t > c.primeiro + SEM_TERCEIRO) this.contar()
     if (c.limite && c.t > c.limite) this.checarFim(true)
     if (c.acabou && c.t > c.acabou) {
       if (this.relogio || !c.fins.length) return this.resultado()

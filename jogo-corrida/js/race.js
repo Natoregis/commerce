@@ -30,7 +30,7 @@ export class Corrida {
     this.plateia = !this.c // entrou no meio: assiste ao líder
     this.bot = { hab: 0.8, mul: 0.85 }; this.inpBot = {}
     tela.pista(pista); this.mapaBase = this.fazMapa()
-    $('hud').classList.toggle('plateia', this.plateia); $('hud').classList.toggle('relogio', !!relogio); $('hud').classList.remove('lenta', 'fala', 'mira'); $('sinal').className = ''
+    $('hud').classList.toggle('plateia', this.plateia); $('hud').classList.toggle('relogio', !!relogio); $('hud').classList.remove('lenta', 'fala', 'mira', 'esperando'); $('sinal').className = ''
     $('gapNm').textContent = fantasma ? 'Fantasma' : 'Gravando'; poe($('gap'), fantasma ? '0,00' : '●'); $('gap').className = ''
     for (const id of ['msg', 'submsg']) { $(id).textContent = ''; $(id)._v = '' }
     $('oleo').style.opacity = 0; this.tela.cv.style.filter = ''
@@ -45,7 +45,7 @@ export class Corrida {
   }
   ja() { this.t = -4; som.motor(!this.plateia) }
   guardarVolta() { const v = this.voltaQ; this.voltaQ = null; if (v) this.aoGravar?.('v', v.tempo, v.q) }
-  fim() { this.guardarVolta(); som.motor(false); $('sinal').className = ''; $('hud').classList.remove('lenta', 'fala', 'mira'); this.tela.cv.style.filter = ''; $('oleo').style.opacity = 0 }
+  fim() { this.guardarVolta(); som.motor(false); $('sinal').className = ''; $('hud').classList.remove('lenta', 'fala', 'mira', 'esperando'); this.tela.cv.style.filter = ''; $('oleo').style.opacity = 0 }
 
   // ---------- mensagens da sala ----------
   msg(m) {
@@ -70,11 +70,12 @@ export class Corrida {
     }
     if (m.t === 'chegou') {
       m.em = this.t; this.fins.push(m)
-      if (m.limite && !this.fimT && !this.relogio) this.fimT = this.t + m.limite
       if (this.eu && m.id === this.eu.id) { const p = this.fins.length, df = this.fantasma && (this.fantasma.volta ? this.melhor : m.tempo) - this.fantasma.tempo; if (this.relogio) { this.aviso(tempoTxt(m.tempo), df === null || df === undefined ? 'Fantasma gravado!' : df < 0 ? `Venceu o fantasma por ${segundos(df)} s` : `O fantasma ganhou por ${segundos(df)} s`, 9); if (!(df >= 0)) this.confete = 4; return }
         this.aviso(p + 'º lugar!', p === 1 ? 'Vitória! Volta de honra' : 'Você completou a prova', 9); if (p <= 3) this.confete = 4 }
-      else if (m.limite && !this.acabei) this.aviso('', `${this.nome(m.id)} chegou!`, 2)
+      else if (!this.acabei) this.aviso('', `${this.nome(m.id)} chegou em ${this.fins.length}º!`, 2)
     }
+    if (m.t === 'contagem' && !this.relogio) this.fimT = this.t + m.s
+    if (m.t === 'chegou' || m.t === 'contagem') $('hud').classList.toggle('esperando', !this.relogio && this.fins.length > 0 && [...this.js.values()].every((j) => j.bot || !j.on || this.fins.some((f) => f.id === j.id)))
     if (m.t === 'emo' && m.id !== this.eu?.id) this.fala(m.id, m.n)
     if (m.t === 'lenta') this.lenta(m.f)
     if (m.t === 'buz' && m.id !== this.eu?.id) { // a minha já tocou na hora do toque

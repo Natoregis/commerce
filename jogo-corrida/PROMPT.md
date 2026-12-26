@@ -17,6 +17,8 @@ Crie um jogo de corrida multiplayer completo para navegador, no estilo dos clás
 - Criar sala gera um código de 4 letras, QR code e botão de compartilhar. Até 8 pilotos.
 - Cada um escolhe nome, carro, cores, pintura, aerofólio, neon, número e buzina.
 - O dono escolhe pistas, voltas, quantidade de bots e dificuldade. Quem cair consegue voltar.
+- Rivais (bots) simulam jogadores: 12 pilotos com carro preferido, ordem de compra das peças e jeito de correr (nitro, freada, desvio). Ganham e gastam dinheiro como o jogador. Na carreira chegam com motor e peças melhores a cada país.
+- Fácil perdoa erros; Normal é disputado; no Difícil os rivais usam nitro, desviam e largam bem, mas dá para vencer desviando de óleo e poça, pegando nitro e usando na reta.
 
 **Copa e oficina**
 - Sequência: oficina, corrida, resultado, próxima pista e pódio no final. Pontos e prêmio em dinheiro por posição.
@@ -48,7 +50,7 @@ Crie um jogo de corrida multiplayer completo para navegador, no estilo dos clás
 - Vácuo atrás de outro carro, batidas, dano que reduz a velocidade e aparece no carro (riscos, lanterna quebrada, para-choque caindo), largada com semáforo em que acelerar na hora exata dá turbo, e marcas de pneu que ficam na pista.
 
 **Controles**
-- Quando o primeiro cruza a chegada, a corrida acaba sozinha em 10 segundos; quem não completou é classificado pela posição na pista.
+- Quando o 3º lugar cruza a chegada, começa uma contagem de 10 segundos e a corrida acaba; quem não completou é classificado pela posição na pista.
 - Celular: analógico para virar (nasce onde o dedo encosta, no canto esquerdo) e botões de acelerar, frear, nitro, item, buzina e olhar para trás, com vários dedos ao mesmo tempo.
 - Olhar para trás abre um retrovisor no alto da tela, com os carros de trás vistos de frente.
 - Teclado e controle Bluetooth. Funciona com o celular deitado ou em pé.

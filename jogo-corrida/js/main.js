@@ -1,5 +1,5 @@
 // Telas e fluxo do jogo.
-import { CARS, CORES, PINTURAS, ASAS, NEONS, BUZINAS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, DIFICULDADES, MAX_JOGADORES, DINHEIRO_INICIAL, CARREIRA, PASSA, duplas, carById, limparVisual, limparNome } from './data.js'
+import { CARS, CORES, PINTURAS, ASAS, NEONS, BUZINAS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, DIFICULDADES, MAX_JOGADORES, DINHEIRO_INICIAL, CARREIRA, PASSA, RIVAIS, motorRival, duplas, carById, limparVisual, limparNome } from './data.js'
 import { PISTAS, PERIGOS, montarPista } from './tracks.js'
 import { novoCarro, passo, entreCarros, pilotar } from './physics.js'
 import { spriteCarro, limparCache, CARRO_W, CARRO_H } from './sprites.js'
@@ -140,7 +140,7 @@ function largar(m) {
   corrida = new Corrida({ tela, pista, eu: p, js, voltas: m.voltas, manda, recorde: recorde(id, 'v')?.[3], relogio: estado.relogio, fantasma: f && new Fantasma(f, rival.volta), aoGravar: (tipo, tempo, q) => {
     if (juntarFantasma(id, tipo, { nome: p.nome, look: p.look, tempo, q }) && con) { const m = pacoteFantasma(id, tipo, p.nome); if (sala) sala.todos(m); else con.enviar(m) }
   } }); if (location.hash === '#teste') window.corrida = corrida
-  $('hud').querySelector('.toque').classList.toggle('auto', ajustes.auto); $('bPular').hidden = !souDono()
+  $('hud').querySelector('.toque').classList.toggle('auto', ajustes.auto); $('bPular').hidden = $('bResJa').hidden = !souDono()
   som.musica(pista.def.musica); mostrar('hud'); aplicarAuto()
   corrida.aviso(pista.def.nome, pista.def.lugar, 60)
   // dá um quadro para o navegador desenhar antes de avisar que está pronto
@@ -263,10 +263,16 @@ function desenharOficina(nova) {
   $('ofGrana').textContent = dinheiro(j.grana)
   $('proxima').replaceChildren(
     h('div.prox', {}, desenhaTracado(h('canvas'), idx, 200, 12), h('div', {}, h('small.onde', {}, bandeirinha(p.pais), `Corrida ${estado.etapa + 1} de ${estado.pistas.length} · ${p.lugar}`), h('h3', {}, p.nome), h('p.clima', {}, CLIMA[p.clima]), linhaRecorde(p.id))),
-    h('p.dica', {}, p.dica), h('div.tags', {}, ...Object.keys(PERIGOS).filter((k) => p.obj[k]).map((k) => h('span', {}, PERIGOS[k]))),
+    h('p.dica', {}, p.dica), rivalForte(), h('div.tags', {}, ...Object.keys(PERIGOS).filter((k) => p.obj[k]).map((k) => h('span', {}, PERIGOS[k]))),
     h('div.pneus', {}, h('span', {}, 'Pneu'), ...COMPOSTOS.map((c) => h('button.chip', { type: 'button', 'aria-pressed': String(c.id === j.tire), onclick: () => { som.fx('clique'); manda({ t: 'pneu', id: c.id }) } }, c.nome, h('small', {}, c.desc)))))
   desenharLoja(j, p.clima)
   $('bPronto').textContent = solo ? 'Correr!' : j.pronto ? 'Esperando…' : 'Pronto!'; $('ofProntos').textContent = textoProntos()
+}
+
+// O bot a ser batido: quem lidera entre os rivais ou, na primeira corrida, quem tem o carro mais forte.
+function rivalForte() {
+  const soma = (j) => Object.values(j.up).reduce((a, n) => a + n, 0), r = estado.js.filter((j) => j.bot && RIVAIS[j.nome]).sort((a, b) => b.pts - a.pts || soma(b) - soma(a))[0]
+  return r && h('p.dica.rival', {}, 'De olho em ', h('b', {}, r.nome), `: ${RIVAIS[r.nome].fala}. Motor ${nomePeca('motor', r.up.motor)}.`)
 }
 
 // Vitrine: à esquerda as cinco peças do carro, à direita a peça escolhida, o que ela muda e o preço.
@@ -312,7 +318,7 @@ function desenharPaises(lugar, c, escolhe, mudaDif, emDupla) {
   $('etapa').replaceChildren(
     h('h3', {}, bandeirinha(e.pais), e.gp),
     h('div.roteiro', {}, ...lista.map((i) => h('div', {}, desenhaTracado(h('canvas'), i, 120, 9), h('b', {}, PISTAS[i].nome), h('small', {}, PISTAS[i].lugar)))),
-    h('p.dica', {}, presa ? 'Passe pelos países anteriores para liberar.' : meio ? `${emDupla ? 'Vocês pararam' : 'Você parou'} na corrida ${Math.min(c.meio.etapa + 1, lista.length)} de ${lista.length}.` : alvo < c.aberta ? 'Já conquistado. Correr de novo paga metade do prêmio.' : emDupla ? `Os pontos dos dois somam. Fiquem entre as ${PASSA_DUPLA} melhores duplas.` : `Termine entre os ${PASSA} primeiros para seguir viagem.`),
+    h('p.dica', {}, presa ? 'Passe pelos países anteriores para liberar.' : meio ? `${emDupla ? 'Vocês pararam' : 'Você parou'} na corrida ${Math.min(c.meio.etapa + 1, lista.length)} de ${lista.length}.` : alvo < c.aberta ? 'Já conquistado. Correr de novo paga metade do prêmio.' : emDupla ? `Os pontos somam. Passam as ${PASSA_DUPLA} melhores duplas.` : `Termine entre os ${PASSA} primeiros para seguir viagem.`, !presa && !meio && h('span.deles', {}, ` Rivais com ${nomePeca('motor', motorRival(alvo, c.dif))}.`)),
     h('div.opc', {}, h('span', {}, 'Nível'), chips(DIFICULDADES, c.dif, mudaDif, !mudaDif)))
   return { presa, meio }
 }
@@ -494,7 +500,7 @@ $('bConq').onclick = () => { som.fx('clique'); desenharConquistas(); mostrar('co
 $('bRecordes').onclick = () => { som.fx('clique'); abrirRecordes() }; $('bCorrer').onclick = correrEtapa
 for (const b of document.querySelectorAll('[data-inicio]')) b.onclick = () => { som.fx('clique'); demonstrar(0); mostrar('inicio') }
  $('fInicio').onsubmit = (e) => { e.preventDefault(); entrar($('codigo').value) }
-$('bPular').onclick = () => manda({ t: 'pular' })
+$('bPular').onclick = $('bResJa').onclick = () => manda({ t: 'pular' })
 $('bComecar').onclick = () => { som.fx('ok'); if (sala?.dupla) correrDupla(); else manda(souDono() ? { t: 'comecar' } : { t: 'pronto', v: !eu()?.pronto }) }
 $('bPronto').onclick = () => { som.fx('ok'); manda({ t: 'pronto', v: !eu()?.pronto }) }
 $('bSeguir').onclick = () => { som.fx('ok'); manda({ t: 'seguir' }) }

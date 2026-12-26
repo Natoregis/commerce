@@ -63,10 +63,33 @@ export const VALOR = { grana: 50, saco: 200 } // dinheiro no chão
 export const DINHEIRO_INICIAL = 1000
 export const MAX_JOGADORES = 8
 
-export const NOMES_BOT = ['Zeca Pneu', 'Dona Marcha', 'Turbina', 'Kid Asfalto', 'Biela', 'Lady Drift', 'Capô', 'Chico Reta', 'Faixa Preta', 'Juju Nitro', 'Radiador', 'Vó Veloz']
+// Os rivais: cada um tem carro preferido, a ordem em que gasta o dinheiro e um jeito de correr.
+//   nitro = quanto abusa do nitro; hab = quanto desvia do que está na pista; freia = quanto arrisca na freada
+export const RIVAIS = {
+  'Zeca Pneu':   { car: 'ronin',   gasta: ['pneu', 'motor'],   fala: 'não freia em curva', freia: 0.03 },
+  'Dona Marcha': { car: 'faisca',  gasta: ['cambio', 'motor'], fala: 'larga como ninguém' },
+  'Turbina':     { car: 'perua',   gasta: ['nitro', 'motor'],  fala: 'vive no nitro', nitro: 2 },
+  'Kid Asfalto': { car: 'cobra',   gasta: ['motor', 'pneu'],   fala: 'não erra nada', hab: 0.15 },
+  'Biela':       { car: 'trovao',  gasta: ['motor', 'cambio'], fala: 'só pensa em motor' },
+  'Lady Drift':  { car: 'ronin',   gasta: ['pneu', 'nitro'],   fala: 'faz curva no limite', freia: 0.04 },
+  'Capô':        { car: 'jamanta', gasta: ['casco', 'motor'],  fala: 'não sai da frente', hab: -0.2 },
+  'Chico Reta':  { car: 'trovao',  gasta: ['motor', 'nitro'],  fala: 'voa na reta', nitro: 1.4, hab: -0.1 },
+  'Faixa Preta': { car: 'vespa',   gasta: ['cambio', 'pneu'],  fala: 'desvia de tudo', hab: 0.2 },
+  'Juju Nitro':  { car: 'perua',   gasta: ['nitro', 'cambio'], fala: 'guarda nitro para o fim', nitro: 1.7 },
+  'Radiador':    { car: 'cobra',   gasta: ['casco', 'motor'],  fala: 'aguenta pancada' },
+  'Vó Veloz':    { car: 'cometa',  gasta: ['motor', 'pneu'],   fala: 'corre mais que o neto', freia: 0.02, hab: 0.1 },
+}
+export const NOMES_BOT = Object.keys(RIVAIS)
+// Como os rivais correm em cada nível. O carro deles segue as mesmas regras do seu; o que muda é o piloto e o bolso.
+//   mul = quanto usam da velocidade do carro; freia = quanto arriscam na freada
+//   nitro = chance de usar, por quadro, na reta; hab = desvio de óleo, poça e palete (de, até); busca = quanto procuram nitro e caixa
+//   espera = quanto tiram o pé quando abrem de você; larga = chance de acertar a largada; verba = dinheiro com que começam, junta = quanto ganham pela carreira (1 = igual a você)
 export const DIFICULDADES = [
-  { id: 'facil', nome: 'Fácil', mul: 0.86 }, { id: 'normal', nome: 'Normal', mul: 0.94 }, { id: 'dificil', nome: 'Difícil', mul: 1.0 },
+  { id: 'facil', nome: 'Fácil', mul: 0.96, freia: 1.05, nitro: 0.004, hab: [0.4, 0.7], busca: 0.4, espera: 0.04, larga: 0, verba: 0.7, junta: 0.6 },
+  { id: 'normal', nome: 'Normal', mul: 1, freia: 1.1, nitro: 0.018, hab: [0.6, 0.9], busca: 0.8, espera: 0.02, larga: 0.25, verba: 1.4, junta: 1.2 },
+  { id: 'dificil', nome: 'Difícil', mul: 1.03, freia: 1.12, nitro: 0.03, hab: [0.85, 1], busca: 1, espera: 0, larga: 0.5, verba: 2, junta: 1.25 },
 ]
+export const nivelDe = (id) => DIFICULDADES.find((d) => d.id === id) || DIFICULDADES[1]
 
 export const hexOk = (c, d) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : d)
 // Limpa o visual recebido pela rede: nada fora das listas passa.
@@ -100,5 +123,20 @@ export function duplas(js) {
   return [...m.values()].sort((a, b) => b.pts - a.pts || b.vit - a.vit || a.eq - b.eq)
 }
 export const PASSA = 3 // colocação mínima para liberar o próximo país
-// Os rivais começam mansos e melhoram a cada país: ritmo e peças do carro.
-export const rivais = (etapa, dif) => ({ mul: DIFICULDADES.find((d) => d.id === dif).mul - 0.05 + etapa * 0.01, nivel: Math.min(NIVEL_MAX, etapa * 0.5) })
+// Os rivais começam mansos e melhoram a cada país. A verba é o que um piloto teria juntado até ali (prêmio + dinheiro da pista).
+const JUNTA = 800
+export const rivais = (etapa, dif) => {
+  const d = nivelDe(dif)
+  return { mul: d.mul - 0.02 + etapa * 0.0025, verba: d.verba * DINHEIRO_INICIAL + d.junta * JUNTA * CARREIRA.slice(0, etapa).reduce((a, e) => a + e.pistas.length, 0) }
+}
+// Melhor motor que se encontra entre os rivais daquela etapa.
+export const motorRival = (etapa, dif) => { const j = { nome: 'Biela', up: { motor: 0, cambio: 0, pneu: 0, nitro: 0, casco: 0 }, grana: rivais(etapa, dif).verba }; gastar(j); return j.up.motor }
+// Gasta o dinheiro do rival como um jogador faria: as preferidas dele vão na frente, sem deixar as outras para trás.
+export function gastar(j) {
+  const pref = RIVAIS[j.nome]?.gasta || []
+  for (;;) {
+    const p = PECAS.filter((q) => j.up[q.id] < NIVEL_MAX).sort((a, b) => (j.up[a.id] - (pref.includes(a.id) ? 1.5 - pref.indexOf(a.id) * 0.5 : 0)) - (j.up[b.id] - (pref.includes(b.id) ? 1.5 - pref.indexOf(b.id) * 0.5 : 0)))[0]
+    if (!p || j.grana < precoPeca(p.id, j.up[p.id])) return
+    j.grana -= precoPeca(p.id, j.up[p.id]); j.up[p.id]++
+  }
+}
