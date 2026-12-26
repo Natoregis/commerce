@@ -1,5 +1,5 @@
-// Fantasma: grava a sua melhor corrida de 3 voltas em cada pista e mostra de novo, transparente.
-// Fica no aparelho e viaja para os amigos quando vocês entram na mesma sala, igual aos recordes.
+// Fantasma: grava a melhor corrida de 3 voltas ('c') e a melhor volta ('v') de cada piloto em cada pista
+// e mostra de novo, transparente. Fica no aparelho e viaja para os amigos na sala, igual aos recordes.
 import { limparNome, limparVisual, PECAS, NIVEL_MAX } from './data.js'
 import { novoCarro, passo, pilotar } from './physics.js'
 import { VOLTAS_RANK, compr, minimo } from './recordes.js'
@@ -12,19 +12,20 @@ const dois = (n) => ABC[(n / B) | 0] + ABC[n % B], lim = (v, a, b) => Math.max(a
 export class Gravador {
   constructor() { this.q = ''; this.n = 0; this.d = -INICIO }
   // t = tempo de corrida. A amostra é corrigida para o instante exato, mesmo se o quadro atrasar.
-  amostra(t, c) {
+  // base = onde começou a volta, para gravar uma volta só
+  amostra(t, c, base = 0) {
     while (t >= this.n / HZ && this.n < DUR_MAX * HZ) {
-      const dd = lim((c.dist - c.v * (t - this.n / HZ) - this.d) / PASSO, 0, B * B - 1); this.d += dd * PASSO
+      const dd = lim((c.dist - base - c.v * (t - this.n / HZ) - this.d) / PASSO, 0, B * B - 1); this.d += dd * PASSO
       const jeito = (c.dir > 0.3 ? 2 : c.dir < -0.3 ? 0 : 1) * 2 + (c.nitroT > 0 || c.turboT > 0 ? 1 : 0)
       this.q += dois(dd) + dois(lim((c.x + 3) * 150, 0, 900) * 8 + jeito) + ABC[lim(c.y / 20, 0, B - 1)]; this.n++
     }
   }
-  fechar(t, c) { const fim = (this.n + 1) / HZ; this.amostra(this.n / HZ, { ...c, dist: c.dist + c.v * (this.n / HZ - t) }); this.amostra(fim, { ...c, dist: c.dist + c.v * (fim - t) }); return this.q }
+  fechar(t, c, base) { const fim = (this.n + 1) / HZ; this.amostra(this.n / HZ, { ...c, dist: c.dist + c.v * (this.n / HZ - t) }, base); this.amostra(fim, { ...c, dist: c.dist + c.v * (fim - t) }, base); return this.q }
 }
 
 export class Fantasma {
-  constructor(f) {
-    Object.assign(this, { nome: f.nome, look: f.look, tempo: f.tempo }); this.a = []
+  constructor(f, volta) {
+    Object.assign(this, { nome: f.nome, look: f.look, tempo: f.tempo, volta }); this.a = []
     let d = -INICIO
     for (let i = 0; i < f.q.length; i += TAM) {
       const v = [0, 1, 2, 3, 4].map((k) => ABC.indexOf(f.q[i + k])); d += (v[0] * B + v[1]) * PASSO
@@ -34,6 +35,7 @@ export class Fantasma {
   em(t) { // onde ele estava no tempo t; nada depois que ele termina
     const i = Math.floor(t * HZ), p = this.a[Math.max(0, i)], q = this.a[i + 1]
     if (t <= 0) return { dist: this.a[0][0], x: this.a[0][1], y: 0, v: 0, dir: 0, nitro: 0 }
+    if (this.volta && !q) { const n = this.a.length - 1, z = this.a[n], v = (z[0] - this.a[n - 1][0]) * HZ; return { dist: z[0] + v * (t - n / HZ), x: z[1], y: 0, v, dir: 0, nitro: 0 } } // segue adiante até você fechar a sua volta
     if (!p || !q) return null
     const f = t * HZ - i, m = (k) => p[k] + (q[k] - p[k]) * f
     return { dist: m(0), x: m(1), y: m(2), v: (q[0] - p[0]) * HZ, dir: p[3], nitro: p[4] }
@@ -48,44 +50,41 @@ export class Fantasma {
 
 // Fantasma da casa: para nunca correr sozinho, um piloto automático faz as 3 voltas em pistas ainda sem gravação.
 const casa = new Map()
-export function fantasmaCasa(pista) {
+export function fantasmaCasa(pista, tipo) {
   const id = pista.def.id
   if (!casa.has(id)) {
     const look = limparVisual({ car: 'cobra', c1: '#dff6ff', c2: '#5cf0ff' }), clima = pista.def.clima, tire = clima === 'chuva' || clima === 'neve' ? 'chuva' : 'macio'
     const c = novoCarro({ look, tire, up: Object.fromEntries(PECAS.map((p) => [p.id, NIVEL_MAX])) }, 0, clima), g = new Gravador(), bot = { hab: 0.9, mul: 0.9 }, inp = {}, fim = pista.L * VOLTAS_RANK
-    let t = 0
-    for (; c.dist < fim && t < DUR_MAX - 2; t += 1 / 60) { g.amostra(t, c); pilotar(c, pista, [c], bot, inp); passo(c, inp, 1 / 60, pista, () => {}) }
-    casa.set(id, { nome: 'Fantasma', look, tempo: Math.round(t * 100) / 100, q: g.fechar(t, c) })
+    let t = 0, gv = new Gravador(), n = 0, ini = 0, v = null
+    const fecha = () => { const tv = t - ini; if (!v || tv < v.tempo) v = { tempo: Math.round(tv * 100) / 100, q: gv.fechar(tv, c, n * pista.L) }; gv = new Gravador(); ini = t; n++ }
+    for (; c.dist < fim && t < DUR_MAX - 2; t += 1 / 60) { if (c.dist >= (n + 1) * pista.L) fecha(); g.amostra(t, c); gv.amostra(t - ini, c, n * pista.L); pilotar(c, pista, [c], bot, inp); passo(c, inp, 1 / 60, pista, () => {}) }
+    fecha(); casa.set(id, { v: { nome: 'Fantasma', look, ...v }, c: { nome: 'Fantasma', look, tempo: Math.round(t * 100) / 100, q: g.fechar(t, c) } })
   }
-  return casa.get(id)
+  return casa.get(id)[tipo]
 }
 
 // ---------- guardar e trocar ----------
 let F = {}
 try { F = JSON.parse(localStorage.getItem(CHAVE)) || {} } catch {}
-const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(F)) } catch {} }
-function limpa(id, f) { // nada que vem da rede entra sem conferir
-  if (!Object.hasOwn(compr, id) || !f || typeof f.q !== 'string') return null
+const chave = (n) => limparNome(n).toLowerCase(), guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(F)) } catch {} }
+const certo = (id, tipo) => Object.hasOwn(compr, id) && (tipo === 'c' || tipo === 'v')
+function limpa(id, tipo, f) { // nada que vem da rede entra sem conferir
+  if (!certo(id, tipo) || !f || typeof f.q !== 'string') return null
   const t = Math.round(+f.tempo * 100) / 100, n = f.q.length / TAM
-  if (!(t >= minimo(id, 'c') && t <= DUR_MAX) || !Number.isInteger(n) || n < t * HZ || n > t * HZ + 4) return null
+  if (!(t >= minimo(id, tipo) && t <= DUR_MAX) || !Number.isInteger(n) || n < t * HZ || n > t * HZ + 4) return null
   for (const c of f.q) if (!ABC.includes(c)) return null
-  const r = { nome: limparNome(f.nome), look: limparVisual(f.look), tempo: t, q: f.q }, fim = new Fantasma(r).a[n - 1][0], total = compr[id] * VOLTAS_RANK
+  const r = { nome: limparNome(f.nome), look: limparVisual(f.look), tempo: t, q: f.q }, fim = new Fantasma(r).a[n - 1][0], total = compr[id] * (tipo === 'c' ? VOLTAS_RANK : 1)
   return fim >= total - 400 && fim < total + 9000 ? r : null
 }
-// de: 'meu' = gravado neste aparelho; 'turma' = de um amigo, só quando é mais rápido que o meu
-export const fantasma = (id, de) => (Object.hasOwn(F, id) ? F[id][de] : null) || null
-export const melhorFantasma = (id) => { const a = fantasma(id, 'meu'), b = fantasma(id, 'turma'); return a && b ? (b.tempo < a.tempo ? b : a) : a || b }
-export function gravar(id, bruto) {
-  const f = limpa(id, bruto), velho = fantasma(id, 'meu')
-  if (!f || (velho && velho.tempo <= f.tempo)) return false
-  F[id] = { ...F[id], meu: f }; if (F[id].turma?.tempo >= f.tempo) delete F[id].turma
-  guardar(); return true
+const lista = (id, tipo) => (certo(id, tipo) && Array.isArray(F[id]?.[tipo]) ? F[id][tipo] : []) // do mais rápido para o mais lento
+export const fantasma = (id, tipo, nome) => lista(id, tipo).find((f) => chave(f.nome) === chave(nome))
+// Guarda o fantasma se for o melhor daquele piloto. Serve para os meus e para os que chegam dos amigos.
+export function juntarFantasma(id, tipo, bruto) {
+  const velho = certo(id, tipo) && bruto && fantasma(id, tipo, bruto.nome); if (velho && !(bruto.tempo < velho.tempo)) return false
+  const f = limpa(id, tipo, bruto); if (!f) return false
+  const nova = [...lista(id, tipo).filter((x) => x !== velho), f].sort((a, b) => a.tempo - b.tempo).slice(0, 10); if (!nova.includes(f)) return false
+  F[id] = { ...F[id], [tipo]: nova }; guardar(); return true
 }
-export function juntarFantasma(id, bruto) {
-  const melhor = Object.hasOwn(compr, id) && melhorFantasma(id)
-  if (melhor && !(bruto?.tempo < melhor.tempo)) return false
-  const f = limpa(id, bruto); if (!f) return false
-  F[id] = { ...F[id], turma: f }; guardar(); return true
-}
-export const pacoteFantasma = (id) => ({ t: 'fan', p: id, f: melhorFantasma(id) })
-export const pacotesFantasma = () => Object.keys(F).filter((id) => Object.hasOwn(compr, id) && melhorFantasma(id)).map(pacoteFantasma)
+for (const id in F) if (F[id].meu || F[id].turma) { const { meu, turma } = F[id]; delete F[id].meu; delete F[id].turma; juntarFantasma(id, 'c', meu); juntarFantasma(id, 'c', turma) } // como era guardado antes
+export const pacoteFantasma = (id, tipo, nome) => ({ t: 'fan', p: id, k: tipo, f: fantasma(id, tipo, nome) })
+export const pacotesFantasma = () => Object.keys(F).flatMap((id) => ['v', 'c'].flatMap((k) => lista(id, k).map((f) => ({ t: 'fan', p: id, k, f }))))

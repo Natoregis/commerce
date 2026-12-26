@@ -33,7 +33,7 @@
       <div class="linha dupla"><button class="bt lis" type="button" id="bSolo">Contra bots</button><button class="bt lis" type="button" id="bFant">Contra fantasma</button></div>
       <p id="erro" role="alert"></p>
     </form>
-    <div class="linha centro"><button class="tx" id="bRecordes">Recordes</button><button class="tx" id="bConq">Conquistas</button><button class="tx" data-abre="ajuda">Ajuda</button><button class="tx" data-abre="ajustes">Ajustes</button></div>
+    <div class="linha centro"><button class="tx" id="bRecordes">Ranking</button><button class="tx" id="bConq">Conquistas</button><button class="tx" data-abre="ajuda">Ajuda</button><button class="tx" data-abre="ajustes">Ajustes</button></div>
   </div>
 </main>
 
@@ -46,7 +46,7 @@
 </section>
 
 <section id="recordes" class="tela jogo" hidden>
-  <header class="barra"><button class="tx" data-inicio>Voltar</button><nav class="abas" id="recTipos" aria-label="Tipo de recorde"></nav><span class="info"></span><button class="bt pri" id="bFantasma">👻 Correr</button></header>
+  <header class="barra"><button class="tx" data-inicio>Voltar</button><nav class="abas" id="recTipos" aria-label="Tipo de recorde"></nav><span class="info"></span><button class="bt pri" id="bFantasma">👻 Desafiar</button></header>
   <div class="palco duas"><div class="cx" id="recPista"></div><div class="cx rol"><table id="tabRec"></table></div></div>
 </section>
 
@@ -102,9 +102,11 @@
   </div>
   <div class="toque so-pil">
     <div class="alav" role="img" aria-label="Analógico: arraste para os lados para virar"><div class="aro"><b></b></div></div>
-    <div class="t-esq"><button data-t="retro" class="p" aria-label="Olhar para trás">ATRÁS</button><button data-t="buzina" class="p" aria-label="Buzina">📣</button></div>
+    <div class="t-esq"><button data-t="emoji" class="p" aria-label="Mandar emoji">😀</button><button data-t="retro" class="p" aria-label="Olhar para trás">ATRÁS</button><button data-t="buzina" class="p" aria-label="Buzina">📣</button></div>
+    <div class="t-fala"><button data-t="e0" aria-label="Mandar 😂">😂</button><button data-t="e1" aria-label="Mandar 😡">😡</button><button data-t="e2" aria-label="Mandar 😱">😱</button><button data-t="e3" aria-label="Mandar 😎">😎</button><button data-t="e4" aria-label="Mandar 👋">👋</button><button data-t="e5" aria-label="Mandar 👍">👍</button></div>
     <div class="t-dir"><button data-t="item" class="p" id="tItem" aria-label="Usar item">·</button><button data-t="nitro" class="nit" aria-label="Nitro">NITRO<i id="tNitroN">3</i></button><button data-t="freio" class="fre" aria-label="Freio">FREIO</button><button data-t="gas" class="gas" aria-label="Acelerar">ACELERA</button></div>
   </div>
+  <div id="foto" aria-live="polite"><b id="ftNome"></b><span id="ftSub"></span><button class="bt" id="bPular" hidden>Pular</button></div>
 </section>
 
 <div id="garagem"></div>
@@ -113,14 +115,14 @@
   <p><b>Um amigo cria a sala</b> e mostra o QR code ou o código. Os outros entram, cada um no seu celular ou computador, no mesmo Wi-Fi.</p>
   <table class="teclas">
     <tr><td>Dirigir</td><td><kbd>←</kbd> <kbd>→</kbd> ou <kbd>A</kbd> <kbd>D</kbd></td></tr><tr><td>Acelerar / frear</td><td><kbd>↑</kbd> <kbd>↓</kbd> ou <kbd>W</kbd> <kbd>S</kbd></td></tr>
-    <tr><td>Nitro</td><td><kbd>Espaço</kbd></td></tr><tr><td>Usar item</td><td><kbd>E</kbd> ou <kbd>Shift</kbd></td></tr><tr><td>Olhar para trás (retrovisor)</td><td><kbd>C</kbd></td></tr><tr><td>Buzina</td><td><kbd>H</kbd></td></tr></table>
+    <tr><td>Nitro</td><td><kbd>Espaço</kbd></td></tr><tr><td>Usar item</td><td><kbd>E</kbd> ou <kbd>Shift</kbd></td></tr><tr><td>Olhar para trás (retrovisor)</td><td><kbd>C</kbd></td></tr><tr><td>Buzina</td><td><kbd>H</kbd></td></tr><tr><td>Mandar emoji</td><td><kbd>1</kbd> a <kbd>6</kbd></td></tr></table>
   <p>No celular, encoste o dedo no canto esquerdo e arraste para os lados para virar. Os outros botões aparecem na tela. Controle Bluetooth também funciona.</p>
   <ul>
     <li><b>Carreira</b>: sozinho contra 7 rivais, um país por vez. Fique entre os 3 primeiros para seguir viagem. Tudo fica salvo neste aparelho.</li>
     <li><b>Carreira em dupla</b>: toque em Carreira e depois em Em dupla. O amigo entra com o código. Os pontos dos dois somam contra 3 duplas de bots, e a viagem fica salva nos dois aparelhos.</li>
-    <li><b>Contra fantasma</b>: a pista vazia e o carro com tudo no máximo. O fantasma repete a melhor corrida já feita ali, sua ou de um amigo que entrou na sua sala.</li>
+    <li><b>Contra fantasma</b>: a pista vazia e o carro com tudo no máximo. O fantasma repete o que a pessoa fez. No <b>Ranking</b>, toque em alguém e em Desafiar para correr contra o fantasma dela.</li>
     <li><b>Conquistas</b>: 24 medalhas para ganhar em qualquer modo.</li>
-    <li><b>Recordes</b>: os 10 mais rápidos de cada pista. Quando vocês entram na mesma sala, os recordes de todos se juntam.</li>
+    <li><b>Ranking</b>: os 10 mais rápidos de cada pista, por melhor volta e por 3 voltas. Quando vocês entram na mesma sala, os tempos e os fantasmas de todos se juntam.</li>
     <li><b>Dinheiro</b>: o primeiro que passa leva; some para quem vem atrás e volta na volta seguinte.</li>
     <li><b>Óleo</b>: a tela borra e o carro escorrega.</li>
     <li><b>Paletes</b> (Porto e Fábrica): bateu, perdeu velocidade.</li>

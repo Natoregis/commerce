@@ -3,7 +3,8 @@
 import { montarPista, PISTAS } from './tracks.js'
 import { nomeChave } from './dupla.js'
 import { novoCarro, passo, entreCarros, pilotar, mod } from './physics.js'
-import { CARS, CORES, PINTURAS, ASAS, NEONS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, PONTOS, PREMIO, VALOR, DINHEIRO_INICIAL, MAX_JOGADORES, NOMES_BOT, DIFICULDADES, rivais, limparNome, limparVisual } from './data.js'
+import { EMOJIS, CARS, CORES, PINTURAS, ASAS, NEONS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, PONTOS, PREMIO, VALOR, DINHEIRO_INICIAL, MAX_JOGADORES, NOMES_BOT, DIFICULDADES, rivais, limparNome, limparVisual } from './data.js'
+import { duracao } from './chegada.js'
 
 const sorte = (a) => a[(Math.random() * a.length) | 0]
 const zeradas = () => ({ motor: 0, cambio: 0, pneu: 0, nitro: 0, casco: 0 })
@@ -88,6 +89,9 @@ export class Sala {
       case 'st': this.estado(j, m.s); break
       case 'pega': this.pega(j, m.i | 0, m.v | 0); break
       case 'usar': this.usar(j); break
+      case 'pisou': this.pisou(j.id, m.n); break
+      case 'emo': if (this.fase === 'corrida' && this.c.est.has(j.id) && Number.isInteger(m.n) && EMOJIS[m.n] && !(Date.now() - j.emoEm < 700)) { j.emoEm = Date.now(); this.todos({ t: 'emo', id: j.id, n: m.n }) } break
+      case 'pular': if (dono && this.c?.lenta) this.c.acabou = this.c.t; break
       case 'buz': this.todos({ t: 'buz', id: j.id, n: j.look.buz }); break
       case 'volta': if (this.c?.est.has(j.id) && Number.isFinite(m.v)) this.c.volta.set(j.id, Math.min(m.v, this.c.volta.get(j.id) ?? 1e9)); break
       case 'rec': case 'fan': case 'dupla': this.extra?.(pid, m); break
@@ -244,13 +248,20 @@ export class Sala {
     if (!item || !e || c.t < 0) return
     c.itens.delete(j.id)
     const m = { t: 'usou', id: j.id, item }
-    if (item === 'oleo') { m.d = Math.round(e.dist - 700); m.x = +e.x.toFixed(2); m.n = c.manchas++; c.derr = [...(c.derr || []).slice(-11), { dist: m.d, x: m.x, id: j.id }] }
+    if (item === 'oleo') { m.d = Math.round(e.dist - 700); m.x = +e.x.toFixed(2); m.n = c.manchas++; c.derr = [...(c.derr || []).slice(-11), { dist: m.d, x: m.x, n: m.n, de: j.id }] }
     if (item === 'pulso') { const cl = this.classificacao(), k = cl.indexOf(j.id); const alvo = cl.slice(0, k).reverse().find((id) => !this.fim(id) && (j.eq === undefined || this.achar(id)?.eq !== j.eq)); /* nunca no parceiro de dupla */ if (alvo) m.alvo = alvo }
     this.todos(m)
     const b = c.bots.get(j.id)
     if (b) { b.c.item = null; if (item === 'escudo') b.c.escudoT = 8; if (item === 'turbo') b.c.nitroT = 2; if (item === 'ima') b.c.imaT = 8 }
     const a = m.alvo && c.bots.get(m.alvo)
     if (a && a.c.escudoT <= 0) a.c.pulsoT = 1.8
+  }
+  // Óleo derramado vale para um carro só: quem a sala vir primeiro escorrega, e a mancha some para todos.
+  pisou(id, n) {
+    const c = this.c, i = c?.est.has(id) ? (c.derr || []).findIndex((m) => m.n === n) : -1; if (i < 0) return
+    const [{ de }] = c.derr.splice(i, 1), b = c.bots.get(id), esc = b ? b.c.escudoT > 0 : !!(c.est.get(id).f & 2)
+    this.todos({ t: 'limpou', id, n, de, esc })
+    if (b && !esc) b.c.oleoT = 2.6
   }
   fim(id) { return this.c.fins.find((f) => f.id === id) }
   classificacao() {
@@ -259,7 +270,7 @@ export class Sala {
   }
   chegou(j, tempo) {
     const c = this.c
-    if (!c || !c.est.has(j.id) || this.fim(j.id) || c.t < 5) return
+    if (!c || c.lenta || !c.est.has(j.id) || this.fim(j.id) || c.t < 5) return
     tempo = num(tempo, c.t - 3, c.t + 1, c.t)
     c.fins.push({ id: j.id, tempo: +tempo.toFixed(2) })
     if (!c.limite) c.limite = c.t + ESPERA_FIM // chegou o primeiro: a corrida acaba sozinha
@@ -300,6 +311,7 @@ export class Sala {
     if (!c || this.fase !== 'corrida') return
     if (c.t < -90) { if (Date.now() - c.criada > 9000) this.checarLargada(true); return }
     c.t += dt
+    if (c.lenta) { if (c.t > c.acabou) this.resultado(); return } // a corrida já acabou: todos assistem à chegada
     if (c.t > 0) {
       const carros = c.ids.map((id) => c.bots.get(id)?.c || c.est.get(id)), lider = Math.max(...c.ids.filter((id) => !c.bots.has(id)).map((id) => c.est.get(id).dist), -1e9)
       let resta = Math.min(dt, c.t)
@@ -316,7 +328,7 @@ export class Sala {
           const ev = (tipo, d) => { if (tipo === 'pega') this.pega(j, d.o.i, d.volta) }
           const antes = k.dist
           passo(k, b.inp, h, c.pista, ev); entreCarros(k, carros, h, ev)
-          for (const m of c.derr || []) { const rel = mod(m.dist - antes, c.pista.L); if (m.id !== id && rel < k.v * h && Math.abs(m.x - k.x) < 0.28 && k.y < 200 && k.escudoT <= 0) k.oleoT = 2.6 }
+          if (!chegou) for (const m of [...(c.derr || [])]) if (mod(m.dist - antes, c.pista.L) < k.v * h && Math.abs(m.x - k.x) < 0.28 && k.y < 200) this.pisou(id, m.n)
           if (k.item && (k.usarEm -= h) <= 0) this.usar(j)
           if (!chegou && k.dist >= c.voltas * c.pista.L) this.chegou(j, c.t)
         }
@@ -327,7 +339,10 @@ export class Sala {
     for (const id of c.ids) { const e = c.est.get(id); foto.push([id, Math.round(e.dist), +e.x.toFixed(3), Math.round(e.v), Math.round(e.y), +e.dir.toFixed(1), e.f]) }
     this.todos({ t: 'foto', n: this.n, c: foto }, true)
     if (c.limite && c.t > c.limite) this.checarFim(true)
-    if (c.acabou && c.t > c.acabou) this.resultado()
+    if (c.acabou && c.t > c.acabou) {
+      if (this.relogio || !c.fins.length) return this.resultado()
+      const f = [...c.fins].sort((a, b) => a.tempo - b.tempo).slice(0, 8); c.lenta = true; c.acabou = c.t + duracao(f); this.todos({ t: 'lenta', f })
+    }
   }
 }
 export const sinais = (c) => (c.nitroT > 0 || c.turboT > 0 ? 1 : 0) | (c.escudoT > 0 ? 2 : 0) | (c.freando ? 4 : 0) | (c.oleoT > 0 ? 8 : 0) | (c.pulsoT > 0 ? 16 : 0)

@@ -24,6 +24,7 @@ export const NEONS = [
   { id: '', nome: 'Sem' }, { id: '#35d0ff', nome: 'Azul' }, { id: '#ff4fd8', nome: 'Rosa' },
   { id: '#6dff5c', nome: 'Verde' }, { id: '#ffb01f', nome: 'Âmbar' },
 ]
+export const EMOJIS = ['😂', '😡', '😱', '😎', '👋', '👍']
 export const BUZINAS = ['Bi-bi', 'Caminhão', 'Musical', 'Pato']
 
 export const NIVEL_MAX = 5
@@ -49,7 +50,7 @@ export const COMPOSTOS = [
 
 // Itens da caixa surpresa.
 export const ITENS = {
-  oleo:   { nome: 'Galão de óleo', desc: 'Derrama óleo atrás de você' },
+  oleo:   { nome: 'Galão de óleo', desc: 'Derrama óleo atrás de você: pega o primeiro que passar' },
   pulso:  { nome: 'Pulso',         desc: 'Corta o motor de quem está logo à frente' },
   escudo: { nome: 'Escudo',        desc: 'Protege de óleo, palete e pulso' },
   turbo:  { nome: 'Turbo',         desc: 'Sopro de nitro grátis' },

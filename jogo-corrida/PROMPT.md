@@ -27,9 +27,11 @@ Crie um jogo de corrida multiplayer completo para navegador, no estilo dos clás
 
 **Carreira em dupla**: o amigo entra pelo código; os pontos dos dois somam contra 3 duplas de bots e as 2 melhores passam. Progresso salvo nos dois aparelhos, qualquer um pode abrir a sala depois.
 
-**Contra fantasma**: pista vazia, carro no máximo, e um carro transparente que repete a melhor corrida gravada, sua ou de um amigo. Mostra a diferença de tempo ao vivo.
+**Contra fantasma**: no ranking de cada pista (melhor volta e 3 voltas), tocar em um piloto e desafiar. Pista vazia, carro no máximo, e um carro transparente que repete o que aquele piloto fez, também no mapa, com a diferença de tempo ao vivo. Sem gravação, corre o fantasma da casa.
 
 **Conquistas**: 24 medalhas com aviso na hora e barra de progresso.
+
+**Durante e depois da corrida**: aviso para todos de quem caiu no óleo de quem; seis emojis que aparecem em cima do carro e no ranking; no fim, a chegada do primeiro colocado repete em câmera lenta com a diferença para o segundo.
 
 **Recordes por pista**, sem banco de dados nem login: cada aparelho guarda os 10 melhores e, ao entrar na mesma sala, os aparelhos juntam as tabelas.
 - Escolha grátis do tipo de pneu (macio, misto, chuva) conforme o clima da próxima pista.
@@ -42,7 +44,7 @@ Crie um jogo de corrida multiplayer completo para navegador, no estilo dos clás
 - Paletes que derrubam a velocidade, só nas pistas 4 e 5, sempre com uma faixa livre.
 - Óleo em algumas pistas: a tela fica borrada e respingada por uns 3 segundos e o carro escorrega.
 - Também: gelo, poças, rampas para saltar, faixas turbo, cilindro de nitro, caixa de ferramentas que conserta e saco de dinheiro.
-- Caixa surpresa com galão de óleo, pulso que corta o motor de quem está à frente, escudo, turbo e ímã. Quem está atrás recebe itens melhores.
+- Caixa surpresa com galão de óleo (a mancha pega só o primeiro carro que passar e some), pulso que corta o motor de quem está à frente, escudo, turbo e ímã. Quem está atrás recebe itens melhores.
 - Vácuo atrás de outro carro, batidas, dano que reduz a velocidade e largada perfeita.
 
 **Controles**

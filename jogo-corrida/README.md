@@ -31,9 +31,10 @@ dois aparelhos, pelos nomes: usem sempre os mesmos nomes e qualquer um dos dois 
 
 ## Contra fantasma
 
-Pista vazia, sempre igual, e carro com todas as peças no máximo. O fantasma repete a melhor corrida de 3 voltas gravada
-naquela pista, em qualquer modo: a sua ou a de um amigo que já entrou na mesma sala. Onde ainda não há gravação, corre o
-**fantasma da casa**. No mapa ele é o 👻.
+Pista vazia, sempre igual, e carro com todas as peças no máximo. No **Ranking**, toque em um piloto e em **Desafiar**:
+o fantasma dele corre com você. Em *Melhor volta*, o fantasma larga de novo a cada volta sua (são três tentativas); em
+*3 voltas*, ele repete a corrida inteira. O jogo grava sozinho, em qualquer modo, e os fantasmas dos amigos chegam quando
+vocês entram na mesma sala. Onde ainda não há gravação, corre o **fantasma da casa**. No mapa ele é o 👻.
 
 ## Conquistas
 
@@ -74,6 +75,7 @@ endereço no mesmo Wi-Fi, e as salas abertas aparecem sozinhas na tela inicial.
 | Usar item | E ou Shift | botão do item |
 | Olhar para trás (retrovisor) | C | ATRÁS |
 | Buzina | H | 📣 |
+| Emoji para os amigos | 1 a 6 | 😀 |
 
 Controle Bluetooth também funciona. Em **Ajustes** dá para ligar "Acelerar sozinho".
 
@@ -88,6 +90,7 @@ Controle Bluetooth também funciona. Em **Ajustes** dá para ligar "Acelerar soz
 | `js/net.js` | Conexão entre os aparelhos |
 | `js/audio.js`, `js/musicas.js` | Som, efeitos e as músicas de cada país |
 | `js/recordes.js` | Ranking por pista e a troca entre aparelhos |
+| `js/chegada.js` | Chegada em câmera lenta |
 | `js/fantasma.js` | Gravação e repetição do fantasma |
 | `js/dupla.js` | Progresso da carreira em dupla |
 | `js/conquistas.js` | Lista de conquistas |
