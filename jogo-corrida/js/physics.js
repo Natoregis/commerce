@@ -146,7 +146,7 @@ export function pilotar(c, pista, outros, bot, inp, extras) {
     cand.forEach((cx, i) => {
       const d = Math.abs(cx - x), r = (OBJ[tipo]?.r || 0.2) + 0.16
       if (tipo === 'oleo' || tipo === 'palete' || tipo === 'gelo' || tipo === 'poca') { if (d < r) nota[i] -= 3 * perto * bot.hab }
-      else if (d < 0.2) nota[i] += (tipo === 'caixa' && c.item ? 0 : tipo === 'chave' && c.dano < 20 ? 0 : 0.8) * perto
+      else if (d < 0.2) nota[i] += (tipo === 'caixa' && c.item ? 0 : tipo === 'chave' && c.dano < 20 ? 0 : 0.8) * perto * (bot.busca ?? 1)
     })
   }
   for (let k = 3; k < 40; k++) for (const o of pista.porSeg[mod(s + k, N)]) olhar(k, o.x, o.tipo)
@@ -163,8 +163,8 @@ export function pilotar(c, pista, outros, bot, inp, extras) {
   const compensa = (0.6 * cAtual * p * p) / grip / 1.9
   inp.steer = lim((alvo - c.x) * 3.2 + compensa, -1, 1)
   const teto = c.st.vmax * bot.mul
-  inp.brake = c.v > vAlvo * 1.05 && c.v > 4000
+  inp.brake = c.v > vAlvo * (bot.freia || 1.05) && c.v > 4000
   inp.gas = !inp.brake && (c.nitroT > 0 || c.turboT > 0 || c.v < teto)
-  inp.nitro = curvaPerto < 1.2 && c.nitros > 0 && c.nitroT <= 0 && c.v > c.st.vmax * 0.6 && Math.random() < 0.004 * bot.hab
+  inp.nitro = curvaPerto < 1.2 && c.nitros > 0 && c.nitroT <= 0 && c.v > c.st.vmax * 0.6 && Math.random() < (bot.nitro || 0.004) * bot.hab
   return inp
 }
