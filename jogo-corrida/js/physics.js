@@ -146,7 +146,7 @@ export function pilotar(c, pista, outros, bot, inp, extras) {
     cand.forEach((cx, i) => {
       const d = Math.abs(cx - x), r = (OBJ[tipo]?.r || 0.2) + 0.16
       if (tipo === 'oleo' || tipo === 'palete' || tipo === 'gelo' || tipo === 'poca') { if (d < r) nota[i] -= 3 * perto * bot.hab }
-      else if (d < 0.2) nota[i] += (tipo === 'caixa' && c.item ? 0 : tipo === 'chave' && c.dano < 20 ? 0 : 0.8) * perto * (bot.busca ?? 1)
+      else if (d < 0.2) nota[i] += (tipo === 'caixa' && c.item ? 0 : tipo === 'chave' && c.dano < 20 ? 0 : tipo === 'nitro' && c.nitroNa === Math.floor(s / N) ? 0 : 0.8) * perto * (bot.busca ?? 1)
     })
   }
   for (let k = 3; k < 40; k++) for (const o of pista.porSeg[mod(s + k, N)]) olhar(k, o.x, o.tipo)
@@ -165,6 +165,7 @@ export function pilotar(c, pista, outros, bot, inp, extras) {
   const teto = c.st.vmax * bot.mul
   inp.brake = c.v > vAlvo * (bot.freia || 1.05) && c.v > 4000
   inp.gas = !inp.brake && (c.nitroT > 0 || c.turboT > 0 || c.v < teto)
-  inp.nitro = curvaPerto < 1.2 && c.nitros > 0 && c.nitroT <= 0 && c.v > c.st.vmax * 0.6 && Math.random() < (bot.nitro || 0.004) * bot.hab
+  if (bot.folego && c.nitroT > 0) bot.solta = t + bot.folego * (0.7 + Math.random()) // rival não emenda um nitro no outro
+  inp.nitro = !(t < bot.solta) && curvaPerto < 1.2 && c.nitros > 0 && c.nitroT <= 0 && c.v > c.st.vmax * 0.6 && Math.random() < (bot.nitro || 0.004) * bot.hab
   return inp
 }

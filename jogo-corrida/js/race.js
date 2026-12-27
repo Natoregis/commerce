@@ -236,7 +236,7 @@ export class Corrida {
   }
   aspecto(id, dist, x, f) {
     this.tela.marcar(id, dist, x, f & 32)
-    const a = this.pipoco.get(id) || [0, -9]; if (f & 4 && !(a[0] & 4) || (a[0] & 1 && !(f & 1))) a[1] = this.t + 0.16 // ao frear ou no fim do nitro o escapamento dá um estalo
+    const a = this.pipoco.get(id) || [0, -9]; if ((id === this.eu?.id && f & 4 && !(a[0] & 4)) || (a[0] & 1 && !(f & 1))) a[1] = this.t + 0.16 // no fim do nitro (e ao frear, só no seu carro) o escapamento dá um estalo
     a[0] = f; this.pipoco.set(id, a)
     return { estalo: this.t < a[1], freio: f & 4, nitro: f & 1, escudo: f & 2, pulso: f & 16, risca: f & 32, dano: (f >> 6) & 3 }
   }

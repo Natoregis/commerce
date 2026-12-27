@@ -17,7 +17,7 @@ Crie um jogo de corrida multiplayer completo para navegador, no estilo dos clás
 - Criar sala gera um código de 4 letras, QR code e botão de compartilhar. Até 8 pilotos.
 - Cada um escolhe nome, carro, cores, pintura, aerofólio, neon, número e buzina.
 - O dono escolhe pistas, voltas, quantidade de bots e dificuldade. Quem cair consegue voltar.
-- Rivais (bots) simulam jogadores: 12 pilotos com carro preferido, ordem de compra das peças e jeito de correr (nitro, freada, desvio). Ganham e gastam dinheiro como o jogador. Na carreira chegam com motor e peças melhores a cada país.
+- Rivais (bots) simulam jogadores: 12 pilotos com carro preferido, ordem de compra das peças e jeito de correr (nitro, freada, desvio). Ganham e gastam dinheiro como o jogador. Largam com as mesmas cargas de nitro que o jogador e só ganham mais pegando na pista, no máximo uma por volta; nunca emendam um nitro no outro. Na carreira chegam com motor e peças melhores a cada país.
 - Fácil perdoa erros; Normal é disputado; no Difícil os rivais usam nitro, desviam e largam bem, mas dá para vencer desviando de óleo e poça, pegando nitro e usando na reta.
 
 **Copa e oficina**
