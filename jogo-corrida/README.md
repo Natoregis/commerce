@@ -23,7 +23,8 @@ Quem criou a sala precisa ficar com o jogo aberto: o aparelho dele comanda a par
 
 Sozinho contra 7 rivais, em 9 etapas: Brasil, Itália, França, Egito, Estados Unidos, Inglaterra, Japão, Brasil de novo e a
 final mundial. Quem fica entre os 3 primeiros de um país libera o próximo. Dinheiro, peças, medalhas e a corrida em que
-você parou ficam salvos no aparelho.
+você parou ficam salvos no aparelho. Em **Recomeçar** (na tela da carreira ou no ☰ durante a corrida) dá para voltar ao
+começo do país ou da carreira toda; conquistas, recordes e o Supremo já aberto não se perdem.
 
 Os rivais são 12 pilotos com jeito próprio (em `js/data.js`, `RIVAIS`): cada um junta dinheiro e compra peças como você, então
 os motores deles melhoram a cada país. O nível de dificuldade muda o piloto e o bolso (`DIFICULDADES`). O nitro é igual para todos:

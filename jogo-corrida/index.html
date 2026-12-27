@@ -40,7 +40,7 @@
 <section id="carreira" class="tela jogo" hidden>
   <header class="barra"><button class="tx" data-inicio>Voltar</button>
     <nav class="abas" aria-label="Partes da carreira"><button data-aba="paises">Países</button><button data-aba="carro">Carro</button></nav>
-    <b class="din" id="carGrana"></b><span class="info"></span><button class="bt" id="bDupla">Em dupla</button><button class="bt pri" id="bCorrer">Correr!</button></header>
+    <b class="din" id="carGrana"></b><span class="info"></span><button class="tx" id="bRecom" hidden>Recomeçar</button><button class="bt" id="bDupla">Em dupla</button><button class="bt pri" id="bCorrer">Correr!</button></header>
   <div class="palco duas larga" data-painel="paises" id="lugarPaises"><div class="cx" id="paises"></div><div class="cx" id="etapa"></div></div>
   <div class="palco" data-painel="carro" id="lugarGar3"></div>
 </section>
@@ -119,7 +119,7 @@
     <tr><td>Nitro</td><td><kbd>Espaço</kbd></td></tr><tr><td>Usar item</td><td><kbd>E</kbd> ou <kbd>Shift</kbd></td></tr><tr><td>Olhar para trás (retrovisor)</td><td><kbd>C</kbd></td></tr><tr><td>Buzina</td><td><kbd>H</kbd></td></tr><tr><td>Mandar emoji</td><td><kbd>1</kbd> a <kbd>6</kbd></td></tr></table>
   <p>No celular, encoste o dedo no canto esquerdo e arraste para os lados para virar. Os outros botões aparecem na tela. Controle Bluetooth também funciona.</p>
   <ul>
-    <li><b>Carreira</b>: sozinho contra 7 rivais, um país por vez. Fique entre os 3 primeiros para seguir viagem. A cada país os rivais chegam com motor e peças melhores. Tudo fica salvo neste aparelho.</li>
+    <li><b>Carreira</b>: sozinho contra 7 rivais, um país por vez. Fique entre os 3 primeiros para seguir viagem. A cada país os rivais chegam com motor e peças melhores. Tudo fica salvo neste aparelho. Dá para parar quando quiser e, em Recomeçar, voltar ao início do país ou da carreira toda.</li>
     <li><b>Supremo</b>: passe pelos 9 países no nível Difícil (cada um ganha um 🔥) e o nível Supremo abre. O mundial recomeça do zero, contra rivais bem mais rápidos. A viagem antiga continua guardada.</li>
     <li><b>Carreira em dupla</b>: toque em Carreira e depois em Em dupla. O amigo entra com o código. Os pontos dos dois somam contra 3 duplas de bots, e a viagem fica salva nos dois aparelhos.</li>
     <li><b>Contra fantasma</b>: a pista vazia e o carro com tudo no máximo. O fantasma repete o que a pessoa fez. No <b>Ranking</b>, toque em alguém e em Desafiar para correr contra o fantasma dela.</li>
@@ -140,7 +140,10 @@
   <label class="campo">Música <input type="range" id="vMus" min="0" max="1" step=".05"></label>
   <label class="campo">Efeitos <input type="range" id="vFx" min="0" max="1" step=".05"></label>
   <label class="chk"><input type="checkbox" id="auto"> Acelerar sozinho</label>
+  <button class="tx" type="button" id="bAjRecom" hidden>Recomeçar a carreira</button>
   <form method="dialog" class="linha"><button class="bt lis" value="sair" id="bAbandonar">Sair da sala</button><button class="bt pri">Fechar</button></form></dialog>
+<dialog id="recomeco"><h2>Recomeçar</h2><div class="escolhas"><button type="button" id="rePais"></button><button type="button" id="reTudo"></button></div><p class="dica">Conquistas e recordes não se perdem.</p>
+  <form method="dialog"><button class="bt lis">Cancelar</button></form></dialog>
 <div id="avisos" role="status"></div>
 <div id="gire" role="dialog" aria-label="Vire o celular"><i aria-hidden="true"></i><h2>Vire o celular de lado</h2><p>O jogo foi feito para jogar deitado. Se a tela não girar, desligue o bloqueio de rotação do aparelho.</p><button class="tx" id="bEmPe">Continuar em pé</button></div>
 
