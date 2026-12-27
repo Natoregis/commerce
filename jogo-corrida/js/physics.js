@@ -139,6 +139,13 @@ function planoDeNitro(c, bot, t, volta) {
   return bot.agora === 'queima' || (bot.agora === 'guarda' ? c.nitros > 2 : !(t < bot.solta))
 }
 
+// Dá para aproveitar um sopro de nitro inteiro daqui para a frente, sem precisar frear?
+export function retaLivre(c, pista) {
+  const s = Math.floor(c.dist / SEG), v = Math.max(c.v, c.st.vmax) * 1.15, ate = (v * c.st.nitroDur * 0.8) / SEG
+  for (let k = 4; k < ate; k += 5) { const cv = Math.abs(pista.curva[mod(s + k, pista.N)]); if (cv > 1 && v > 1.15 * VREF * Math.sqrt((1.55 * c.st.grip) / (0.6 * cv))) return false }
+  return true
+}
+
 // Piloto automático: move os bots e também o seu carro depois da chegada.
 export function pilotar(c, pista, outros, bot, inp, extras) {
   const N = pista.N, s = Math.floor(c.dist / SEG)
@@ -170,7 +177,10 @@ export function pilotar(c, pista, outros, bot, inp, extras) {
   for (const o of outros) {
     if (o === c) continue
     const dz = o.dist - c.dist
-    if (dz > 0 && dz < 2600 && o.v < c.v + 300) cand.forEach((cx, i) => { if (Math.abs(cx - o.x) < 0.32) nota[i] -= 1.6 })
+    if (bot.esperto) { // pega o vácuo de quem vai à frente e sai de trás na hora de passar
+      if (dz > 0 && dz < 700 + Math.max(0, c.v - o.v) * 0.9 && o.v < c.v + 300) cand.forEach((cx, i) => { if (Math.abs(cx - o.x) < 0.32) nota[i] -= 1.6 })
+      else if (dz > 900 && dz < 3400 && o.v > c.v - 900) cand.forEach((cx, i) => { if (Math.abs(cx - o.x) < 0.14) nota[i] += 0.35 })
+    } else if (dz > 0 && dz < 2600 && o.v < c.v + 300) cand.forEach((cx, i) => { if (Math.abs(cx - o.x) < 0.32) nota[i] -= 1.6 })
   }
   let melhor = 0
   nota.forEach((n, i) => { if (n > nota[melhor]) melhor = i })
@@ -181,6 +191,6 @@ export function pilotar(c, pista, outros, bot, inp, extras) {
   const teto = c.st.vmax * bot.mul
   inp.brake = c.v > vAlvo * (bot.freia || 1.05) && c.v > 4000
   inp.gas = !inp.brake && (c.nitroT > 0 || c.turboT > 0 || c.v < teto)
-  inp.nitro = podeNitro && curvaPerto < 1.2 && c.nitros > 0 && c.nitroT <= 0 && c.v > c.st.vmax * 0.6 && Math.random() < (bot.nitro || 0.004) * bot.hab
+  inp.nitro = podeNitro && curvaPerto < 1.2 && (!bot.esperto || (c.turboT <= 0 && (volta >= bot.voltas - 1 && s % N > N * 0.8 || retaLivre(c, pista)))) && c.nitros > 0 && c.nitroT <= 0 && c.v > c.st.vmax * 0.6 && Math.random() < (bot.nitro || 0.004) * bot.hab
   return inp
 }

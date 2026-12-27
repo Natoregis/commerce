@@ -84,12 +84,13 @@ export const NOMES_BOT = Object.keys(RIVAIS)
 //   mul = quanto usam da velocidade do carro; freia = quanto arriscam na freada
 //   nitro = chance de usar, por quadro, na reta; hab = desvio de óleo, poça e palete (de, até); busca = quanto procuram nitro e caixa
 //   espera = quanto tiram o pé quando abrem de você; larga = chance de acertar a largada; verba = dinheiro com que começam, junta = quanto ganham pela carreira (1 = igual a você); preparo = acerto do carro na velocidade final
+//   igual = sem vantagem: mesmo dinheiro e nitro que você, e motor que nunca passa do seu (cada carro mantém o seu jeito); esperto = pilota, gasta e usa os itens com cabeça
 export const DIFICULDADES = [
   { id: 'facil', nome: 'Fácil', mul: 0.96, freia: 1.05, nitro: 0.004, hab: [0.4, 0.7], busca: 0.4, espera: 0.04, larga: 0, verba: 0.7, junta: 0.6 },
   { id: 'normal', nome: 'Normal', mul: 1, freia: 1.1, nitro: 0.018, hab: [0.6, 0.9], busca: 0.8, espera: 0.02, larga: 0.25, verba: 1.4, junta: 1.2 },
   { id: 'dificil', nome: 'Difícil', mul: 1.03, freia: 1.12, nitro: 0.03, hab: [0.85, 1], busca: 1, espera: 0, larga: 0.5, verba: 2, junta: 1.25, preparo: 1.003 },
-  // liberado para quem termina a carreira: os rivais têm bem mais dinheiro que você e o carro mais acertado
-  { id: 'supremo', nome: 'Supremo', mul: 1.03, freia: 1.15, nitro: 0.05, hab: [1, 1.1], busca: 1, espera: 0, larga: 0.8, verba: 2.3, junta: 1.2, preparo: 1.01 },
+  // liberado para quem termina a carreira: tudo igual ao seu, a diferença é só o piloto
+  { id: 'supremo', nome: 'Supremo', mul: 1.04, freia: 1.2, nitro: 0.05, hab: [1, 1.1], busca: 1, espera: 0, larga: 0.9, verba: 1, junta: 1, igual: true, esperto: true },
 ]
 export const niveis = (livre, atual) => DIFICULDADES.filter((d) => d.id !== 'supremo' || livre || atual === d.id)
 // O Supremo abre para quem passou por todos os países no Difícil. `duro` marca em quais isso já aconteceu; `aberto` guarda a conquista de quem recomeçou a carreira depois.
@@ -138,6 +139,20 @@ export const rivais = (etapa, dif) => {
 }
 // Melhor motor que se encontra entre os rivais daquela etapa.
 export const motorRival = (etapa, dif) => { const j = { nome: 'Biela', up: { motor: 0, cambio: 0, pneu: 0, nitro: 0, casco: 0 }, grana: rivais(etapa, dif).verba }; gastar(j); return j.up.motor }
+// Quanto o piloto já juntou: o dinheiro no bolso mais o que pagou pelas peças.
+export const patrimonio = (j) => PECAS.reduce((s, p) => { for (let n = 0; n < (j.up?.[p.id] || 0); n++) s += precoPeca(p.id, n); return s }, j.grana || 0)
+// No Supremo o rival paga pelo mesmo nitro que você tem e compra motor, a peça que mais rende, só até o nível do seu.
+// O que sobra vai para as peças preferidas dele, sem gastar o que vai fazer falta no próximo motor.
+export function gastarIgual(j, seu) {
+  const compra = (id) => { const c = precoPeca(id, j.up[id]); if (j.up[id] >= NIVEL_MAX || j.grana < c) return false; j.grana -= c; j.up[id]++; return true }
+  while (j.up.nitro < seu.nitro && compra('nitro'));
+  while (j.up.motor < seu.motor && compra('motor'));
+  const pref = RIVAIS[j.nome]?.gasta || [], peso = (id) => j.up[id] - (pref.includes(id) ? 1.5 : 0) + (id === 'casco' ? 0.5 : 0)
+  for (;;) {
+    const id = ['pneu', 'cambio', 'casco'].filter((k) => j.up[k] < NIVEL_MAX).sort((a, b) => peso(a) - peso(b))[0]
+    if (!id || (j.up.motor < NIVEL_MAX && j.grana - precoPeca(id, j.up[id]) + 600 < precoPeca('motor', j.up.motor)) || !compra(id)) return
+  }
+}
 // Gasta o dinheiro do rival como um jogador faria: as preferidas dele vão na frente, sem deixar as outras para trás.
 export function gastar(j) {
   const pref = RIVAIS[j.nome]?.gasta || []
