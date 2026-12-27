@@ -3,6 +3,9 @@ import { SEG, ROAD } from './tracks.js'
 import { mod } from './physics.js'
 import { sprite, spriteCarro, fundo, tela, tom, FUNDO_W, FUNDO_H, CARRO_W, CARRO_H, canos, fogo, FOGO_W, FOGO_H, FOGO_N } from './sprites.js'
 
+import { Luz } from './luz.js'
+import { figura } from './carros.js'
+
 const VISAO = 170, CAM_H = 1050, CAM_D = 0.84, FRENTE = 1120
 const CARRO_MUNDO = 470 // largura do sprite inteiro, com folga lateral
 const PNEU = (38 / CARRO_W) * CARRO_MUNDO * 1.32 / ROAD, LARG_PNEU = PNEU * 0.13 // onde os pneus riscam, em meias pistas
@@ -22,16 +25,19 @@ function palido(im) {
 
 export class Tela {
   constructor(canvas) {
-    this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false })
+    this.cv = canvas; this.g = canvas.getContext('2d')
     for (const k of ['sx', 'sy', 'sw', 'corte', 'cx', 'cy']) this[k] = new Float32Array(VISAO + 2)
     this.par = [0, 0]; this.pts = []; this.t = 0; this.treme = 0; this.ajustar()
-    addEventListener('resize', () => this.ajustar())
+    addEventListener('resize', () => this.ajustar()); this.luz = new Luz(this); this.luz.mostra(!/classico/.test(localStorage.getItem('copa-nitro-visual')))
+  }
+  medida(k) { // pontos do canvas: 1 no desenho clássico; mais no novo, em que ele só leva nomes, chuva e confete por cima
+    this.dens = k; const w = Math.round(this.W * k), h = Math.round(this.H * k); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h } this.g.imageSmoothingEnabled = false
   }
   ajustar() {
     const w = innerWidth || 800, h = innerHeight || 450, a = w / h
     // resolução baixa de propósito: é o que dá a cara de 16-bit e roda liso no celular
     this.H = a >= 1 ? 300 : Math.round(Math.min(560, 300 / a)); this.W = a >= 1 ? Math.round(300 * Math.min(a, 3)) : 300
-    this.cv.width = this.W; this.cv.height = this.H; this.g.imageSmoothingEnabled = false
+    this.medida(this.dens || 1); if (this.luz) this.luz.vidro = null
     this.ex = a >= 1 ? this.H * 0.86 : this.W * 0.62
     this.hor = a >= 1 ? this.H * 0.47 : this.H * 0.36
     this.ey = (this.H * (a >= 1 ? 0.93 : 0.66) - this.hor) * (FRENTE / (CAM_D * CAM_H))
@@ -68,6 +74,7 @@ export class Tela {
   desenhar(v) {
     const { g, W, H, p, hor } = this
     if (!p) return
+    if (this.luz.liga) return this.luz.desenhar(v)
     const N = p.N, L = p.L, c = p.def.cor
     this.t += v.dt
     if (!this.ceu) this.fazCeu()
@@ -170,7 +177,9 @@ export class Tela {
 
   // Retrovisor: a mesma pista olhada para trás, num quadro pequeno.
   retrovisor(cv, v) {
-    const p = this.p, g = cv.getContext('2d', { alpha: false }), W = cv.width, H = cv.height, N = p.N, L = p.L, c = p.def.cor, V = 80, hor = H * 0.36, ex = W * 0.62, ey = H * 0.95
+    if (this.luz.liga) return this.luz.espelho(cv, v)
+    if (cv.width !== 240) { cv.width = 240; cv.height = 72 }
+    const p = this.p, g = cv.getContext('2d'), W = cv.width, H = cv.height, N = p.N, L = p.L, c = p.def.cor, V = 80, hor = H * 0.36, ex = W * 0.62, ey = H * 0.95
     g.imageSmoothingEnabled = false; g.fillStyle = c.ceu[1]; g.fillRect(0, 0, W, H); g.fillStyle = c.nevoa; g.fillRect(0, hor - 5, W, H)
     const base = Math.floor(v.dist / SEG), f0 = v.dist / SEG - base, camY = p.alt[mod(base, N)] + 1000 + v.y * 0.6, camX = v.x * ROAD
     const X = [], Y = [], S = [], C = []; let ax = 0, dx = 0, topo = H
@@ -193,7 +202,7 @@ export class Tela {
       for (; q < atras.length && atras[q].d / SEG >= n; q++) {
         const { o, d } = atras[q], i = Math.min(V - 1, Math.max(0, d / SEG - f0)), a = Math.floor(i), f = i - a, k = CAM_D / Math.max(330, d)
         const px = X[a] + (X[a + 1] - X[a]) * f, py = Y[a] + (Y[a + 1] - Y[a]) * f, rw = (S[a] + (S[a + 1] - S[a]) * f) * ROAD * ex
-        g.globalAlpha = o.fantasma || 1; const fr = spriteCarro(o.look, 0, 0, 0, true); cola(o.fantasma ? palido(fr) : fr, px + rw * o.x, Math.min(H + 4, py) - (o.y || 0) * k * ey, CARRO_MUNDO * 1.25 * k * ex, C[a] + 4); g.globalAlpha = 1
+        g.globalAlpha = o.fantasma || 1; const re = figura(o.look, 0, 0, 0, true, 2), fr = re ? re[0] : spriteCarro(o.look, 0, 0, 0, true); cola(o.fantasma ? palido(fr) : fr, px + rw * o.x, Math.min(H + 4, py) - (o.y || 0) * k * ey, CARRO_MUNDO * 1.25 * (re ? re[1] : 1) * k * ex, C[a] + 4); g.globalAlpha = 1
       }
     }
   }

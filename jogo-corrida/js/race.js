@@ -258,7 +258,7 @@ export class Corrida {
     if (this.confete > 0) { this.confete -= dt; tl.solta('confete', 2) }
     const volta = Math.max(0, Math.floor(foco.dist / this.pista.L)), seg = foco.dist / 200, N = this.pista.N
     const cena = {
-      dist: foco.dist, x: foco.x, y: foco.y || 0, vel: foco.v, dt, carros, manchas: this.manchas, nitro: c && c.nitroT > 0,
+      dist: foco.dist, x: foco.x, y: foco.y || 0, vel: foco.v, dt, carros, manchas: this.manchas, nitro: c && c.nitroT > 0, prog: foco.dist / (this.voltas * this.pista.L),
       escondido: (o) => { const vo = o.seg < seg % N - 1 ? volta + 1 : volta; return this.sumiu(o, vo) || (o.tipo === 'palete' && this.palQ.get(o.i) === vo) },
     }
     tl.desenhar(cena)
@@ -266,7 +266,7 @@ export class Corrida {
     if ($('hud').classList.toggle('retro', !!Corrida.retro && !!c)) tl.retrovisor($('retrovisor'), cena)
     // óleo: tela borrada e respingada
     const b = c ? Math.min(1, c.oleoT / 1.2) : 0
-    estilo(tl.cv, 'filter', b > 0.03 ? `blur(${(b * 6).toFixed(1)}px) saturate(${(1 - b * 0.4).toFixed(2)})` : 'none'); estilo($('oleo'), 'opacity', (b * 0.92).toFixed(2))
+    for (const cv of [tl.cv, tl.luz.cv]) estilo(cv, 'filter', b > 0.03 ? `blur(${(b * 6).toFixed(1)}px) saturate(${(1 - b * 0.4).toFixed(2)})` : 'none'); estilo($('oleo'), 'opacity', (b * 0.92).toFixed(2))
     this.painel(dt, ord, foco, inp)
   }
   lista() { $('rank').replaceChildren(...[...this.js.values()].map(() => { const l = document.createElement('li'); l.append(document.createElement('i'), document.createElement('span')); return l })) }

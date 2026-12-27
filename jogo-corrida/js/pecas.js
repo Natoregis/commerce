@@ -2,6 +2,8 @@
 import { faz, pol, ret, bola, tom } from './sprites.js'
 import { atributos, VREF } from './physics.js'
 import { PECAS, NIVEL_MAX } from './data.js'
+import { visual } from './carros.js'
+import { fotoPeca } from './pecas3d.js'
 
 const W = 132, H = 92
 const tubo = (g, cor, lw, ...p) => { for (const [c, w] of [[tom(cor, -0.5), lw + 2], [cor, lw], [tom(cor, 0.45), Math.max(1, lw * 0.3)]]) { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke() } }
@@ -83,7 +85,21 @@ const D = {
   },
 }
 const cache = {}
-export const desenhoPeca = (id, n) => (cache[id + n] ||= faz(W + 2, H + 2, (g) => { g.translate(1, 1); D[id](g, n) }))
+const pixelada = (id, n) => (cache[id + n] ||= faz(W + 2, H + 2, (g) => { g.translate(1, 1); D[id](g, n) }))
+const copia = (cv, im, foto) => { cv.width = im.width; cv.height = im.height; cv.classList.toggle('foto', foto); cv.getContext('2d').drawImage(im, 0, 0) }
+// No visual novo a peça é uma foto em 3D, revelada uma por quadro para a loja não travar; no clássico (ou sem WebGL2), o desenho em pixel.
+const fila = new Map()
+function revela() {
+  const [k, t] = fila.entries().next().value; fila.delete(k); const f = (cache[k] ||= fotoPeca(t.id, t.n, ...(t.grande ? [528, 368] : [192, 134])))
+  for (const cv of t.cvs) f ? copia(cv, f, true) : copia(cv, pixelada(t.id, t.n), false)
+  if (fila.size) requestAnimationFrame(revela)
+}
+export function pintaPeca(cv, id, n, grande) {
+  if (!visual.real) { copia(cv, pixelada(id, n), false); return cv }
+  const k = id + n + (grande ? 'G' : 'p'), mini = cache[id + n + 'p']
+  if (cache[k]) copia(cv, cache[k], true); else { if (mini) copia(cv, mini, true); if (!fila.size) requestAnimationFrame(revela); const t = fila.get(k) || { id, n, grande, cvs: [] }; t.cvs.push(cv); fila.set(k, t) }
+  return cv
+}
 export const limparPecas = () => { for (const k in cache) delete cache[k] }
 
 // O que a peça muda, com os números de verdade da física: [rótulo, texto, enchimento de 0 a 1]

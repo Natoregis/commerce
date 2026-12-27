@@ -3,14 +3,26 @@
 
 // Notas de 1 a 5. A soma é parecida entre os carros para ninguém sair na vantagem.
 export const CARS = [
-  { id: 'cobra',   nome: 'Cobra GT',    desc: 'Equilibrado, bom em tudo',        vel: 3, acel: 3, grip: 3, nitro: 3, forca: 3 },
-  { id: 'faisca',  nome: 'Faísca',      desc: 'Hatch leve que arranca na frente', vel: 2, acel: 5, grip: 4, nitro: 2, forca: 2 },
-  { id: 'trovao',  nome: 'Trovão V8',   desc: 'Muscle bruto, voa na reta',       vel: 5, acel: 3, grip: 1, nitro: 3, forca: 3 },
-  { id: 'vespa',   nome: 'Vespa R',     desc: 'Superesportivo colado no chão',   vel: 4, acel: 3, grip: 4, nitro: 2, forca: 2 },
-  { id: 'jamanta', nome: 'Jamanta',     desc: 'Picape tanque: bate e não sente', vel: 3, acel: 2, grip: 3, nitro: 2, forca: 5 },
+  { id: 'cobra',   nome: 'Civic 99',    desc: 'Equilibrado, bom em tudo',        vel: 3, acel: 3, grip: 3, nitro: 3, forca: 3 },
+  { id: 'faisca',  nome: 'Gol Quadrado Turbo', desc: 'Leve, arranca na frente de todos', vel: 2, acel: 5, grip: 4, nitro: 2, forca: 2 },
+  { id: 'trovao',  nome: 'Opala SS',    desc: 'Seis canecos: bruto, voa na reta',       vel: 5, acel: 3, grip: 1, nitro: 3, forca: 3 },
+  { id: 'vespa',   nome: 'RX-7',        desc: 'Rotativo leve e colado no chão',   vel: 4, acel: 3, grip: 4, nitro: 2, forca: 2 },
+  { id: 'jamanta', nome: 'Saveiro Quadrada', desc: 'Picape tanque: bate e não sente', vel: 3, acel: 2, grip: 3, nitro: 2, forca: 5 },
   { id: 'cometa',  nome: 'Cometa F',    desc: 'Fórmula: rápido e frágil',        vel: 5, acel: 4, grip: 4, nitro: 1, forca: 1 },
-  { id: 'perua',   nome: 'Perua Nitro', desc: 'Van com foguete no porta-malas',  vel: 2, acel: 3, grip: 2, nitro: 5, forca: 3 },
-  { id: 'ronin',   nome: 'Ronin X',     desc: 'Rei das curvas de lado',          vel: 3, acel: 4, grip: 5, nitro: 2, forca: 1 },
+  { id: 'perua',   nome: 'Kombi Nitro', desc: 'Perua com foguete no porta-malas',  vel: 2, acel: 3, grip: 2, nitro: 5, forca: 3 },
+  { id: 'ronin',   nome: 'Silvia S15',  desc: 'Rei das curvas de lado',          vel: 3, acel: 4, grip: 5, nitro: 2, forca: 1 },
+  { id: 'supra',   nome: 'Supra',       desc: 'Seis em linha: demora e some',    vel: 5, acel: 2, grip: 3, nitro: 3, forca: 2 },
+  { id: 'skyline', nome: 'Skyline GT-R', desc: 'Tração nas quatro, gruda e vai',  vel: 4, acel: 4, grip: 4, nitro: 1, forca: 2 },
+  { id: 'ferrari', nome: 'Ferrari F40', desc: 'Foguete na reta, frágil na batida', vel: 5, acel: 3, grip: 3, nitro: 3, forca: 1 },
+  { id: 'lambo',   nome: 'Lamborghini', desc: 'Larga, brava e grudada no chão',  vel: 5, acel: 3, grip: 3, nitro: 1, forca: 3 },
+  { id: 'porsche', nome: 'Porsche 911', desc: 'Freia tarde e sai na frente',     vel: 4, acel: 4, grip: 4, nitro: 2, forca: 1 },
+  { id: 'mclaren', nome: 'McLaren',     desc: 'Leve como pluma, nitro de sobra', vel: 4, acel: 4, grip: 3, nitro: 3, forca: 1 },
+  { id: 'bmw',     nome: 'BMW M3',      desc: 'Certinho em toda curva',          vel: 4, acel: 3, grip: 4, nitro: 2, forca: 2 },
+  { id: 'mustang', nome: 'Mustang V8',  desc: 'Pesado, forte e faminto por reta', vel: 4, acel: 3, grip: 2, nitro: 3, forca: 3 },
+  { id: 'fusca',   nome: 'Fusca Turbo', desc: 'Pequeno, valente e cheio de nitro', vel: 2, acel: 4, grip: 3, nitro: 4, forca: 2 },
+  { id: 'miata',   nome: 'Miata',       desc: 'Conversível leve que ama curva',  vel: 4, acel: 3, grip: 5, nitro: 2, forca: 1 },
+  { id: 'uno',     nome: 'Uno Turbo',   desc: 'Levíssimo: larga e já sumiu',     vel: 3, acel: 5, grip: 3, nitro: 3, forca: 1 },
+  { id: 'civic93', nome: 'Civic 93',    desc: 'Hatch VTi que gira alto',         vel: 3, acel: 4, grip: 4, nitro: 2, forca: 2 },
 ]
 export const carById = (id) => CARS.find((c) => c.id === id) || CARS[0]
 
@@ -66,18 +78,22 @@ export const MAX_JOGADORES = 8
 // Os rivais: cada um tem carro preferido, a ordem em que gasta o dinheiro e um jeito de correr.
 //   nitro = quanto abusa do nitro; plano = o que costuma fazer com ele (os outros variam); hab = quanto desvia do que está na pista; freia = quanto arrisca na freada
 export const RIVAIS = {
+  // ela = cor do cabelo das pilotas no pódio
+  // a melhor da turma: está em toda corrida com bots, sempre no Miata rosa; ritmo = quanto anda acima dos outros do mesmo nível
+  'Shewi':       { ela: '#4a2418', car: 'miata',   gasta: ['motor', 'pneu'],   fala: 'Miata rosa, pé pesado e quase não erra', nitro: 1.4, freia: 0.04, hab: 0.2, ritmo: 0.015,
+    look: { car: 'miata', c1: '#ffb7d5', c2: '#ffffff', pint: 'lisa', asa: 'baixo', neon: '', num: 86, buz: 2 } },
   'Zeca Pneu':   { car: 'ronin',   gasta: ['pneu', 'motor'],   fala: 'não freia em curva', freia: 0.03 },
-  'Dona Marcha': { car: 'faisca',  gasta: ['cambio', 'motor'], fala: 'larga como ninguém' },
+  'Dona Marcha': { ela: '#7a4a20', car: 'faisca',  gasta: ['cambio', 'motor'], fala: 'larga como ninguém' },
   'Turbina':     { car: 'perua',   gasta: ['nitro', 'motor'],  fala: 'vive no nitro', nitro: 2, plano: 'queima' },
   'Kid Asfalto': { car: 'cobra',   gasta: ['motor', 'pneu'],   fala: 'não erra nada', hab: 0.15 },
   'Biela':       { car: 'trovao',  gasta: ['motor', 'cambio'], fala: 'só pensa em motor' },
-  'Lady Drift':  { car: 'ronin',   gasta: ['pneu', 'nitro'],   fala: 'faz curva no limite', freia: 0.04 },
+  'Lady Drift':  { ela: '#e0b050', car: 'ronin',   gasta: ['pneu', 'nitro'],   fala: 'faz curva no limite', freia: 0.04 },
   'Capô':        { car: 'jamanta', gasta: ['casco', 'motor'],  fala: 'não sai da frente', hab: -0.2 },
   'Chico Reta':  { car: 'trovao',  gasta: ['motor', 'nitro'],  fala: 'voa na reta', nitro: 1.4, hab: -0.1 },
   'Faixa Preta': { car: 'vespa',   gasta: ['cambio', 'pneu'],  fala: 'desvia de tudo', hab: 0.2 },
-  'Juju Nitro':  { car: 'perua',   gasta: ['nitro', 'cambio'], fala: 'guarda nitro para o fim', nitro: 1.7, plano: 'guarda' },
+  'Juju Nitro':  { ela: '#1e1822', car: 'perua',   gasta: ['nitro', 'cambio'], fala: 'guarda nitro para o fim', nitro: 1.7, plano: 'guarda' },
   'Radiador':    { car: 'cobra',   gasta: ['casco', 'motor'],  fala: 'aguenta pancada' },
-  'Vó Veloz':    { car: 'cometa',  gasta: ['motor', 'pneu'],   fala: 'corre mais que o neto', freia: 0.02, hab: 0.1 },
+  'Vó Veloz':    { ela: '#c9ccd6', car: 'cometa',  gasta: ['motor', 'pneu'],   fala: 'corre mais que o neto', freia: 0.02, hab: 0.1 },
 }
 export const NOMES_BOT = Object.keys(RIVAIS)
 // Como os rivais correm em cada nível. O carro deles segue as mesmas regras do seu; o que muda é o piloto e o bolso.

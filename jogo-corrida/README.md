@@ -112,6 +112,7 @@ Controle Bluetooth também funciona. Em **Ajustes** dá para ligar "Acelerar soz
 | `js/dupla.js` | Progresso da carreira em dupla |
 | `js/conquistas.js` | Lista de conquistas |
 | `js/pecas.js`, `js/podio.js`, `js/mundo.js` | Desenhos das peças, pódio animado, países e bandeiras |
+| `js/pecas3d.js`, `js/podio3d.js` | As mesmas peças e o mesmo pódio em 3D, no visual novo |
 | `js/sprites.js`, `js/render.js` | Desenho dos carros, cenários e da pista |
 
 Licenças de terceiros: PeerJS e qrcode-generator (MIT); fontes Jersey 10 e Barlow (OFL 1.1).
