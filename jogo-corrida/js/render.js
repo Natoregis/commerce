@@ -30,11 +30,14 @@ export class Tela {
     this.par = [0, 0]; this.pts = []; this.t = 0; this.treme = 0; this.ajustar()
     addEventListener('resize', () => this.ajustar()); this.luz = new Luz(this); this.luz.mostra(!/classico/.test(localStorage.getItem('copa-nitro-visual')))
   }
+  medida(k) { // pontos do canvas: 1 no desenho clássico; mais no novo, em que ele só leva nomes, chuva e confete por cima
+    this.dens = k; const w = Math.round(this.W * k), h = Math.round(this.H * k); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h } this.g.imageSmoothingEnabled = false
+  }
   ajustar() {
     const w = innerWidth || 800, h = innerHeight || 450, a = w / h
     // resolução baixa de propósito: é o que dá a cara de 16-bit e roda liso no celular
     this.H = a >= 1 ? 300 : Math.round(Math.min(560, 300 / a)); this.W = a >= 1 ? Math.round(300 * Math.min(a, 3)) : 300
-    this.cv.width = this.W; this.cv.height = this.H; this.g.imageSmoothingEnabled = false
+    this.medida(this.dens || 1); if (this.luz) this.luz.vidro = null
     this.ex = a >= 1 ? this.H * 0.86 : this.W * 0.62
     this.hor = a >= 1 ? this.H * 0.47 : this.H * 0.36
     this.ey = (this.H * (a >= 1 ? 0.93 : 0.66) - this.hor) * (FRENTE / (CAM_D * CAM_H))
@@ -174,7 +177,9 @@ export class Tela {
 
   // Retrovisor: a mesma pista olhada para trás, num quadro pequeno.
   retrovisor(cv, v) {
-    const p = this.p, g = cv.getContext('2d', { alpha: false }), W = cv.width, H = cv.height, N = p.N, L = p.L, c = p.def.cor, V = 80, hor = H * 0.36, ex = W * 0.62, ey = H * 0.95
+    if (this.luz.liga) return this.luz.espelho(cv, v)
+    if (cv.width !== 240) { cv.width = 240; cv.height = 72 }
+    const p = this.p, g = cv.getContext('2d'), W = cv.width, H = cv.height, N = p.N, L = p.L, c = p.def.cor, V = 80, hor = H * 0.36, ex = W * 0.62, ey = H * 0.95
     g.imageSmoothingEnabled = false; g.fillStyle = c.ceu[1]; g.fillRect(0, 0, W, H); g.fillStyle = c.nevoa; g.fillRect(0, hor - 5, W, H)
     const base = Math.floor(v.dist / SEG), f0 = v.dist / SEG - base, camY = p.alt[mod(base, N)] + 1000 + v.y * 0.6, camX = v.x * ROAD
     const X = [], Y = [], S = [], C = []; let ax = 0, dx = 0, topo = H

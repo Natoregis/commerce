@@ -16,7 +16,7 @@ h1, h2, h3 { font-family: var(--px); font-weight: 400; line-height: 1 }
 h2 { font-size: 38px } h3 { font-size: 27px; margin-bottom: 10px; color: var(--sol) }
 small { font-size: 14px; color: var(--fraco) }
 #luz { position: fixed; inset: 0; width: 100%; height: 100% } #luz[hidden] { display: none }
-#pista { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated }
+#pista { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated } #pista.sobre { image-rendering: auto }
 #oleo { position: fixed; inset: 0; opacity: 0; pointer-events: none;
   background: radial-gradient(ellipse 13% 19% at 22% 30%, #0b0912 60%, #0b091200 62%), radial-gradient(ellipse 4% 22% at 24% 48%, #0b0912 60%, #0b091200 64%), radial-gradient(ellipse 17% 15% at 74% 22%, #0b0912 60%, #0b091200 62%), radial-gradient(ellipse 3% 26% at 70% 44%, #0b0912 60%, #0b091200 64%), radial-gradient(ellipse 12% 16% at 6% 80%, #0b0912 60%, #0b091200 62%), radial-gradient(ellipse 14% 18% at 93% 74%, #0b0912 60%, #0b091200 62%), radial-gradient(ellipse 5% 6% at 40% 16%, #0b0912 60%, #0b091200 64%) }
 
@@ -156,7 +156,7 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .aro b { width: 46%; height: 46%; border-radius: 50%; background: var(--papel); border: 4px solid var(--tinta); box-shadow: 0 0 0 3px #f4f1e480; z-index: 1 } .alav.on .aro { border-color: var(--sol) } .alav.on .aro b { background: var(--sol) }
 #fimEm { justify-self: center; font: 30px/1 var(--px); background: #b3202a; border: 3px solid var(--tinta); padding: 4px 14px; margin-bottom: 8px } #fimEm:empty { display: none }
  .toque .p { width: 60px; height: 60px; font-size: 26px } .toque [data-t=retro] { font-size: 18px } #hud.retro [data-t=retro] { border-color: var(--sol); color: var(--sol) } .toque .nit { border-color: var(--gelo) } .toque .gas { border-color: var(--folha) } .toque .fre { border-color: #ff8a7a } .toque.auto .gas { display: none } .toque.auto .fre { grid-column: 2 }
-#retrovisor { display: none; position: absolute; left: 50%; top: calc(62px + var(--st)); transform: translateX(-50%); width: min(360px, 34vw); image-rendering: pixelated; border: 4px solid var(--tinta); outline: 2px solid var(--fraco); border-radius: 10px } #hud.retro #retrovisor { display: block }
+#retrovisor { display: none; position: absolute; left: 50%; top: calc(62px + var(--st)); transform: translateX(-50%); width: min(360px, 34vw); aspect-ratio: 240 / 72; image-rendering: pixelated; border: 4px solid var(--tinta); outline: 2px solid var(--fraco); border-radius: 10px } #hud.retro #retrovisor { display: block }
 
 dialog { margin: auto; background: var(--cx); color: inherit; border: 3px solid var(--tinta); box-shadow: inset 0 0 0 2px var(--fio); padding: 20px; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto } dialog::backdrop { background: #12101fb8 } dialog > * + * { margin-top: 14px } dialog ul { padding-left: 20px; display: grid; gap: 4px; margin-top: 10px } dialog p + p, .teclas { margin-top: 10px } .teclas td { font: 500 16px Barlow; text-align: left !important } kbd { font: 21px/1 var(--px); background: var(--tinta); padding: 2px 9px; display: inline-block }
 dialog form .bt { width: 100% }

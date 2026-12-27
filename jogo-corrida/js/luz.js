@@ -4,10 +4,11 @@ import { SEG, ROAD } from './tracks.js'
 import { mod } from './physics.js'
 import { sprite, spriteCarro, canos, fogo, tela, tom, FOGO_W, FOGO_H, FOGO_N, CARRO_W, CARRO_H, FUNDO_W, FUNDO_H } from './sprites.js'
 
-import { figura, visual, canoReal, freioReal, REAL_W, REAL_H, PE } from './carros.js'
+import { figura, carroVivo, visual, canoReal, freioReal, REAL_W, REAL_H, PE } from './carros.js'
 
 const VISAO = 170, CAM_H = 1050, CAM_D = 0.84, FRENTE = 1120, CARRO_MUNDO = 470 * 1.32
 const PNEU = (38 / CARRO_W) * CARRO_MUNDO / ROAD, LARG_PNEU = PNEU * 0.15
+const NIVEL = [[3, true], [2.5, true], [2, true], [2, false], [1.5, false]] // [pontos desenhados para cada ponto do jogo (3 é a nitidez da tela do iPhone), carro animado quadro a quadro]
 const lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 const cor = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
 const mist = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
@@ -123,7 +124,7 @@ precision highp float; precision highp sampler2D; in vec2 vU; in vec4 vC,vD; out
 float A(vec2 q,float l){ return q.x<0.||q.y<0.||q.x>1.||q.y>1.?0.:textureLod(uTex,q,l).a; }
 void main(){
   if(uModo==1){ float n=texelFetch(uPista,ivec2(int((1.-gl_FragCoord.y/uR.y)*float(textureSize(uPista,0).x)),0),0).w; if(n<vD.x-1.6||n>vD.y+1.6) discard; o=vec4(vC.rgb*A(vU,vD.z)*vC.a,0); return; }
-  vec4 t=texture(uTex,vU); if(t.a<.01) discard;
+  vec4 t=texture(uTex,vU,uModo==0&&vD.z>.03&&vD.z<.09?-.8:0.); if(t.a<.01) discard;
   if(uModo==3){ o=vec4(t.rgb*vC.rgb*vC.a,0); return; }
   if(vD.z<0.){ o=vec4(t.rgb*vC.rgb*vC.a,t.a*vC.a*(1.-vD.w)); return; }
   vec3 b=t.rgb/t.a; vec2 s=vec2(textureSize(uTex,0)), e=2.2/s; float em=smoothstep(.74,.96,max(b.r,max(b.g,b.b)))*uNoite; if(uNeve>0.) em*=smoothstep(.3,.6,max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b)));
@@ -132,8 +133,8 @@ void main(){
   float g=texture(uRuido,vU*s/70.).b-.5; vec3 k=b*(1.+l*.62*q+g*.34*q)*(1.-.07*uForca);
   k*=mix(1.,smoothstep(-.12,.30,1.-vU.y)*.4+.6,q);
   if(uNeve>0.&&q>.5){ float c=0.; for(int i=1;i<4;i++) c=max(c,1.-A(vU-vec2(0.,float(i))/s,0.)); vec3 ne=mix(vec3(.72,.80,.98),vec3(1.,.97,.96),.5+.5*l); k=mix(k,ne,c*smoothstep(-.12,.1,g+n.y*-.3)*.95); }
-  vec3 r=mix(k*uAmb,b*1.4,em); r+=k*vec3(1.,.88,.68)*vD.y*1.15*uNoite;
-  float bd=1.-A(vU+uDir*1.4/s,0.); float ch=smoothstep(.85,1.,t.a); if(q>.03&&q<.09){ float ct=min(min(A(vU+vec2(e.x,0),0.),A(vU-vec2(e.x,0),0.)),A(vU-vec2(0,e.y),0.)); r*=mix(.38,1.,smoothstep(.3,.95,ct)); } r+=uCorSol*uForca*bd*ch*(.35+.5*q)*.9; r+=vec3(.35,.55,.6)*uNoite*ch*(1.-A(vU-vec2(0,1.2)/s,0.))*.16;
+  bool ca=q>.03&&q<.09; vec3 r=mix(k*mix(uAmb,vec3(1),ca?.22:0.),b*1.4,em); r+=k*vec3(1.,.88,.68)*vD.y*1.15*uNoite;
+  float bd=1.-A(vU+uDir*1.4/s,0.); float ch=smoothstep(.85,1.,t.a); if(ca){ float ct=min(min(A(vU+vec2(e.x,0),0.),A(vU-vec2(e.x,0),0.)),A(vU-vec2(0,e.y),0.)); r*=mix(.55,1.,smoothstep(.3,.95,ct)); } r+=uCorSol*uForca*bd*ch*(.35+.5*q)*.9; r+=vec3(.35,.55,.6)*uNoite*ch*(1.-A(vU-vec2(0,1.2)/s,0.))*.16;
   o=vec4(mix(uNevoa,r,vD.x)*t.a*vC.a,t.a*vC.a); }`
 
 const FS_CLARO = CAB + `uniform sampler2D uC; uniform float uCorte; void main(){ vec3 s=vec3(0); vec2 e=1./vec2(textureSize(uC,0)); for(int i=0;i<4;i++){ vec3 c=min(texture(uC,uv+(vec2(i&1,i>>1)*2.-1.)*e).rgb,vec3(4)); float m=max(c.r,max(c.g,c.b)); s+=c*smoothstep(uCorte,uCorte+.5,m); } o=vec4(s*.25,1); }`
@@ -143,12 +144,16 @@ float cone(vec2 p,vec2 a,vec2 b,float w0,float w1){ vec2 d=b-a; float t=dot(p-a,
 void main(){ vec2 p=vec2(uv.x,1.-uv.y)*uR; vec2 f=vec2(uFoco.x,1.-uFoco.y), v=uv-f; float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));
   vec2 dc=(p-vec2(uCar.x,uCar.y-uCar.z*.26))/(uCar.z*vec2(.72,.52)); float livre=smoothstep(.8,1.5,length(dc)); float forte=smoothstep(.10,.75,length(v*vec2(1.,1.25)))*livre*uVel*(.045+uNitro*.075);
   vec3 c=vec3(0); for(int i=0;i<8;i++){ float k=(float(i)+j)/8.; vec2 q=uv-v*forte*k; c+=vec3(texture(uC,q-v*uNitro*.006*livre).r,texture(uC,q).g,texture(uC,q+v*uNitro*.006*livre).b); } c/=8.;
+  { vec2 e=1./vec2(textureSize(uC,0)); vec3 m=(texture(uC,uv+vec2(e.x,0)).rgb+texture(uC,uv-vec2(e.x,0)).rgb+texture(uC,uv+vec2(0,e.y)).rgb+texture(uC,uv-vec2(0,e.y)).rgb)*.25; c+=clamp(c-m,-.12,.12)*.7*(1.-smoothstep(.002,.012,forte)); }
   c+=texture(uB1,uv).rgb*.34+texture(uB2,uv).rgb*.42;
   if(uForca>.02){ vec2 s=vec2(uSol.x/uR.x,1.-uSol.y/uR.y), q=uv, dd=(s-uv)/18.; vec3 r=vec3(0); float pe=1.; q+=dd*j; for(int i=0;i<18;i++){ r+=texture(uB1,q).rgb*pe; q+=dd; pe*=.94; } c+=r/18.*uForca*.55*uCorSol; }
   if(uNoite>.02){ float po=.55+.9*(texture(uRuido,p/260.+vec2(uT*.05,-uT*.12)).b*.6+texture(uRuido,p/90.+vec2(-uT*.09,uT*.2)).b*.4-.3); vec2 b=uFa.xy; float w=uCar.z; float cn=0.; for(int i=0;i<2;i++){ float s=float(i)*2.-1.; cn+=smoothstep(.9,1.35,length(dc))*cone(p,vec2(uCar.x+s*w*.27,uCar.y-w*.24),b+vec2(s*w*.20,0),w*.07,w*.62); } c+=vec3(1.,.90,.70)*cn*po*uNoite*(.30-uPoeira*.06); }
   // filme: contraste em S, sombras frias, luzes quentes, bordas escuras e um grão bem leve
   c=max(c,0.); vec3 h=max(c-.72,0.); c=min(c,.72)+.28*(1.-exp(-h/.28)); c=mix(c,c*c*(3.-2.*c),.42); float y=lum(c); c=mix(vec3(y),c,1.24); c=mix(c*vec3(.94,.99,1.08),c*vec3(1.045,1.,.95),smoothstep(.15,.75,y));
   vec2 vg=(uv-.5)*vec2(1.,.92); c*=1.-dot(vg,vg)*.62; c+=(fract(sin(dot(gl_FragCoord.xy+uT*60.,vec2(12.9,78.2)))*43758.5)-.5)*.022; o=vec4(c,1); }`
+
+// retrovisor: o quadro já pronto, colado no lugar da moldura
+const FS_COPIA = CAB + `uniform sampler2D uC; void main(){ vec3 c=texture(uC,uv).rgb; c*=vec3(.95,.99,1.05); c+=vec3(.10,.12,.15)*smoothstep(.10,.0,abs(uv.x*.55+uv.y*.35-.62)); o=vec4(c,1); }`
 
 const macio = (n = 64, p = 1.6) => { const c = tela(n, n), g = c.getContext('2d'), d = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const r = Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2) / (n / 2), i = (y * n + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = 255 * Math.max(0, 1 - r) ** p } g.putImageData(d, 0, 0); return c }
 // Ruído que se repete sem emenda: rg = relevo (normal), b = altura, a = grão solto
@@ -165,13 +170,13 @@ export class Luz {
     this.T = T; this.liga = false; this.cv = document.createElement('canvas'); this.cv.id = 'luz'; this.cv.hidden = true; T.cv.before(this.cv)
     const gl = this.gl = this.cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!gl) return
     this.hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); gl.getExtension('OES_texture_float_linear'); this.an = gl.getExtension('EXT_texture_filter_anisotropic')
-    try { this.P = { fundo: this.prog(VS_TELA, FS_FUNDO), q: this.prog(VS_Q, FS_Q), claro: this.prog(VS_TELA, FS_CLARO), borra: this.prog(VS_TELA, FS_BORRA), filme: this.prog(VS_TELA, FS_FILME) } } catch (e) { console.warn('luz', e); return }
+    try { this.P = { fundo: this.prog(VS_TELA, FS_FUNDO), q: this.prog(VS_Q, FS_Q), claro: this.prog(VS_TELA, FS_CLARO), borra: this.prog(VS_TELA, FS_BORRA), filme: this.prog(VS_TELA, FS_FILME), copia: this.prog(VS_TELA, FS_COPIA) } } catch (e) { console.warn('luz', e); return }
     this.tx = new Map(); this.ruido = this.textura(null, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, ruido()); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); if (this.an) gl.texParameterf(gl.TEXTURE_2D, this.an.TEXTURE_MAX_ANISOTROPY_EXT, 8)
     this.linhas = gl.createTexture(); this.buf = gl.createBuffer(); this.idx = gl.createBuffer(); this.vao = gl.createVertexArray(); this.vazio = gl.createVertexArray(); this.MAX = 3000; this.dados = new Float32Array(this.MAX * 48)
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, this.dados.byteLength, gl.DYNAMIC_DRAW); [[2, 0], [2, 8], [4, 16], [4, 32]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 48, o) })
     const ix = new Uint16Array(this.MAX * 6); for (let i = 0; i < this.MAX; i++) ix.set([0, 1, 2, 0, 2, 3].map((k) => k + i * 4), i * 6); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); gl.bindVertexArray(null)
     this.bola = macio(); this.po = macio(64, 0.9); this.cheio = tela(2, 2); { const g = this.cheio.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 2, 2) } this.disco = tela(64, 64); { const g = this.disco.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 31, 0, 7); g.fill() }
-    visual.solta = (im) => { const t = this.tx.get(im); if (t) { gl.deleteTexture(t); this.tx.delete(im) } }; this.flocos = Array.from({ length: 130 }, () => [Math.random(), Math.random(), Math.random()]); this.esc = 2; this.lento = 0; this.ok = true
+    visual.solta = (im) => { const t = this.tx.get(im); if (t) { gl.deleteTexture(t); this.tx.delete(im) } }; this.flocos = Array.from({ length: 130 }, () => [Math.random(), Math.random(), Math.random()]); this.quadros = this.soma = 0; this.q = { vezes: 0 }; this.nivel(0); this.euIm = { width: 1, height: 1, liso: true }; this.ok = true
   }
   prog(vs, fs) {
     const gl = this.gl, p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h) }
@@ -193,16 +198,17 @@ export class Luz {
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_NEAREST : gl.LINEAR); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w, h }
   }
   ajustar() {
-    const { W, H } = this.T, e = this.esc; if (this.lados === W + 'x' + H + 'x' + e) return; this.lados = W + 'x' + H + 'x' + e
+    const { W, H } = this.T, rev = this.rev, e = rev ? 2.5 : Math.min(this.esc, Math.max(1.5, ((devicePixelRatio || 1) * (innerHeight || H)) / H)); if (this.lados === W + 'x' + H + 'x' + e) return; this.lados = W + 'x' + H + 'x' + e
     for (const a of Object.values(this.A || {})) { this.gl.deleteTexture(a.t); this.gl.deleteFramebuffer(a.f) }
-    this.cv.width = Math.round(W * e); this.cv.height = Math.round(H * e); const w = this.cv.width, h = this.cv.height
-    this.A = { cena: this.alvo(w, h, 1), chao: this.alvo(W, H), reflexo: this.alvo(W, H, 0, 1), luz: this.alvo(W / 2, H / 2, 1), b1: this.alvo(w / 4, h / 4, 1), b1b: this.alvo(w / 4, h / 4, 1), b2: this.alvo(w / 12, h / 12, 1), b2b: this.alvo(w / 12, h / 12, 1) }
+    const w = Math.round(W * e), h = Math.round(H * e); if (!rev) { this.cv.width = w; this.cv.height = h; this.vidro = null }
+    this.A = { cena: this.alvo(w, h, 1), chao: this.alvo(W * Math.min(e, 2), H * Math.min(e, 2)), reflexo: this.alvo(W, H, 0, 1), luz: this.alvo(W / 2, H / 2, 1), b1: this.alvo(W / 2, H / 2, 1), b1b: this.alvo(W / 2, H / 2, 1), b2: this.alvo(W / 6, H / 6, 1), b2b: this.alvo(W / 6, H / 6, 1), ...(rev && { fim: this.alvo(w, h) }) }
     this.lin = new Float32Array(h * 4); const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.linhas); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, h, 1, 0, gl.RGBA, gl.FLOAT, this.lin); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST)
   }
-  mostra(v) { this.liga = !!v && !!this.ok; visual.real = this.liga; this.cv.hidden = !this.liga; this.T.cv.classList.toggle('sobre', this.liga) }
+  mostra(v) { this.liga = !!v && !!this.ok; visual.real = this.liga; this.cv.hidden = !this.liga; this.T.cv.classList.toggle('sobre', this.liga); this.T.medida(this.liga ? 2.5 : 1) }
   pista(p) {
     this.p = p; this.limpa(); this.fundos = this.T.fundos.slice(0, 2).map((f) => { const t = this.textura(f, true); this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_T, this.gl.CLAMP_TO_EDGE); this.tx.set(f, t); return t })
     const a = { ...padrao(p.def), ...AMB[p.def.id] }, pr = (o) => ({ ceu: o.ceu.map(cor).flat(), nevoa: cor(o.nevoa), corSol: cor(o.corSol), sol: o.sol, amb: o.amb, noite: o.noite || 0, forca: o.forca, aurora: o.aurora || 0 }); this.amb = a; this.de = pr(a); this.ate = a.ate ? pr({ ...a, ...a.ate }) : this.de
+    { const c = a.ceu.map(cor), cl = (q, f, m = 0) => q.map((x) => x * f + m), dir = [(a.sol[0] - 0.5) * 1.7, 0.50, 0.80], l = Math.hypot(...dir); visual.amb = { id: '@' + p.idx, ar: [...cl(mist(c[0], c[1], 0.25), 0.85, 0.06), ...cl(c[2], 1.02, 0.06), ...cl(cor(p.def.cor.chao[0]), 0.34, 0.04)], sol: [...dir.map((x) => x / l), a.forca], cs: cor(a.corSol) } }
     // lagos: trechos quase retos, com a margem livre de cenário
     this.lagos = []; if (a.lago) for (let s = 60; s < p.N - 190; s += 10) { let c = 0; for (let k = 0; k < 150; k += 5) c = Math.max(c, Math.abs(p.curva[s + k])); if (c < 3.3 && !p.cena.slice(s, s + 150).some((l) => l.some((q) => q.x === 0))) { const lado = this.lagos.length & 1 ? -1 : 1; this.lagos.push([s * SEG, (s + 150) * SEG, lado]); for (let k = 0; k < 150; k++) p.cena[s + k] = p.cena[s + k].filter((q) => q.x * lado < 1.75); s += 330 } }
   }
@@ -219,11 +225,41 @@ export class Luz {
   }
   passe(P, alvo, v) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, alvo ? alvo.f : null); gl.viewport(0, 0, alvo ? alvo.w : this.cv.width, alvo ? alvo.h : this.cv.height); gl.bindVertexArray(this.vazio); this.usa(P, v); gl.drawArrays(gl.TRIANGLES, 0, 3) }
 
+  // Qualidade: medida só na corrida (o menu roda a 30 quadros de propósito). Se está lento, experimenta o nível mais leve:
+  // se nem assim melhora, o limite é do aparelho (economia de bateria) e a nitidez volta; se melhora, sobe até onde ficar liso.
+  medir(v) {
+    if (this.fixo || v.prog === undefined || !(v.dt > 0) || v.dt > 0.09) { this.quadros = this.soma = 0; return }
+    if (++this.quadros <= 15) return; this.soma += v.dt; if (this.quadros < 65) return
+    const m = this.soma / 50, lento = m > 0.0225, fim = NIVEL.length - 1, q = this.q; this.quadros = this.soma = 0
+    const trava = (n, base) => { this.nivel(n); q.fase = 'certo'; q.base = base }
+    if (!q.fase || q.fase === 'certo') { if (lento && m > (q.base || 0) * 1.3 && this.n < fim && q.vezes++ < 3) { q.antes = m; q.fase = 'sonda'; this.nivel(fim) } }
+    else if (q.fase === 'sonda') { if (m > q.antes * 0.88) trava(0, q.antes); else if (lento) trava(fim, m); else { q.fase = 'sobe'; this.nivel(fim - 1) } }
+    else if (lento) trava(this.n + 1, 0.0225); else if (this.n) this.nivel(this.n - 1); else trava(0, m)
+  }
+  nivel(n) { this.n = n; [this.esc, this.anima] = NIVEL[n] }
+  // ---- retrovisor: a mesma pista, com a mesma luz, percorrida ao contrário ----
+  troca(o) { for (const k of ['T', 'A', 'lin', 'linhas', 'lados', 'lagos', 'p', 'ni']) [this[k], o[k]] = [o[k], this[k]] }
+  espelho(cv, v) {
+    const p = this.p, L = p.L, N = p.N, volta = (z) => L - mod(z, L)
+    if (this.esp?.de !== p) {
+      const f = (a, d) => Array.from({ length: N }, (_, i) => a[mod(N - d - i, N)]), W = 240, H = 72, F = () => new Float32Array(VISAO + 2), M = this.T
+      const T = { W, H, hor: H * 0.40, ex: W * 0.74, ey: H * 1.02, par: [300, 420], t: 0, treme: 0, fundos: M.fundos, riscos: { get: (n) => M.riscos.get(N - 1 - n)?.map(([a, b]) => [b, a]) } }; for (const k of ['sx', 'sy', 'sw', 'corte', 'cx', 'cy']) T[k] = F()
+      this.esp = { ...(this.esp || { A: null, lados: '', linhas: this.gl.createTexture() }), T, ni: 0, de: p, p: { ...p, curva: f(p.curva, 1), alt: f(p.alt, 0), cena: f(p.cena, 0), porSeg: f(p.porSeg, 0) }, lagos: this.lagos.map(([a, b, l]) => [L - b, L - a, l]) }; T.p = this.esp.p
+    }
+    if (cv.width !== 1) cv.width = cv.height = 1 // o desenho vem de baixo: aqui fica só a moldura
+    const e = this.esp; e.vale = 3; if ((e.vez = !e.vez) && e.pronto) return // um quadro sim, outro não
+    const w = { ...v, dist: volta(v.dist) + FRENTE, dt: v.dt * 2, nitro: false, prog: v.prog, manchas: (v.manchas || []).map((m) => ({ ...m, dist: volta(m.dist) })), carros: v.carros.filter((o) => !o.eu).map((o) => ({ ...o, dist: volta(o.dist), nome: '', emo: null })) }
+    this.troca(e); this.rev = true; try { this.desenhar(w) } finally { this.rev = false; this.troca(e) } e.pronto = true
+  }
+  cola2(e) { // o quadro do retrovisor no lugar da moldura
+    if (!(e.vale-- > 0) || !e.pronto) return; const gl = this.gl
+    if (!this.vidro) { const el = document.getElementById('retrovisor'), a = el?.getBoundingClientRect(), b = this.cv.getBoundingClientRect(); if (!a?.width || !b.width) return; const k = this.cv.width / b.width, m = el.clientLeft; this.vidro = [(a.left - b.left + m) * k, (b.bottom - a.bottom + m) * k, (a.width - m * 2) * k, (a.height - m * 2) * k].map(Math.round) }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(...this.vidro); gl.bindVertexArray(this.vazio); this.usa(this.P.copia, { uC: e.A.fim.t }); gl.drawArrays(gl.TRIANGLES, 0, 3)
+  }
   desenhar(v) {
     const T = this.T, { W, H, p, hor } = T, N = p.N, L = p.L, d = p.def, gl = this.gl; if (this.p !== p) this.pista(p); this.ajustar(); T.t += v.dt; const t = T.t
-    // qualidade: se o aparelho não acompanha, o chão fica com menos pontos
-    if (v.dt > 0) { this.lento += (v.dt - this.lento) * 0.03; if ((this.quadros = (this.quadros || 0) + 1) > 90 && this.lento > 0.026 && this.esc > 1 && !this.fixo) { this.esc = this.esc > 1.5 ? 1.5 : 1; this.quadros = 0; this.ajustar() } }
-    const q0 = lim(v.prog ?? 0), hora = q0 * q0 * (3 - 2 * q0), A = this.de, B = this.ate, m = (k) => (typeof A[k] === 'number' ? A[k] + (B[k] - A[k]) * hora : mist(A[k], B[k], hora)), noite = m('noite'), forca = m('forca'), nev = d.neblina
+    if (!this.rev) this.medir(v)
+    const q0 = lim(v.prog ?? 0), hora = q0 * q0 * (3 - 2 * q0), A = this.de, B = this.ate, m = (k) => (typeof A[k] === 'number' ? A[k] + (B[k] - A[k]) * hora : mist(A[k], B[k], hora)), noite = m('noite'), forca = m('forca') * (this.rev ? 0.3 : 1), nev = d.neblina
     T.treme = Math.max(0, T.treme - v.dt * 3); const tx = T.treme > 0 ? (Math.random() - 0.5) * T.treme * 9 : 0, ty = T.treme > 0 ? (Math.random() - 0.5) * T.treme * 9 : 0
     const camZ = v.dist - FRENTE, base = Math.floor(camZ / SEG), frac = camZ / SEG - base, altEm = (z) => { const s = Math.floor(z / SEG), f = z / SEG - s, a = p.alt[mod(s, N)]; return a + (p.alt[mod(s + 1, N)] - a) * f }
     const camY = altEm(v.dist) + CAM_H + v.y * 0.6, camX = v.x * ROAD * 0.86, sCar = mod(Math.floor(v.dist / SEG), N), incl = altEm(v.dist + 6000) - altEm(v.dist), oy = lim(-incl / 260, -30, 30)
@@ -239,11 +275,11 @@ export class Luz {
       maxY = Math.max(0, y2)
     }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.linhas); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nl, 1, gl.RGBA, gl.FLOAT, F)
-    const sol = m('sol'), SX = W * sol[0], SY = hor * sol[1] - oy * 0.5, dirS = Math.hypot(SX - W / 2, hor * 0.7), uDir = [(SX - W / 2) / dirS || 0.5, -0.75]
+    const sol = m('sol'), SX = this.rev ? -W * 0.5 : W * sol[0], SY = hor * sol[1] - oy * 0.5, dirS = Math.hypot(SX - W / 2, hor * 0.7), uDir = [(SX - W / 2) / dirS || 0.5, -0.75]
     const chao = [], reflexo = [], luzes = [], cena = [], molha = this.amb.molha, espelha = molha > 0.15 || this.lagos.length
     // onde um ponto do mundo (lado x em meias pistas, distância z da câmera) cai na tela
     const ponto = (x, z) => { const i = lim(z / SEG + frac, 0, VISAO), n = Math.min(VISAO - 1, i | 0), f = i - n, k = CAM_D / Math.max(60, z); return [W / 2 + (cx[n] + (cx[n + 1] - cx[n]) * f + x * ROAD - camX) * k * T.ex + tx, hor + (camY - cy[n] - (cy[n + 1] - cy[n]) * f) * k * T.ey + ty, k] }
-    const farol = (x, z) => { const dz = z - FRENTE; if (dz < 100) return 0; const q = ((x - v.x) * ROAD) / (420 + dz * 0.26); return Math.exp(-q * q) * Math.exp(-Math.max(0, dz - 2500) / 7000) }
+    const farol = (x, z) => { if (this.rev) return 0; const dz = z - FRENTE; if (dz < 100) return 0; const q = ((x - v.x) * ROAD) / (420 + dz * 0.26); return Math.exp(-q * q) * Math.exp(-Math.max(0, dz - 2500) / 7000) }
     // sombra: o contorno do objeto deitado no chão, para o lado oposto ao sol
     const lx = -Math.sign(SX - W / 2) * (0.9 + 0.7 * forca), lz = 0.42, fs = (1 - noite) * (0.35 + 0.6 * forca)
     const sombra = (im, x, z, w, alt, n, pe = 0) => {
@@ -286,27 +322,29 @@ export class Luz {
         const some = W < H && !obj.eu ? lim((zz - 800) / 220) : 1; if (some > 0) this.carro(obj, x, zz, X, Y, kk, n, { cena, chao, luzes, reflexo, nomes, cola, sombra, ruaLuz, claro, farol, noite, forca, al: some * alfa * (obj.fantasma || 1), espelha, comNome: zz > FRENTE - 200, v })
       }
     }
-    this.pontos(cena, v, W, H, noite, m('amb'))
+    if (!this.rev) this.pontos(cena, v, W, H, noite, m('amb'))
     const foco = ponto(v.x * 0.5, 14000), fa = ponto(v.x, 7800)
     let lago = [0, 0, 0, 0]; const aqui = mod(v.dist, L); for (const l of this.lagos) if (aqui < l[1] + 500 && aqui > l[0] - VISAO * SEG) lago = [...l, 1]
-    const D = d.cor; this.com = { uR: [W, H], uT: t % 600, uHor: hor, uVel: lim(v.vel / 12500, 0, 1.25), uNoite: noite, uCar: [T.euX ?? W / 2, T.euY ?? H, T.euW ?? 60], uRuido: this.ruido, uPista: this.linhas, uCeu: m('ceu'), uNevoa: m('nevoa'), uCorSol: m('corSol'), uSol: [SX, SY], uForca: forca, uAmb: m('amb'), uDir, uNeve: this.amb.tipo === 2 ? 1 : 0 }
+    const D = d.cor; this.com = { uR: [W, H], uT: t % 600, uHor: hor, uVel: this.rev ? 0 : lim(v.vel / 12500, 0, 1.25), uNoite: noite, uCar: this.rev ? [-999, 0, 60] : [T.euX ?? W / 2, T.euY ?? H, T.euW ?? 60], uRuido: this.ruido, uPista: this.linhas, uCeu: m('ceu'), uNevoa: m('nevoa'), uCorSol: m('corSol'), uSol: [SX, SY], uForca: forca, uAmb: m('amb'), uDir, uNeve: this.amb.tipo === 2 ? 1 : 0 }
     const Q = this.A; this.joga(chao, Q.chao, 1, true); this.joga(luzes, Q.luz, 3, true); this.joga(reflexo, Q.reflexo, 2, true); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, Q.reflexo.t); gl.generateMipmap(gl.TEXTURE_2D)
-    this.passe(this.P.fundo, Q.cena, { uCar: [T.euX ?? 0, T.euY ?? 0, v.x], uF0: this.fundos[0], uF1: this.fundos[1] || this.fundos[0], uChao: Q.chao.t, uReflexo: Q.reflexo.t, uLuz: Q.luz.t, uTerra: D.chao.map(cor).flat(), uAsf: D.asfalto.map(cor).flat(), uZeb: D.zebra.map(cor).flat(), uLinha: cor(D.linha), uPar: [mod(T.par[0], FUNDO_W), mod(T.par[1], FUNDO_W)], uFy: [hor - FUNDO_H + 6 - oy * 0.6 + ty, this.fundos[1] ? hor - FUNDO_H + 6 - oy + ty : 9999], uLago: lago, uMolha: molha, uNeb: nev, uTipo: this.amb.tipo, uAurora: m('aurora'), uL: L, uEx: T.ex })
+    this.passe(this.P.fundo, Q.cena, { uCar: [T.euX ?? 0, T.euY ?? 0, this.rev ? 60 : v.x], uF0: this.fundos[0], uF1: this.fundos[1] || this.fundos[0], uChao: Q.chao.t, uReflexo: Q.reflexo.t, uLuz: Q.luz.t, uTerra: D.chao.map(cor).flat(), uAsf: D.asfalto.map(cor).flat(), uZeb: D.zebra.map(cor).flat(), uLinha: cor(D.linha), uPar: [mod(T.par[0], FUNDO_W), mod(T.par[1], FUNDO_W)], uFy: [hor - FUNDO_H + 6 - oy * 0.6 + ty, this.fundos[1] ? hor - FUNDO_H + 6 - oy + ty : 9999], uLago: lago, uMolha: molha, uNeb: nev, uTipo: this.amb.tipo, uAurora: m('aurora'), uL: L, uEx: T.ex })
     this.joga(cena, Q.cena, 0, false)
     this.passe(this.P.claro, Q.b1, { uC: Q.cena.t, uCorte: this.hdr ? 0.92 : 0.8 }); const b = (a, c, x, y) => this.passe(this.P.borra, c, { uC: a.t, uD: [x / a.w, y / a.h] }); b(Q.b1, Q.b1b, 1, 0); b(Q.b1b, Q.b1, 0, 1); b(Q.b1, Q.b2, 1.4, 0); b(Q.b2, Q.b2b, 0, 1.2); b(Q.b2b, Q.b2, 1.2, 0)
-    this.passe(this.P.filme, null, { uC: Q.cena.t, uB1: Q.b1.t, uB2: Q.b2.t, uFoco: [foco[0] / W, foco[1] / H], uFa: [fa[0], fa[1] - H * 0.02, 0, 0], uNitro: (this.ni = (this.ni || 0) + ((v.nitro ? 1 : 0) - (this.ni || 0)) * Math.min(1, v.dt * 6)), uPoeira: /neve|neblina|chuva/.test(d.clima) ? 1 : 0.2 })
+    this.passe(this.P.filme, this.rev ? Q.fim : null, { uNoite: this.rev ? 0 : noite, uC: Q.cena.t, uB1: Q.b1.t, uB2: Q.b2.t, uFoco: [foco[0] / W, foco[1] / H], uFa: [fa[0], fa[1] - H * 0.02, 0, 0], uNitro: (this.ni = (this.ni || 0) + ((v.nitro ? 1 : 0) - (this.ni || 0)) * Math.min(1, v.dt * 6)), uPoeira: /neve|neblina|chuva/.test(d.clima) ? 1 : 0.2 })
+    if (this.rev) return; if (this.esp) this.cola2(this.esp)
     // por cima, no canvas de sempre: nomes, emojis, chuva e confete
-    const g = T.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); this.escreve(g, nomes); if (d.clima === 'chuva') T.tempo(v)
+    const g = T.g; g.setTransform(T.cv.width / W, 0, 0, T.cv.height / H, 0, 0); g.clearRect(0, 0, W, H); this.escreve(g, nomes); if (d.clima === 'chuva') T.tempo(v)
   }
 
   carro(o, xm, zz, x, y, k, n, C) {
-    const T = this.T, w = CARRO_MUNDO * k * T.ex, h = (w * CARRO_H) / CARRO_W, { v, al } = C; if (w < 2 || x < -w || x > T.W + w || y > T.corte[n] + h) return
+    const T = this.T, tam = CARRO_MUNDO * (this.rev ? 1.2 : 1), w = tam * k * T.ex, h = (w * CARRO_H) / CARRO_W, { v, al } = C; if (w < 2 || x < -w || x > T.W + w || y > T.corte[n] + h) return
     const sobe = (o.y || 0) * k * T.ey, giro = (o.dir || 0) * 3, e = Math.round(giro) + (o.risca && Math.abs(giro) > 1.4 ? Math.sign(giro) : 0), passo = lim(e, -4, 4), dist = zz < 1700 ? 5 : zz < 2900 ? 9 : zz < 5200 ? 16 : 32, olha = -Math.atan(((xm - v.x * 0.86) * ROAD * 224) / (275 * Math.max(700, zz))) / 0.105, // de que lado e de que distância a câmera vê este carro
-      vira = giro + (o.risca && Math.abs(giro) > 1.4 ? Math.sign(giro) : 0) + olha, suave = o.eu ? lim(Math.round(vira * 2) / 2, -6, 6) : lim(Math.round(vira), -6, 6), solto = !!(o.y || o.fantasma), real = figura(o.look, suave, o.freio, o.dano, false, o.eu || w > 130 ? 1 : 2, dist, solto), pe = real ? (PE * w) / CARRO_W : 0, im = real ? real[0] : spriteCarro(o.look, passo, o.freio, o.dano, false, o.vel > 1500 ? (T.t * 24 | 0) & 1 : 0), largo = CARRO_MUNDO * (real ? real[1] : 1)
-    const B = y - sobe, pulo = o.y ? 0 : Math.sin(T.t * 42 + x) * (o.vel > 1500 ? 0.35 : 0), luz = (dx, dy, r, ry, c, f) => this.caixa(C.cena, this.bola, x + dx * w - r, B + dy * h - ry, r * 2, ry * 2, [...c, f * al], [1, 0, -1, 1])
+      vira = giro + (o.risca && Math.abs(giro) > 1.4 ? Math.sign(giro) : 0) + olha, suave = o.eu ? lim(Math.round(vira * 2) / 2, -6, 6) : lim(Math.round(vira), -6, 6), solto = !!(o.y || o.fantasma), vivo = o.eu && !this.rev && this.anima && visual.real ? this.vivo(o, vira, dist, solto, v) : null, real = vivo ? [this.euIm, REAL_W / CARRO_W] : figura(o.look, suave, this.rev ? 0 : o.freio, o.dano, !!this.rev, o.eu || w > 130 ? 1 : 2, dist, solto), pe = real ? (PE * w) / CARRO_W : 0, im = real ? real[0] : spriteCarro(o.look, passo, o.freio, o.dano, false, o.vel > 1500 ? (T.t * 24 | 0) & 1 : 0), largo = tam * (real ? real[1] : 1)
+    const B = y - sobe, pulo = o.y ? 0 : Math.sin(T.t * 42 + x) * (o.vel > 1500 && !vivo ? 0.45 : 0), luz = (dx, dy, r, ry, c, f) => this.caixa(C.cena, this.bola, x + dx * w - r, B + dy * h - ry, r * 2, ry * 2, [...c, f * al], [1, 0, -1, 1])
     if (!o.fantasma) { C.sombra(im, xm, zz, largo, 260, n, real ? PE / REAL_H : 0); if (!real || solto) { this.caixa(C.chao, this.bola, x - w * 0.5, y - h * 0.15, w, h * 0.26, [0, 0, 1, 1], [n - 4, n + 2, 0, 0]); this.caixa(C.chao, this.bola, x - w * 0.4, y - h * 0.1, w * 0.8, h * 0.17, [0, 0, 1, 1], [n - 4, n + 2, 0, 0]) } }
     if (o.look.neon) C.ruaLuz(x, y, w * 0.85, h * 0.34, cor(o.look.neon), 1.1)
     C.cola(im, largo, x, B + pulo, k, n, C.claro, o.eu ? 0.12 : Math.max(0.1, C.farol(xm, zz)), real ? 0.06 : 0.32, al, pe)
+    if (this.rev) { if (C.noite > 0.2 && w > 4) for (const l of [-0.30, 0.30]) { luz(l, -0.36, w * 0.30, h * 0.30, [1.5, 1.35, 1.0], C.noite * 0.8); luz(l, -0.36, w * 0.09, h * 0.12, [1.8, 1.7, 1.5], C.noite) } return }
     const L = real ? freioReal(o.look, suave, dist).map(([a, b]) => [(a - REAL_W / 2) / CARRO_W, ((b - REAL_H) / CARRO_W) * (w / h) + pe / h]) : (o.look.car === 'cometa' ? [0] : [-0.27, 0.27]).map((l) => [l, -0.3])
     if (w > 5 && !o.fantasma) for (const [l, ly] of L) { const f = o.freio ? 1 : C.noite * 0.5; if (f > 0.05) { luz(l, ly, w * 0.17, h * 0.2, [1.6, 0.16, 0.08], f * 0.75); C.ruaLuz(x + l * w, y + h * 0.05, w * 0.4, h * 0.2, [1, 0.08, 0.04], f * 0.7) } }
     if (C.noite > 0.05 && !o.eu && !o.fantasma) C.ruaLuz(x, y - h * 0.35, w * 1.1, h * 0.35, [1, 0.88, 0.65], C.noite * 0.5) // farol dos rivais no chão à frente deles
@@ -322,6 +360,16 @@ export class Luz {
     if (o.pulso && w > 8) for (let i = 0; i < 6; i++) luz((Math.random() - 0.5) * 0.8, -Math.random(), w * 0.07, h * 0.1, [1.8, 1.6, 0.5], 0.9)
     if (o.eu) { T.euX = x; T.euY = B; T.euW = w }
     if ((o.nome && !o.eu && C.comNome && w > 13) || (o.emo && w > 8)) C.nomes.push([o, x, B, w, h, C.comNome])
+  }
+  // Molas do seu carro: a carroceria deita nas curvas, senta ao acelerar, mergulha ao frear e treme com a velocidade e o chão.
+  vivo(o, vira, dist, solto, v) {
+    const dt = lim(v.dt || 0.016, 0.001, 0.05), vel = o.vel || 0, S = (this.mola ||= { giro: vira, vel, ac: 0, x: [0, 0, 0], v: [0, 0, 0], roda: 0, ar: 0 }), t = this.T.t
+    S.giro += (lim(vira, -6, 6) - S.giro) * Math.min(1, dt * 13); S.ac += (lim((vel - S.vel) / dt / 6500, -1.6, 1.2) - S.ac) * Math.min(1, dt * 9); S.vel = vel; S.roda = (S.roda + (vel * dt) / 260) % 60
+    const r = lim(vel / 11000), fora = Math.abs(o.dist !== undefined ? o.x : 0) > 1.02, tr = r * (fora ? 0.028 : 0.0045), alvo = [lim(S.giro * 0.017 * (0.4 + r), -0.085, 0.085) * (o.risca ? 1.25 : 1), S.ac * 0.017 + (o.nitro ? 0.022 : 0) - (o.freio && vel > 1500 ? 0.026 : 0), 0]
+    if (S.ar > 0 && !o.y) S.v[2] -= 1.3; S.ar = o.y || 0
+    for (let i = 0; i < 3; i++) { S.v[i] += ((alvo[i] - S.x[i]) * 170 - S.v[i] * 13) * dt; S.x[i] = lim(S.x[i] + S.v[i] * dt, -0.11, 0.11) }
+    const cv = carroVivo(o.look, S.giro, o.freio, o.dano, dist, solto, [S.x[0] + Math.sin(t * 31) * tr * 0.5, S.x[1] + Math.sin(t * 23 + 1) * tr * 0.4, S.x[2] + (Math.sin(t * 43) * 0.6 + Math.sin(t * 27) * 0.4) * tr, S.roda], 1 + (mod(v.dist, 1e6) / 760)); if (!cv) return null
+    const gl = this.gl; let q = this.tx.get(this.euIm); this.euIm.width = cv.width; this.euIm.height = cv.height; if (!q) this.tx.set(this.euIm, q = this.textura(null)); gl.bindTexture(gl.TEXTURE_2D, q); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); return cv
   }
   rampa(L, x, y, k, n, amb) {
     const T = this.T, w = 430 * k * T.ex, h = 190 * k * T.ey, y2 = T.sy[Math.min(VISAO, n + 2)], u = [1, 0, -1, 0], c = (h) => [...cor(h).map((q, i) => q * amb[i]), 1]; this.caixa(L, this.cheio, x - w, y2 - h, w * 2, h, c('#6b3f14'), u)

@@ -66,7 +66,7 @@ Object.assign(MODELOS, {
   cometa: { L: 4.7, hw: 0.40, tw: 0.16, base: 0.13, cinta: 0.52, topo: [[0.05, 0.42], [0.3, 0.52], [0.9, 0.74], [1.5, 1.0], [1.72, 0.98], [1.85, 0.66], [2.5, 0.58], [3.4, 0.46], [4.6, 0.24]], vt: [1.9, 1.95], vf: [2.5, 2.45], rz: 0.62, rf: 3.75, r: 0.36, quina: 0.06, aro: 'cinco', frente: 'f1', f1: 1, eixo: 0.97, pneu: 0.40, lat: [], porta: [9, 9.1],
     tras(D) { D.p('plastico', '#0e0e13', 0, 0.26, 0.36, 0.20, 0.03); D.lente([[0, 0.40], [0, 0.48], [0.045, 0.48], [0.045, 0.40]], (l) => l(0, 0.4, 0.1, 0.1, '#ff2028', 1)) } },
   miata: { L: 3.95, hw: 0.84, tw: 0.60, base: 0.22, cinta: 0.84, topo: [[0.05, 0.77], [0.16, 0.84], [0.5, 0.875], [1.1, 0.88], [2.3, 0.89], [3.1, 0.80], [3.6, 0.70], [3.87, 0.52]], vt: [0.9, 1.1], vf: [2.12, 2.36], rz: 0.80, rf: 3.08, r: 0.29, quina: 0.24, aro: 'cinco', frente: 'baixa', aberto: 1, lat: [], porta: [1.25, 2.3],
-    tras(D) { D.lente([[0.44, 0.60], [0.40, 0.655], [0.44, 0.715], [0.74, 0.725], [0.81, 0.665], [0.76, 0.605]], (l, c) => { l(0.38, 0.58, 0.45, 0.16, '#c8141c', 1); l(0.72, 0.58, 0.10, 0.16, '#ff8a1e', 0.35); c(0.61, 0.662, 0.034, '#f0f0f4', 0.25) }); D.linha(0.76, 0.62); D.risco(-0.62, 0.76, -0.60, 0.88); D.risco(0.62, 0.76, 0.60, 0.88); D.txt('MIATA', 0, 0.71, 0.06); D.nicho(0.47) } },
+    tras(D) { D.lente([[0.44, 0.60], [0.40, 0.655], [0.44, 0.715], [0.74, 0.725], [0.81, 0.665], [0.76, 0.605]], (l, c) => { l(0.38, 0.58, 0.45, 0.16, '#c8141c', 1); l(0.72, 0.58, 0.10, 0.16, '#ff8a1e', 0.35); c(0.61, 0.662, 0.034, '#f0f0f4', 0.25) }); D.linha(0.76, 0.62); D.risco(-0.62, 0.76, -0.60, 0.88); D.risco(0.62, 0.76, 0.60, 0.88); D.txt('M I A T A', 0, 0.71, 0.075); D.nicho(0.47) } },
   uno: { L: 3.65, hw: 0.78, tw: 0.62, base: 0.27, cinta: 0.92, topo: [[0.05, 0.93], [0.09, 0.96], [0.24, 1.36], [0.5, 1.43], [1.75, 1.43], [2.42, 0.98], [3.57, 0.84]], vt: [0.10, 0.23], vf: [1.88, 2.36], rz: 0.62, rf: 2.98, r: 0.275, quina: 0.05, aro: 'estrela', frente: 'reta', preto: 1,
     lat: [[0.36, 0.97, 0.44, 1.32, 1.02, 1.34, 1.02, 0.97], [1.08, 0.97, 1.08, 1.34, 1.72, 1.34, 2.12, 0.98]], porta: [1.05, 2.18],
     tras(D) { D.p('plastico', '#17171d', 0, 0.45, 0.77, 0.26, 0.03); D.p('luz', '#c3161c', 0, 0.50, 0.77, 0.018); D.lente([[0.60, 0.62], [0.755, 0.62], [0.755, 0.90], [0.60, 0.90]], (l) => { l(0.6, 0.62, 0.16, 0.07, '#e8e8ee', 0.2); l(0.6, 0.69, 0.16, 0.13, '#d01a1e', 1); l(0.6, 0.82, 0.16, 0.08, '#ff8a1e', 0.35) }); D.placa(0.76); D.txt('UNO', -0.44, 0.64, 0.07); D.txt('TURBO i.e.', 0.36, 0.64, 0.055, '#e23a3a'); D.limpador(0.99) } },
@@ -180,14 +180,14 @@ function dois2(f, n) { f(1); if (n > 1) f(-1) }
 
 // ---------- desenho ----------
 const VS = `#version 300 es
-layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in float aT; uniform float uG,uPiv; uniform vec4 uCam; uniform vec2 uTam; out vec3 vP,vN,vW,vM; out float vT;
-void main(){ float c=cos(uG),s=sin(uG); vec3 q=(aP-vec3(0,0,uPiv))*vec3(${LARGO},${BAIXO},1.); vec3 w=vec3(q.x*c+q.z*s,q.y,-q.x*s+q.z*c); vN=vec3(aN.x*c+aN.z*s,aN.y,-aN.x*s+aN.z*c); vP=aP; vM=aN; vW=w; vT=aT;
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in float aT; uniform float uG,uPiv; uniform vec4 uCam,uBal; uniform vec2 uTam; out vec3 vP,vN,vW,vM; out float vT;
+void main(){ float c=cos(uG),s=sin(uG); vec3 a=aP; if(aT<.5||(aT>2.5&&aT<8.5)) a+=vec3(-(aP.y-.35)*uBal.x,uBal.z+aP.x*uBal.x+(aP.z-uPiv)*uBal.y,0.); vec3 q=(a-vec3(0,0,uPiv))*vec3(${LARGO},${BAIXO},1.); vec3 w=vec3(q.x*c+q.z*s,q.y,-q.x*s+q.z*c); vN=vec3(aN.x*c+aN.z*s,aN.y,-aN.x*s+aN.z*c); vP=aP; vM=aN; vW=w; vT=aT;
   float d=w.z+uPiv+uCam.x; float k=uCam.x/d; vec2 t=vec2(w.x*k,(uCam.y+(w.y-uCam.y)*k))*uCam.z; gl_Position=vec4(t.x/uTam.x*2.,(t.y-uCam.w*uCam.z+${PE}.)/uTam.y*2.-1.,(w.z+uPiv+2.)/10.*2.-1.,1); }`
 const FS = `#version 300 es
-precision highp float; in vec3 vP,vN,vW,vM; in float vT; out vec4 o; uniform sampler2D uCor,uMat,uRel; uniform float uG; uniform vec3 uC1,uC2; uniform vec4 uCam; uniform float uPiv,uAro,uR; uniform vec4 uZr;
+precision highp float; in vec3 vP,vN,vW,vM; in float vT; out vec4 o; uniform sampler2D uCor,uMat,uRel; uniform float uG; uniform vec3 uC1,uC2; uniform vec4 uCam; uniform float uPiv,uAro,uR,uAnda; uniform vec4 uZr,uBal,uSl; uniform vec3 uAr[3],uCs;
 const float F=${FOLHA}.;
 vec3 ceu(vec3 r){ float y=r.y; // estúdio ao ar livre: horizonte quente, céu azul, chão escuro, uma faixa de luz comprida e o sol
-  vec3 c=y>0.?mix(vec3(1.02,.90,.80),vec3(.22,.38,.74),smoothstep(0.,.62,y)):mix(vec3(.20,.19,.22),vec3(.05,.05,.07),smoothstep(0.,-.45,y));
+  vec3 c=y>0.?mix(uAr[1],uAr[0],smoothstep(0.,.62,y)):mix(uAr[2],uAr[2]*.26,smoothstep(0.,-.45,y)); if(uAnda>0.){ float s=sin(vP.z*1.7+uAnda)*.6+sin(vP.z*2.9+uAnda*1.63+r.x*2.)*.4; c*=mix(1.,.62+.75*smoothstep(-.35,.55,s),smoothstep(.75,.15,abs(y-.12))); } c+=uCs*uSl.w*(2.4*pow(max(dot(r,uSl.xyz),0.),90.)+.38*pow(max(dot(r,uSl.xyz),0.),7.));
   c*=mix(.82,1.,smoothstep(-.02,.05,abs(y))); float f=abs(y-.50+.16*r.x-.10*r.x*r.x); c+=vec3(1.15,1.12,1.05)*smoothstep(.085,.05,f)*smoothstep(1.,.35,abs(r.x)); c+=vec3(2.6,2.2,1.6)*pow(max(dot(r,normalize(vec3(.50,.66,-.40))),0.),220.); return c; }
 float rel(vec2 q){ return textureLod(uRel,q/F,0.).r; }
 void main(){ vec3 n=normalize(vN), m=normalize(vM), v=normalize(vec3(vW.x,vW.y-uCam.y,vW.z+uPiv+uCam.x)); if(dot(n,v)>0.&&vT>.5) n=-n; int t=int(vT+.5);
@@ -200,10 +200,10 @@ void main(){ vec3 n=normalize(vN), m=normalize(vM), v=normalize(vec3(vW.x,vW.y-u
   if(t==0){ vec4 k=textureLod(uCor,q/F,.4), a=textureLod(uMat,q/F,.4); vec3 b=mix(uC1,k.a>0.?k.rgb/k.a:uC1,k.a); float pin=1.-k.a*(1.-step(.5,min(a.r,min(a.g,a.b)))), out1=(1.-pin)*k.a, gl=a.r*out1, lu=a.g*out1, me=a.b*out1*(1.-step(.1,a.g)), pl=clamp(out1-gl-me-step(.1,a.g)*out1,0.,1.);
     vec3 E=ceu(r); float ao=mix(.55,1.,smoothstep(.18,.62,vP.y))*(lado==1.?mix(1.,.62,exp(-pow((min(abs(vP.z-uZr.x),abs(vP.z-uZr.y))-uR*1.15)/.05,2.))*step(vP.y,uR*2.3)):1.);
     vec3 fl=b*(.16+1.02*d)+b*b*pow(max(dot(r,L),0.),6.)*.42; // tinta metálica com verniz por cima
-    c=fl*ao+E*(fr*1.25+.085)*mix(.6,1.,ao)*pin; c=mix(c,(k.rgb*.55+E*(.13+.9*fr))*mix(.8,1.,ao),gl); c=mix(c,b*(.25+.35*d)+E*.55*b,me); c=mix(c,b*(.45+.9*d)*ao+E*(.035+.35*fr),pl);
+    c=fl*ao+E*(fr*1.25+.085)*mix(.6,1.,ao)*pin; c=mix(c,(k.rgb*.62+E*(.30+.95*fr))*mix(.8,1.,ao),gl); c=mix(c,b*(.25+.35*d)+E*.55*b,me); c=mix(c,b*(.45+.9*d)*ao+E*(.035+.35*fr),pl);
     float la=step(.1,a.g)*out1; c=mix(c,b*(.42+.5*d)+E*(.10+.8*fr)+b*lu*.95,la); }
-  else if(t==1) c=vec3(.045,.045,.052)*(.5+1.7*d)*(.75+.25*step(.35,fract(vP.x*34.)))+ceu(r)*fr*.25;
-  else if(t==2){ float zc=abs(vP.z-uZr.x)<abs(vP.z-uZr.y)?uZr.x:uZr.y; vec2 w=vec2(vP.z-zc,vP.y-uR)/uR; float a=atan(w.y,w.x), l=length(w), N=uAro<.5?5.:uAro<1.5?10.:uAro<2.5?8.:5.; float p=.5+.5*cos(a*N), e=smoothstep(uAro<1.5&&uAro>.5?.45:.30,uAro<1.5&&uAro>.5?.62:.52,p); float bor=smoothstep(.60,.63,l); e=max(max(e,bor),1.-smoothstep(.15,.18,l)); if(uAro>3.5) e=1.; vec3 dn=normalize(n+vec3(0.,sin(a)*(bor>.5?.5:(p-.7)*.8),0.)); vec3 fu=mix(vec3(.02),vec3(.30,.30,.33)*(.7+.3*sin(l*60.)),step(l,.48)); c=mix(fu,vec3(.62,.63,.68)*(.25+.75*d)+ceu(reflect(v,dn))*.45,e); c*=1.-.55*smoothstep(.17,.14,l)*step(.09,l); }
+  else if(t==1) { float zc=abs(vP.z-uZr.x)<abs(vP.z-uZr.y)?uZr.x:uZr.y, g=step(.34,fract(atan(vP.y-uR,vP.z-zc)*3.02+uBal.w+vP.x*3.)); c=vec3(.048,.048,.056)*(.5+1.7*d)*(.70+.30*step(.35,fract(vP.x*34.)))*mix(1.,.55+.75*g,1.-smoothstep(.4,.8,abs(m.x)))+ceu(r)*fr*.25; }
+  else if(t==2){ float zc=abs(vP.z-uZr.x)<abs(vP.z-uZr.y)?uZr.x:uZr.y; vec2 w=vec2(vP.z-zc,vP.y-uR)/uR; float a=atan(w.y,w.x)+uBal.w*.33, l=length(w), N=uAro<.5?5.:uAro<1.5?10.:uAro<2.5?8.:5.; float p=.5+.5*cos(a*N), e=smoothstep(uAro<1.5&&uAro>.5?.45:.30,uAro<1.5&&uAro>.5?.62:.52,p); float bor=smoothstep(.60,.63,l); e=max(max(e,bor),1.-smoothstep(.15,.18,l)); if(uAro>3.5) e=1.; vec3 dn=normalize(n+vec3(0.,sin(a)*(bor>.5?.5:(p-.7)*.8),0.)); vec3 fu=mix(vec3(.02),vec3(.30,.30,.33)*(.7+.3*sin(l*60.)),step(l,.48)); c=mix(fu,vec3(.62,.63,.68)*(.25+.75*d)+ceu(reflect(v,dn))*.45,e); c*=1.-.55*smoothstep(.17,.14,l)*step(.09,l); }
   else if(t==3) c=vec3(.035,.035,.042)*(.5+d);
   else if(t==4) c=vec3(.30,.31,.35)*(.25+.5*d)+min(ceu(r),1.)*.28;
   else if(t==7) c=vec3(.10,.12,.16)+ceu(r)*.55;
@@ -214,22 +214,35 @@ let G = null
 function abre() {
   const cv = tela(REAL_W * ESC, REAL_H * ESC), gl = cv.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true }); if (!gl) return { }
   const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) { console.warn('carro', gl.getShaderInfoLog(h)); return {} } gl.attachShader(p, h) } gl.linkProgram(p); gl.useProgram(p)
-  const u = {}; for (const n of ['uG', 'uPiv', 'uCam', 'uTam', 'uCor', 'uMat', 'uRel', 'uC1', 'uC2', 'uAro', 'uR', 'uZr']) u[n] = gl.getUniformLocation(p, n); return { cv, gl, u, malhas: new Map(), folhas: new Map() }
+  const u = {}; for (const n of ['uG', 'uPiv', 'uCam', 'uTam', 'uCor', 'uMat', 'uRel', 'uC1', 'uC2', 'uAro', 'uR', 'uZr', 'uBal', 'uAnda', 'uSl', 'uAr', 'uCs']) u[n] = gl.getUniformLocation(p, n); return { cv, gl, u, malhas: new Map(), folhas: new Map() }
 }
 const rgb = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 1.25)
 const giro = (passo) => passo * 0.105
 const cache = new Map()
+// Luz refletida na lataria: a da oficina, ou a do céu da pista em que se corre (visual.amb, posto por luz.js)
+const OFICINA = { id: '', ar: [0.22, 0.38, 0.74, 1.02, 0.90, 0.80, 0.20, 0.19, 0.22], sol: [0, 1, 0, 0], cs: [1, 1, 1] }
+function pinta(v, M, k, passo, freio, dano, frente, D, solto, bal = [0, 0, 0, 0], anda = 0) {
+  const { gl, u, cv } = G, cam = camera(D), am = (D && visual.amb) || OFICINA
+  const km = v.car + v.asa; let m = G.malhas.get(km); if (!m) { const [V, I] = chao(M, malha(M, v.asa)), vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW); [[3, 0], [3, 12], [1, 24]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o) }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); G.malhas.set(km, m = { vao, n: I.length }) }
+  let f = G.folhas.get(k); if (!f) { if (G.folhas.size > 7) { const [c, l] = G.folhas.entries().next().value; l.forEach((t) => gl.deleteTexture(t)); G.folhas.delete(c) } gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); f = pintura({ ...v, freio }, M, dano).map((c) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return t }) } else G.folhas.delete(k); G.folhas.set(k, f) // a mais usada fica por último, a primeira é a que sai
+ 
+  gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.bindVertexArray(m.vao)
+  gl.uniform1f(u.uG, giro(passo) + (frente ? Math.PI : 0)); gl.uniform1f(u.uPiv, frente ? M.L * 0.66 : M.L * 0.34); gl.uniform4f(u.uCam, ...cam, POR_M, pisa(cam, M, frente)); gl.uniform2f(u.uTam, REAL_W, REAL_H); gl.uniform4f(u.uBal, ...bal); gl.uniform1f(u.uAnda, anda); gl.uniform3fv(u.uAr, am.ar); gl.uniform4f(u.uSl, ...am.sol); gl.uniform3fv(u.uCs, am.cs); gl.uniform3fv(u.uC1, rgb(v.c1)); gl.uniform3fv(u.uC2, rgb(v.c2)); gl.uniform1f(u.uAro, AROS[M.aro]); gl.uniform1f(u.uR, M.r); gl.uniform4f(u.uZr, M.rz, M.rf, M.L, M.eixo || M.hw)
+  f.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i([u.uCor, u.uMat, u.uRel][i], i) }); if (!solto) { gl.depthMask(false); gl.drawElements(gl.TRIANGLES, CHAO_N, gl.UNSIGNED_INT, (m.n - CHAO_N) * 4); gl.depthMask(true) } gl.drawElements(gl.TRIANGLES, m.n - CHAO_N, gl.UNSIGNED_INT, 0)
+}
 const TETO = { 1: 30, 2: 90 }, quantos = { 1: 0, 2: 0 }
 export function spriteReal(v, passo = 0, freio = 0, dano = 0, frente = false, menor = 1, D = 0, solto = false) {
   if (!G) G = abre(); const M = MODELOS[v.car]; if (!G.gl || !M) return null
-  const k = [v.car, v.c1, v.c2, v.pint, v.asa, v.num, freio ? 1 : 0, dano].join(), kk = menor + k + '/' + passo + frente + D + solto, cam = camera(D); let s = cache.get(kk); if (s) { cache.delete(kk); cache.set(kk, s); return s }
-  const { gl, u, cv } = G; if (quantos[menor] >= TETO[menor]) for (const [c, x] of cache) if (c[0] === String(menor)) { cache.delete(c); quantos[menor]--; visual.solta?.(x); break }
-  const km = v.car + v.asa; let m = G.malhas.get(km); if (!m) { const [V, I] = chao(M, malha(M, v.asa)), vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW); [[3, 0], [3, 12], [1, 24]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o) }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); G.malhas.set(km, m = { vao, n: I.length }) }
-  let f = G.folhas.get(k); if (!f) { if (G.folhas.size > 10) { for (const l of G.folhas.values()) l.forEach((t) => gl.deleteTexture(t)); G.folhas.clear() } gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); f = pintura({ ...v, freio }, M, dano).map((c) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return t }); G.folhas.set(k, f) }
-  gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.bindVertexArray(m.vao)
-  gl.uniform1f(u.uG, giro(passo) + (frente ? Math.PI : 0)); gl.uniform1f(u.uPiv, frente ? M.L * 0.66 : M.L * 0.34); gl.uniform4f(u.uCam, ...cam, POR_M, pisa(cam, M, frente)); gl.uniform2f(u.uTam, REAL_W, REAL_H); gl.uniform3fv(u.uC1, rgb(v.c1)); gl.uniform3fv(u.uC2, rgb(v.c2)); gl.uniform1f(u.uAro, AROS[M.aro]); gl.uniform1f(u.uR, M.r); gl.uniform4f(u.uZr, M.rz, M.rf, M.L, M.eixo || M.hw)
-  f.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i([u.uCor, u.uMat, u.uRel][i], i) }); if (!solto) { gl.depthMask(false); gl.drawElements(gl.TRIANGLES, CHAO_N, gl.UNSIGNED_INT, (m.n - CHAO_N) * 4); gl.depthMask(true) } gl.drawElements(gl.TRIANGLES, m.n - CHAO_N, gl.UNSIGNED_INT, 0)
+  const k = [v.car, v.c1, v.c2, v.pint, v.asa, v.num, freio ? 1 : 0, dano].join(), kk = menor + k + '/' + passo + frente + D + solto + (D && visual.amb ? visual.amb.id : ''); let s = cache.get(kk); if (s) { cache.delete(kk); cache.set(kk, s); return s }
+  const { cv } = G; if (quantos[menor] >= TETO[menor]) for (const [c, x] of cache) if (c[0] === String(menor)) { cache.delete(c); quantos[menor]--; visual.solta?.(x); break }
+  pinta(v, M, k, passo, freio, dano, frente, D, solto, [passo * 0.011, 0, 0, passo * 0.37])
   s = tela(Math.round(cv.width / menor), Math.round(cv.height / menor)); s.liso = true; { const g = s.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, s.width, s.height) } quantos[menor]++; cache.set(kk, s); return s
+}
+// O seu carro, desenhado de novo a cada quadro: volante sem degraus, carroceria que balança, rodas girando e reflexo passando.
+// bal = [inclina para o lado, empina, sobe, giro da roda]. Devolve o canvas do estúdio, que só vale até o próximo carro ser desenhado.
+export function carroVivo(v, passo, freio, dano, D, solto, bal, anda) {
+  if (!G) G = abre(); const M = MODELOS[v.car]; if (!G.gl || !M || G.gl.isContextLost()) return null
+  pinta(v, M, [v.car, v.c1, v.c2, v.pint, v.asa, v.num, freio ? 1 : 0, dano].join(), passo, freio, dano, false, D, solto, bal, anda); return G.cv
 }
 // figura do carro no visual novo: [imagem, quanto ela é mais larga que o desenho em pixel]; sem modelo ou no visual clássico devolve null
 export const visual = { real: false }
