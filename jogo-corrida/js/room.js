@@ -209,7 +209,7 @@ export class Sala {
         const e = RIVAIS[j.nome] || {}, acertou = Math.random() < (e.gasta?.[0] === 'cambio' ? dif.larga * 1.5 : dif.larga)
         if (gente.length) { c.nitros = cargas; c.st.nitroDur = Math.min(c.st.nitroDur, sopro) }
         c.acertou = acertou; c.st.vmax *= dif.preparo || 1
-        this.c.bots.set(j.id, { c, inp: {}, b: { hab: num(dif.hab[0] + (dif.hab[1] - dif.hab[0]) * j.bot.hab + (e.hab || 0), 0.2, 1.1, 1), mul: mul - j.bot.var, freia: dif.freia + (e.freia || 0), nitro: dif.nitro * (e.nitro || 1), busca: dif.busca, folego: 2, espera: dif.espera, largada: acertou ? 0 : Math.random() * 0.5 } })
+        this.c.bots.set(j.id, { c, inp: {}, b: { hab: num(dif.hab[0] + (dif.hab[1] - dif.hab[0]) * j.bot.hab + (e.hab || 0), 0.2, 1.1, 1), mul: mul - j.bot.var, freia: dif.freia + (e.freia || 0), nitro: dif.nitro * (e.nitro || 1), busca: dif.busca, plano: e.plano, planos: true, voltas: this.cfg.voltas, espera: dif.espera, largada: acertou ? 0 : Math.random() * 0.5 } })
       }
       this.c.est.set(j.id, { dist: c.dist, x: c.x, v: 0, y: 0, dir: 0, f: 0 })
     })
@@ -235,8 +235,6 @@ export class Sala {
     if (!o || volta < 0 || volta > c.voltas || !c.est.has(j.id)) return
     volta = leva(o, volta, c.voltas)
     if ((c.pego.get(i) ?? -1) >= volta) return
-    const rob = o.tipo === 'nitro' && c.bots.get(j.id)?.c
-    if (rob) { if (rob.nitroNa === volta) return; rob.nitroNa = volta } // cada rival pega no máximo um nitro por volta; o resto fica para os outros
     c.pego.set(i, volta)
     const m = { t: 'pego', i, v: volta, id: j.id }
     m.g = VALOR[o.tipo]

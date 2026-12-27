@@ -126,6 +126,19 @@ export function entreCarros(c, outros, dt, ev) {
   c.vacuo += (vac - c.vacuo) * Math.min(1, dt * 3)
 }
 
+// Cada rival escolhe na hora o que fazer com o nitro, e pode mudar de ideia a cada volta:
+//   queima = gasta tudo de uma vez e fica sem; solta = um aqui, outro ali; guarda = segura para a última volta.
+const PLANOS = ['queima', 'solta', 'solta', 'guarda']
+function planoDeNitro(c, bot, t, volta) {
+  if (volta !== bot.naVolta) {
+    bot.naVolta = volta; bot.quer = new Map()
+    if (!bot.agora || Math.random() < 0.4) bot.agora = bot.plano && Math.random() < 0.7 ? bot.plano : PLANOS[(Math.random() * PLANOS.length) | 0]
+  }
+  if (c.nitroT > 0 && bot.agora === 'solta') bot.solta = t + 1 + Math.random() * 7
+  if (volta >= bot.voltas - 1) return true // última volta: não adianta guardar
+  return bot.agora === 'queima' || (bot.agora === 'guarda' ? c.nitros > 2 : !(t < bot.solta))
+}
+
 // Piloto automático: move os bots e também o seu carro depois da chegada.
 export function pilotar(c, pista, outros, bot, inp, extras) {
   const N = pista.N, s = Math.floor(c.dist / SEG)
@@ -141,15 +154,18 @@ export function pilotar(c, pista, outros, bot, inp, extras) {
   if (t > (bot.troca || 0)) { bot.troca = t + 2 + Math.random() * 3; bot.base = (Math.random() * 1.3 - 0.65) }
   let alvo = bot.base || 0, custo = 0
   const cand = [-0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72], nota = cand.map((x) => -Math.abs(x - alvo) * 0.5 - Math.abs(x - c.x) * 0.35)
+  const volta = Math.max(0, Math.floor(s / N)), podeNitro = !bot.planos || planoDeNitro(c, bot, t, volta)
+  // Nem sempre vale desviar por um nitro: na curva quase nunca, e às vezes o rival deixa passar.
+  const quer = (o) => { if (!bot.quer.has(o.i)) bot.quer.set(o.i, Math.random() < (bot.busca ?? 1) * (curvaPerto > 1.5 ? 0.25 : 0.6)); return bot.quer.get(o.i) }
   const olhar = (seg, x, tipo) => {
     const perto = 1.4 - seg / 40
     cand.forEach((cx, i) => {
       const d = Math.abs(cx - x), r = (OBJ[tipo]?.r || 0.2) + 0.16
       if (tipo === 'oleo' || tipo === 'palete' || tipo === 'gelo' || tipo === 'poca') { if (d < r) nota[i] -= 3 * perto * bot.hab }
-      else if (d < 0.2) nota[i] += (tipo === 'caixa' && c.item ? 0 : tipo === 'chave' && c.dano < 20 ? 0 : tipo === 'nitro' && c.nitroNa === Math.floor(s / N) ? 0 : 0.8) * perto * (bot.busca ?? 1)
+      else if (d < 0.2) nota[i] += (tipo === 'caixa' && c.item ? 0 : tipo === 'chave' && c.dano < 20 ? 0 :  0.8) * perto * (bot.busca ?? 1)
     })
   }
-  for (let k = 3; k < 40; k++) for (const o of pista.porSeg[mod(s + k, N)]) olhar(k, o.x, o.tipo)
+  for (let k = 3; k < 40; k++) for (const o of pista.porSeg[mod(s + k, N)]) if (o.tipo !== 'nitro' || !bot.planos || quer(o)) olhar(k, o.x, o.tipo)
   if (extras) for (const o of extras) { const k = mod(o.dist - c.dist, pista.L) / SEG; if (k < 40) olhar(k, o.x, 'oleo') }
   for (const o of outros) {
     if (o === c) continue
@@ -165,7 +181,6 @@ export function pilotar(c, pista, outros, bot, inp, extras) {
   const teto = c.st.vmax * bot.mul
   inp.brake = c.v > vAlvo * (bot.freia || 1.05) && c.v > 4000
   inp.gas = !inp.brake && (c.nitroT > 0 || c.turboT > 0 || c.v < teto)
-  if (bot.folego && c.nitroT > 0) bot.solta = t + bot.folego * (0.7 + Math.random()) // rival não emenda um nitro no outro
-  inp.nitro = !(t < bot.solta) && curvaPerto < 1.2 && c.nitros > 0 && c.nitroT <= 0 && c.v > c.st.vmax * 0.6 && Math.random() < (bot.nitro || 0.004) * bot.hab
+  inp.nitro = podeNitro && curvaPerto < 1.2 && c.nitros > 0 && c.nitroT <= 0 && c.v > c.st.vmax * 0.6 && Math.random() < (bot.nitro || 0.004) * bot.hab
   return inp
 }
