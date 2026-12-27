@@ -197,8 +197,11 @@ const chips = (l, atual, fn, trava) => h('div.chips', {}, ...l.map((o) => h('but
 let pose = 0, parte = 'c1'
 const PARTES = [['c1', 'Cor'], ['c2', 'Detalhe'], ['pint', 'Pintura'], ['asa', 'Aerofólio'], ['neon', 'Neon'], ['num', 'Número'], ['buz', 'Buzina']]
 function mudarVisual(m) { Object.assign(perfil.look, m); perfil.look = limparVisual(perfil.look); guarda.por('perfil', perfil); desenharGaragem(); clearTimeout(mudarVisual.t); mudarVisual.t = setTimeout(() => manda({ t: 'perfil', nome: perfil.nome, look: perfil.look }), 120) }
+const naCarreira = () => etapa >= 0 || !!estado?.dupla
 function desenharGaragem() {
-  const g = $('garagem'), l = perfil.look, c = carById(l.car), i = CARS.indexOf(c), preso = estado && estado.fase !== 'sala'
+  const g = $('garagem'), l = perfil.look, c = carById(l.car), i = CARS.indexOf(c)
+  // na carreira dá para trocar de carro entre as corridas; na copa livre, só na sala
+  const preso = !!estado && estado.fase !== 'sala' && !(naCarreira() && estado.fase === 'oficina')
   const foco = g.contains(document.activeElement) ? document.activeElement.dataset.f : null
   const troca = (d) => { som.fx('clique'); mudarVisual({ car: CARS[(i + d + CARS.length) % CARS.length].id }) }
   const cores = (k) => h('div.cores', {}, ...CORES.map((x) => h('button', { type: 'button', style: 'background:' + x, 'aria-label': 'Cor ' + x, 'aria-pressed': String(x === l[k]), 'data-f': k + x, onclick: () => { som.fx('clique'); mudarVisual({ [k]: x }) } })), h('label', { title: 'Outra cor' }, h('input', { type: 'color', value: l[k], 'aria-label': 'Outra cor', onchange: (e) => mudarVisual({ [k]: e.target.value }) })))
@@ -258,7 +261,7 @@ function textoProntos() { if (!estado) return ''; const g = estado.js.filter((j)
 function desenharOficina(nova) {
   const j = eu(); if (!j) return
   if ($('garagem').parentNode !== $('lugarGar2')) { $('lugarGar2').append($('garagem')); desenharGaragem() }
-  if (nova) { aba('oficina', 'proxima'); vendo = null }
+  if (nova) { aba('oficina', 'proxima'); vendo = null; $('oficina').querySelector('[data-aba=visual]').textContent = naCarreira() ? 'Carro' : 'Pintura'; desenharGaragem() }
   const idx = estado.pistas[estado.etapa], p = PISTAS[idx]
   $('ofGrana').textContent = dinheiro(j.grana)
   $('proxima').replaceChildren(

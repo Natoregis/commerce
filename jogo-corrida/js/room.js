@@ -73,7 +73,7 @@ export class Sala {
     j.visto = Date.now()
     const dono = pid === 'eu'
     switch (m.t) {
-      case 'perfil': if (this.fase !== 'corrida') { j.nome = this.nomeUnico(j, m.nome); const l = limparVisual(m.look); if (this.fase !== 'sala') l.car = j.look.car; j.look = l; this.avisar() } break
+      case 'perfil': if (this.fase !== 'corrida') { j.nome = this.nomeUnico(j, m.nome); const l = limparVisual(m.look); if (this.fase !== 'sala' && !(this.carreira && this.fase === 'oficina')) l.car = j.look.car; j.look = l; this.avisar() } break
       case 'pneu': if (this.fase !== 'corrida' && COMPOSTOS.some((c) => c.id === m.id)) { j.tire = m.id; this.avisar() } break
       case 'pronto': j.pronto = !!m.v; this.avisar(); this.checarProntos(); break
       case 'comprar': this.comprar(j, m.id); break
