@@ -15,6 +15,7 @@ button { cursor: pointer; border: 0; background: none; touch-action: manipulatio
 h1, h2, h3 { font-family: var(--px); font-weight: 400; line-height: 1 }
 h2 { font-size: 38px } h3 { font-size: 27px; margin-bottom: 10px; color: var(--sol) }
 small { font-size: 14px; color: var(--fraco) }
+#luz { position: fixed; inset: 0; width: 100%; height: 100% } #luz[hidden] { display: none }
 #pista { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated }
 #oleo { position: fixed; inset: 0; opacity: 0; pointer-events: none;
   background: radial-gradient(ellipse 13% 19% at 22% 30%, #0b0912 60%, #0b091200 62%), radial-gradient(ellipse 4% 22% at 24% 48%, #0b0912 60%, #0b091200 64%), radial-gradient(ellipse 17% 15% at 74% 22%, #0b0912 60%, #0b091200 62%), radial-gradient(ellipse 3% 26% at 70% 44%, #0b0912 60%, #0b091200 64%), radial-gradient(ellipse 12% 16% at 6% 80%, #0b0912 60%, #0b091200 62%), radial-gradient(ellipse 14% 18% at 93% 74%, #0b0912 60%, #0b091200 62%), radial-gradient(ellipse 5% 6% at 40% 16%, #0b0912 60%, #0b091200 64%) }
@@ -206,3 +207,4 @@ dialog form .bt { width: 100% }
 #bRecom { font-size: 21px; padding: 8px 6px } .escolhas [hidden], #bRecom[hidden], #bAjRecom[hidden] { display: none }
 @media (max-width: 460px) { .escolhas { flex-direction: column } }
 @media (orientation: landscape) and (max-height: 440px) { #ajustes[open] { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; align-items: center } #ajustes > * { margin: 0 } #ajustes > h2, #ajustes > form { grid-column: 1 / -1 } #bAjRecom { justify-self: end; font-size: 21px } }
+.liso { image-rendering: auto !important }

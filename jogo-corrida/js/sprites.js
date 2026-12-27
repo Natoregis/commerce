@@ -45,11 +45,13 @@ const FORMA = {
   perua:   { b: 46, alt: 20, tb: 42, tt: 36, th: 20, luz: 'alta', esc: 2, pw: 13, ph: 18, teto: 1 },
   ronin:   { b: 44, alt: 20, tb: 31, tt: 22, th: 18, luz: 'quatro', esc: 1, pw: 13, ph: 19 },
 }
+// no visual clássico, cada carro novo usa a forma em pixel mais parecida
+const PARECE = { ferrari: 'vespa', lambo: 'vespa', mclaren: 'vespa', porsche: 'vespa', supra: 'ronin', skyline: 'ronin', bmw: 'cobra', civic93: 'faisca', uno: 'faisca', fusca: 'faisca', mustang: 'trovao' }, forma = (c) => FORMA[c] || FORMA[PARECE[c] || 'cobra']
 export const CARRO_W = 124, CARRO_H = 78
 const ESCAPE = { 1: [20], 2: [-22, 22], 3: [-6, 0, 6] }
 // Onde sai o fogo: posição dos canos no desenho do carro naquela inclinação.
 export function canos(look, passo) {
-  const F = FORMA[look.car], e = passo / 3
+  const F = forma(look.car), e = passo / 3
   return (F.f1 ? [0] : ESCAPE[F.esc]).map((x) => [CARRO_W / 2 - e * 5 + x, CARRO_H - 3 - (F.vao || 3) - (F.f1 ? 2 : 0) - e * x * 0.052])
 }
 // Labareda em 6 quadros: azul na boca do cano, branca no miolo e laranja na ponta.
@@ -76,7 +78,7 @@ function algarismo(g, n, x, y) {
 
 // esterco: de -1 a 1 (um pouco mais quando derrapa); dano: 0 (inteiro) a 3 (acabado)
 function carro(v, esterco, freio, frente, dano = 0, roda = 0) {
-  const F = FORMA[v.car], c = tela(CARRO_W, CARRO_H)
+  const F = forma(v.car), c = tela(CARRO_W, CARRO_H)
   let g = c.getContext('2d')
   const chao = CARRO_H - 3, vao = F.vao || 3, e = esterco, d = Math.sign(e), a = Math.abs(e)
   const tomba = (x) => Math.round(-e * (x - cx) * 0.052) - (freio && !frente ? 1 : 0) // a carroceria deita para fora da curva e a traseira levanta na freada

@@ -3,14 +3,25 @@
 
 // Notas de 1 a 5. A soma é parecida entre os carros para ninguém sair na vantagem.
 export const CARS = [
-  { id: 'cobra',   nome: 'Cobra GT',    desc: 'Equilibrado, bom em tudo',        vel: 3, acel: 3, grip: 3, nitro: 3, forca: 3 },
-  { id: 'faisca',  nome: 'Faísca',      desc: 'Hatch leve que arranca na frente', vel: 2, acel: 5, grip: 4, nitro: 2, forca: 2 },
-  { id: 'trovao',  nome: 'Trovão V8',   desc: 'Muscle bruto, voa na reta',       vel: 5, acel: 3, grip: 1, nitro: 3, forca: 3 },
-  { id: 'vespa',   nome: 'Vespa R',     desc: 'Superesportivo colado no chão',   vel: 4, acel: 3, grip: 4, nitro: 2, forca: 2 },
-  { id: 'jamanta', nome: 'Jamanta',     desc: 'Picape tanque: bate e não sente', vel: 3, acel: 2, grip: 3, nitro: 2, forca: 5 },
+  { id: 'cobra',   nome: 'Civic 99',    desc: 'Equilibrado, bom em tudo',        vel: 3, acel: 3, grip: 3, nitro: 3, forca: 3 },
+  { id: 'faisca',  nome: 'Gol Quadrado Turbo', desc: 'Leve, arranca na frente de todos', vel: 2, acel: 5, grip: 4, nitro: 2, forca: 2 },
+  { id: 'trovao',  nome: 'Opala SS',    desc: 'Seis canecos: bruto, voa na reta',       vel: 5, acel: 3, grip: 1, nitro: 3, forca: 3 },
+  { id: 'vespa',   nome: 'RX-7',        desc: 'Rotativo leve e colado no chão',   vel: 4, acel: 3, grip: 4, nitro: 2, forca: 2 },
+  { id: 'jamanta', nome: 'Saveiro Quadrada', desc: 'Picape tanque: bate e não sente', vel: 3, acel: 2, grip: 3, nitro: 2, forca: 5 },
   { id: 'cometa',  nome: 'Cometa F',    desc: 'Fórmula: rápido e frágil',        vel: 5, acel: 4, grip: 4, nitro: 1, forca: 1 },
-  { id: 'perua',   nome: 'Perua Nitro', desc: 'Van com foguete no porta-malas',  vel: 2, acel: 3, grip: 2, nitro: 5, forca: 3 },
-  { id: 'ronin',   nome: 'Ronin X',     desc: 'Rei das curvas de lado',          vel: 3, acel: 4, grip: 5, nitro: 2, forca: 1 },
+  { id: 'perua',   nome: 'Kombi Nitro', desc: 'Perua com foguete no porta-malas',  vel: 2, acel: 3, grip: 2, nitro: 5, forca: 3 },
+  { id: 'ronin',   nome: 'Silvia S15',  desc: 'Rei das curvas de lado',          vel: 3, acel: 4, grip: 5, nitro: 2, forca: 1 },
+  { id: 'supra',   nome: 'Supra',       desc: 'Seis em linha: demora e some',    vel: 5, acel: 2, grip: 3, nitro: 3, forca: 2 },
+  { id: 'skyline', nome: 'Skyline GT-R', desc: 'Tração nas quatro, gruda e vai',  vel: 4, acel: 4, grip: 4, nitro: 1, forca: 2 },
+  { id: 'ferrari', nome: 'Ferrari F40', desc: 'Foguete na reta, frágil na batida', vel: 5, acel: 4, grip: 3, nitro: 2, forca: 1 },
+  { id: 'lambo',   nome: 'Lamborghini', desc: 'Larga, brava e grudada no chão',  vel: 5, acel: 3, grip: 4, nitro: 1, forca: 2 },
+  { id: 'porsche', nome: 'Porsche 911', desc: 'Freia tarde e sai na frente',     vel: 4, acel: 4, grip: 4, nitro: 2, forca: 1 },
+  { id: 'mclaren', nome: 'McLaren',     desc: 'Leve como pluma, nitro de sobra', vel: 4, acel: 4, grip: 3, nitro: 3, forca: 1 },
+  { id: 'bmw',     nome: 'BMW M3',      desc: 'Certinho em toda curva',          vel: 4, acel: 3, grip: 4, nitro: 2, forca: 2 },
+  { id: 'mustang', nome: 'Mustang V8',  desc: 'Pesado, forte e faminto por reta', vel: 4, acel: 3, grip: 2, nitro: 3, forca: 3 },
+  { id: 'fusca',   nome: 'Fusca Turbo', desc: 'Pequeno, valente e cheio de nitro', vel: 2, acel: 4, grip: 3, nitro: 4, forca: 2 },
+  { id: 'uno',     nome: 'Uno Turbo',   desc: 'Levíssimo: larga e já sumiu',     vel: 3, acel: 5, grip: 3, nitro: 3, forca: 1 },
+  { id: 'civic93', nome: 'Civic 93',    desc: 'Hatch VTi que gira alto',         vel: 3, acel: 4, grip: 4, nitro: 2, forca: 2 },
 ]
 export const carById = (id) => CARS.find((c) => c.id === id) || CARS[0]
 

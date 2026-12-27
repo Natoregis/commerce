@@ -2,6 +2,7 @@
 import { CARS, CORES, PINTURAS, ASAS, NEONS, BUZINAS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, DIFICULDADES, MAX_JOGADORES, DINHEIRO_INICIAL, CARREIRA, PASSA, RIVAIS, motorRival, niveis, liberou, duros, duplas, carById, limparVisual, limparNome } from './data.js'
 import { PISTAS, PERIGOS, montarPista } from './tracks.js'
 import { novoCarro, passo, entreCarros, pilotar } from './physics.js'
+import { figura, REAL_W, REAL_H } from './carros.js'
 import { spriteCarro, limparCache, CARRO_W, CARRO_H } from './sprites.js'
 import { bandeira } from './mundo.js'
 import { desenhoPeca, efeitoPeca, nomePeca, limparPecas } from './pecas.js'
@@ -38,6 +39,7 @@ let estado = null, meuId = null, sala = null, con = null, corrida = null, codigo
 let etapa = -1 // etapa da carreira solo em andamento; -1 = outro modo
 const gp = () => CARREIRA[etapa >= 0 ? etapa : estado?.dupla?.n ?? -1] // país em disputa, sozinho ou em dupla
 const tela = new Tela($('pista'))
+$('bVisual').hidden = !tela.luz.ok; $('bVisual').onclick = () => { tela.luz.mostra(!tela.luz.liga); guarda.por('visual', tela.luz.liga ? 'novo' : 'classico') }
 const eu = () => estado?.js.find((j) => j.id === meuId)
 const souDono = () => !!sala
 
@@ -189,7 +191,12 @@ function laco(ag) {
 }
 
 // ---------- peças de interface ----------
-function desenhaCarro(cv, look, pose = 0, freio = 0) { cv.width = CARRO_W; cv.height = CARRO_H; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; if (look.neon) { g.globalAlpha = 0.6; g.fillStyle = look.neon; g.beginPath(); g.ellipse(CARRO_W / 2, CARRO_H - 5, 56, 5, 0, 0, 7); g.fill(); g.globalAlpha = 1 } g.drawImage(spriteCarro(look, pose, freio), 0, 0); return cv }
+function desenhaCarro(cv, look, pose = 0, freio = 0) {
+const re = figura(look, Math.round(pose * 2) / 2, freio, 0)
+  if (re) { const alto = look.car === 'perua', w = alto ? 176 : 138, h = alto ? 112 : 88, e = re[0].width / REAL_W, g = cv.getContext('2d'); cv.width = w * 2.4; cv.height = h * 2.4; cv.classList.add('liso'); const b = g.createRadialGradient(0, 0, 0, 0, 0, 1); b.addColorStop(0, look.neon || 'rgba(0,0,0,.6)'); b.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.translate(cv.width / 2, cv.height * 0.955); g.scale(cv.width * 0.42, cv.height * 0.07); g.fillStyle = b; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); g.drawImage(re[0], (REAL_W - w) / 2 * e, (REAL_H - h) * e, w * e, h * e, 0, 0, cv.width, cv.height); return cv }
+  cv.width = CARRO_W; cv.height = CARRO_H; cv.classList.remove('liso'); const g = cv.getContext('2d'); g.imageSmoothingEnabled = false
+  if (look.neon) { g.globalAlpha = 0.6; g.fillStyle = look.neon; g.beginPath(); g.ellipse(CARRO_W / 2, CARRO_H - 5, 56, 5, 0, 0, 7); g.fill(); g.globalAlpha = 1 } g.drawImage(spriteCarro(look, pose | 0, freio), 0, 0); return cv
+}
 const pistasProntas = new Map(), pistaDe = (i) => { if (!pistasProntas.has(i)) pistasProntas.set(i, montarPista(i)); return pistasProntas.get(i) }
 function desenhaTracado(cv, idx, n, grosso) { cv.width = cv.height = n; const g = cv.getContext('2d'), m = pistaDe(idx).mapa, k = n - grosso * 3, o = grosso * 1.5, d = PISTAS[idx].cor; for (const [w, c] of [[grosso * 1.7, d.zebra[0]], [grosso, '#f4f1e4']]) { g.lineWidth = w; g.strokeStyle = c; g.lineJoin = 'round'; g.beginPath(); m.forEach((q, i) => i % 8 === 0 && g.lineTo(o + q[0] * k, o + q[1] * k)); g.closePath(); g.stroke() } return cv }
 const chips = (l, atual, fn, trava) => h('div.chips', {}, ...l.map((o) => h('button.chip', { type: 'button', 'aria-pressed': String(o.id === atual), disabled: trava, 'aria-disabled': o.presa ? 'true' : undefined, onclick: () => { som.fx('clique'); o.presa ? aviso(o.presa) : fn(o.id) } }, o.presa ? '🔒 ' + o.nome : o.nome)))
@@ -220,7 +227,7 @@ function desenharGaragem() {
       h('div.escolha', {}, opcoes[parte]())))
   if (foco) g.querySelector(`[data-f="${CSS.escape(foco)}"]`)?.focus()
 }
-setInterval(() => { const v = $('vit'); if (v?.offsetParent) { pose = Math.round(Math.sin(performance.now() / 900) * 3.4); desenhaCarro(v, perfil.look, pose) } }, 120)
+setInterval(() => { const v = $('vit'); if (v?.offsetParent) { pose = Math.sin(performance.now() / 900) * 3.4; desenhaCarro(v, perfil.look, pose) } }, 120)
 
 // ---------- sala ----------
 let pagPistas = 0
