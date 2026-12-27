@@ -1,8 +1,8 @@
 // Regras da sala. Roda só no aparelho de quem criou (o "anfitrião"), que decide tudo:
 // quem pegou cada item, dinheiro, ordem de chegada, pontos e bots.
-import { montarPista, PISTAS, leva } from './tracks.js'
+import { montarPista, PISTAS, leva, REPOE, repoe } from './tracks.js'
 import { nomeChave } from './dupla.js'
-import { novoCarro, passo, entreCarros, pilotar, mod } from './physics.js'
+import { atributos, novoCarro, passo, entreCarros, pilotar, mod } from './physics.js'
 import { EMOJIS, CARS, CORES, PINTURAS, ASAS, NEONS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, PONTOS, PREMIO, VALOR, DINHEIRO_INICIAL, MAX_JOGADORES, NOMES_BOT, RIVAIS, DIFICULDADES, nivelDe, rivais, gastar, limparNome, limparVisual } from './data.js'
 import { duracao } from './chegada.js'
 
@@ -200,13 +200,16 @@ export class Sala {
     // quem tem menos pontos larga na frente
     const grid = this.js.filter((j) => j.on).sort((a, b) => a.pts - b.pts || Math.random() - 0.5)
     this.fase = 'corrida'; this.prazo = 0
-    this.c = { pista, voltas: this.cfg.voltas, prontos: new Set(), pego: new Map(), est: new Map(), bots: new Map(), fins: [], manchas: 0, t: -99, criada: Date.now(), ids: grid.map((j) => j.id), itens: new Map(), ganho: new Map(), volta: new Map() }
+    this.c = { pista, voltas: this.cfg.voltas, prontos: new Set(), pego: new Map(), repoe: new Map(), est: new Map(), bots: new Map(), fins: [], manchas: 0, t: -99, criada: Date.now(), ids: grid.map((j) => j.id), itens: new Map(), ganho: new Map(), volta: new Map() }
+    // Nitro igual para todos: os rivais largam com as mesmas cargas que você (em sala, a média da turma) e com sopro nunca mais longo.
+    const gente = grid.filter((j) => !j.bot).map((j) => atributos(j, pista.def.clima)), cargas = Math.round(gente.reduce((a, s) => a + s.nitros, 0) / gente.length), sopro = Math.max(...gente.map((s) => s.nitroDur))
     grid.forEach((j, i) => {
       const c = novoCarro(j, i, pista.def.clima)
       if (j.bot) {
         const e = RIVAIS[j.nome] || {}, acertou = Math.random() < (e.gasta?.[0] === 'cambio' ? dif.larga * 1.5 : dif.larga)
+        if (gente.length) { c.nitros = cargas; c.st.nitroDur = Math.min(c.st.nitroDur, sopro) }
         c.acertou = acertou; c.st.vmax *= dif.preparo || 1
-        this.c.bots.set(j.id, { c, inp: {}, b: { hab: num(dif.hab[0] + (dif.hab[1] - dif.hab[0]) * j.bot.hab + (e.hab || 0), 0.2, 1.1, 1), mul: mul - j.bot.var, freia: dif.freia + (e.freia || 0), nitro: dif.nitro * (e.nitro || 1), busca: dif.busca, espera: dif.espera, largada: acertou ? 0 : Math.random() * 0.5 } })
+        this.c.bots.set(j.id, { c, inp: {}, b: { hab: num(dif.hab[0] + (dif.hab[1] - dif.hab[0]) * j.bot.hab + (e.hab || 0), 0.2, 1.1, 1), mul: mul - j.bot.var, freia: dif.freia + (e.freia || 0), nitro: dif.nitro * (e.nitro || 1), busca: dif.busca, plano: e.plano, planos: true, voltas: this.cfg.voltas, espera: dif.espera, largada: acertou ? 0 : Math.random() * 0.5 } })
       }
       this.c.est.set(j.id, { dist: c.dist, x: c.x, v: 0, y: 0, dir: 0, f: 0 })
     })
@@ -226,13 +229,15 @@ export class Sala {
     if (![dist, x, v, y, dir, f].every(Number.isFinite)) return
     Object.assign(c.est.get(j.id), { dist, x: num(x, -3, 3, 0), v: num(v, 0, 20000, 0), y, dir, f: f | 0 })
   }
-  // Quem passa primeiro leva. O item some para todo mundo e reaparece na volta seguinte; o dinheiro, só na última.
+  // Quem passa primeiro leva. Nitro e caixa voltam quase na hora; chave, na volta seguinte; o dinheiro, só na última.
   pega(j, i, volta) {
     const c = this.c, o = c?.pista.objs[i]
     if (!o || volta < 0 || volta > c.voltas || !c.est.has(j.id)) return
     volta = leva(o, volta, c.voltas)
-    if ((c.pego.get(i) ?? -1) >= volta) return
-    c.pego.set(i, volta)
+    if (repoe(o)) { // a folga cobre a diferença de relógio entre os aparelhos
+      const r = c.repoe.get(i) || { t: -99, de: new Map() }; if (c.t - r.t < REPOE - 0.2 || r.de.get(j.id) >= volta) return
+      r.t = c.t; r.de.set(j.id, volta); c.repoe.set(i, r)
+    } else { if ((c.pego.get(i) ?? -1) >= volta) return; c.pego.set(i, volta) }
     const m = { t: 'pego', i, v: volta, id: j.id }
     m.g = VALOR[o.tipo]
     if (m.g) { j.grana += m.g; c.ganho.set(j.id, (c.ganho.get(j.id) || 0) + m.g) }

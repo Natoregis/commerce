@@ -272,5 +272,7 @@ function contorno(curva) {
 }
 
 // Dinheiro é contado: quem pega leva e ele não volta. Só na última volta a pista ganha uma segunda (e última) leva.
+// Nitro e caixa reaparecem quase na hora (em segundos), para quem vem atrás também ter a chance.
+export const REPOE = 0.8, repoe = (o) => o.tipo === 'nitro' || o.tipo === 'caixa'
 // Devolve em qual "leva" o objeto está naquela volta; os outros itens voltam a cada volta.
 export const leva = (o, volta, voltas) => (o.tipo !== 'grana' && o.tipo !== 'saco' ? volta : voltas > 1 && volta >= voltas - 1 ? voltas - 1 : 0)

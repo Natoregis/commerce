@@ -26,7 +26,9 @@ final mundial. Quem fica entre os 3 primeiros de um país libera o próximo. Din
 você parou ficam salvos no aparelho.
 
 Os rivais são 12 pilotos com jeito próprio (em `js/data.js`, `RIVAIS`): cada um junta dinheiro e compra peças como você, então
-os motores deles melhoram a cada país. O nível de dificuldade muda o piloto e o bolso (`DIFICULDADES`).
+os motores deles melhoram a cada país. O nível de dificuldade muda o piloto e o bolso (`DIFICULDADES`). O nitro é igual para todos:
+eles largam com as mesmas cargas que você e só têm mais se pegarem na pista. Cada um decide na hora se queima tudo, solta aos
+poucos ou guarda para o fim (`planoDeNitro`, em `js/physics.js`).
 
 **Supremo:** quem passa pelos 9 países no Difícil (cada um ganha um 🔥) abre o nível Supremo. É uma segunda viagem, do zero,
 contra rivais bem mais fortes; a primeira continua guardada. Vale também em dupla e, depois de aberto, nas salas livres.

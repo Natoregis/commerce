@@ -64,18 +64,18 @@ export const DINHEIRO_INICIAL = 1000
 export const MAX_JOGADORES = 8
 
 // Os rivais: cada um tem carro preferido, a ordem em que gasta o dinheiro e um jeito de correr.
-//   nitro = quanto abusa do nitro; hab = quanto desvia do que está na pista; freia = quanto arrisca na freada
+//   nitro = quanto abusa do nitro; plano = o que costuma fazer com ele (os outros variam); hab = quanto desvia do que está na pista; freia = quanto arrisca na freada
 export const RIVAIS = {
   'Zeca Pneu':   { car: 'ronin',   gasta: ['pneu', 'motor'],   fala: 'não freia em curva', freia: 0.03 },
   'Dona Marcha': { car: 'faisca',  gasta: ['cambio', 'motor'], fala: 'larga como ninguém' },
-  'Turbina':     { car: 'perua',   gasta: ['nitro', 'motor'],  fala: 'vive no nitro', nitro: 2 },
+  'Turbina':     { car: 'perua',   gasta: ['nitro', 'motor'],  fala: 'vive no nitro', nitro: 2, plano: 'queima' },
   'Kid Asfalto': { car: 'cobra',   gasta: ['motor', 'pneu'],   fala: 'não erra nada', hab: 0.15 },
   'Biela':       { car: 'trovao',  gasta: ['motor', 'cambio'], fala: 'só pensa em motor' },
   'Lady Drift':  { car: 'ronin',   gasta: ['pneu', 'nitro'],   fala: 'faz curva no limite', freia: 0.04 },
   'Capô':        { car: 'jamanta', gasta: ['casco', 'motor'],  fala: 'não sai da frente', hab: -0.2 },
   'Chico Reta':  { car: 'trovao',  gasta: ['motor', 'nitro'],  fala: 'voa na reta', nitro: 1.4, hab: -0.1 },
   'Faixa Preta': { car: 'vespa',   gasta: ['cambio', 'pneu'],  fala: 'desvia de tudo', hab: 0.2 },
-  'Juju Nitro':  { car: 'perua',   gasta: ['nitro', 'cambio'], fala: 'guarda nitro para o fim', nitro: 1.7 },
+  'Juju Nitro':  { car: 'perua',   gasta: ['nitro', 'cambio'], fala: 'guarda nitro para o fim', nitro: 1.7, plano: 'guarda' },
   'Radiador':    { car: 'cobra',   gasta: ['casco', 'motor'],  fala: 'aguenta pancada' },
   'Vó Veloz':    { car: 'cometa',  gasta: ['motor', 'pneu'],   fala: 'corre mais que o neto', freia: 0.02, hab: 0.1 },
 }
@@ -83,13 +83,13 @@ export const NOMES_BOT = Object.keys(RIVAIS)
 // Como os rivais correm em cada nível. O carro deles segue as mesmas regras do seu; o que muda é o piloto e o bolso.
 //   mul = quanto usam da velocidade do carro; freia = quanto arriscam na freada
 //   nitro = chance de usar, por quadro, na reta; hab = desvio de óleo, poça e palete (de, até); busca = quanto procuram nitro e caixa
-//   espera = quanto tiram o pé quando abrem de você; larga = chance de acertar a largada; verba = dinheiro com que começam, junta = quanto ganham pela carreira (1 = igual a você)
+//   espera = quanto tiram o pé quando abrem de você; larga = chance de acertar a largada; verba = dinheiro com que começam, junta = quanto ganham pela carreira (1 = igual a você); preparo = acerto do carro na velocidade final
 export const DIFICULDADES = [
   { id: 'facil', nome: 'Fácil', mul: 0.96, freia: 1.05, nitro: 0.004, hab: [0.4, 0.7], busca: 0.4, espera: 0.04, larga: 0, verba: 0.7, junta: 0.6 },
   { id: 'normal', nome: 'Normal', mul: 1, freia: 1.1, nitro: 0.018, hab: [0.6, 0.9], busca: 0.8, espera: 0.02, larga: 0.25, verba: 1.4, junta: 1.2 },
-  { id: 'dificil', nome: 'Difícil', mul: 1.03, freia: 1.12, nitro: 0.03, hab: [0.85, 1], busca: 1, espera: 0, larga: 0.5, verba: 2, junta: 1.25 },
-  // liberado para quem termina a carreira: os rivais têm mais dinheiro que você e um motor preparado
-  { id: 'supremo', nome: 'Supremo', mul: 1.03, freia: 1.15, nitro: 0.05, hab: [1, 1.1], busca: 1, espera: 0, larga: 0.8, verba: 2.8, junta: 1.5, preparo: 1.01 },
+  { id: 'dificil', nome: 'Difícil', mul: 1.03, freia: 1.12, nitro: 0.03, hab: [0.85, 1], busca: 1, espera: 0, larga: 0.5, verba: 2, junta: 1.25, preparo: 1.003 },
+  // liberado para quem termina a carreira: os rivais têm bem mais dinheiro que você e o carro mais acertado
+  { id: 'supremo', nome: 'Supremo', mul: 1.03, freia: 1.15, nitro: 0.05, hab: [1, 1.1], busca: 1, espera: 0, larga: 0.8, verba: 2.3, junta: 1.2, preparo: 1.01 },
 ]
 export const niveis = (livre, atual) => DIFICULDADES.filter((d) => d.id !== 'supremo' || livre || atual === d.id)
 // O Supremo abre para quem passou por todos os países no Difícil. `duro` marca em quais isso já aconteceu.
