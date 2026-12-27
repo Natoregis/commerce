@@ -48,9 +48,9 @@ export class Sala {
     while (bots.length > vagas) { const b = bots.pop(); this.js.splice(this.js.indexOf(b), 1) }
     while (bots.length < vagas) {
       const usados = this.js.map((j) => j.nome)
-      const nome = sorte(NOMES_BOT.filter((n) => !usados.includes(n)))
-      const b = this.novo({ bot: { hab: Math.random(), var: Math.random() * 0.035 }, pronto: true, nome,
-        look: { car: Math.random() < 0.7 ? RIVAIS[nome].car : sorte(CARS).id, c1: sorte(CORES), c2: sorte(CORES), pint: sorte(PINTURAS).id, asa: sorte(ASAS).id, neon: Math.random() < 0.4 ? sorte(NEONS).id : '', num: (Math.random() * 99) | 0, buz: 0 } })
+      const nome = usados.includes('Shewi') ? sorte(NOMES_BOT.filter((n) => !usados.includes(n))) : 'Shewi', r = RIVAIS[nome]
+      const b = this.novo({ bot: { hab: Math.random(), var: r.ritmo ? 0 : Math.random() * 0.035 }, pronto: true, nome,
+        look: r.look ? { ...r.look } : { car: Math.random() < 0.5 ? r.car : sorte(CARS.filter((c) => c.id !== 'miata')).id, c1: sorte(CORES), c2: sorte(CORES), pint: sorte(PINTURAS).id, asa: sorte(ASAS).id, neon: Math.random() < 0.4 ? sorte(NEONS).id : '', num: (Math.random() * 99) | 0, buz: 0 } })
       this.js.push(b); bots.push(b)
     }
   }
@@ -217,7 +217,7 @@ export class Sala {
         const e = RIVAIS[j.nome] || {}, acertou = Math.random() < (e.gasta?.[0] === 'cambio' ? dif.larga * 1.5 : dif.larga)
         if (gente.length) { c.nitros = cargas; c.st.nitroDur = Math.min(c.st.nitroDur, sopro) }
         c.acertou = acertou; c.st.vmax *= dif.preparo || 1
-        this.c.bots.set(j.id, { c, inp: {}, b: { hab: num(dif.hab[0] + (dif.hab[1] - dif.hab[0]) * j.bot.hab + (e.hab || 0), 0.2, 1.1, 1), mul: mul - j.bot.var, freia: dif.freia + (e.freia || 0), nitro: dif.nitro * (e.nitro || 1), busca: dif.busca, esperto: dif.esperto, plano: e.plano, planos: true, voltas: this.cfg.voltas, espera: dif.espera, largada: acertou ? 0 : Math.random() * 0.5 } })
+        this.c.bots.set(j.id, { c, inp: {}, b: { hab: num(dif.hab[0] + (dif.hab[1] - dif.hab[0]) * j.bot.hab + (e.hab || 0), 0.2, 1.1, 1), mul: mul - j.bot.var + (e.ritmo || 0) * (dif.igual ? 0.5 : 1), freia: dif.freia + (e.freia || 0), nitro: dif.nitro * (e.nitro || 1), busca: dif.busca, esperto: dif.esperto, plano: e.plano, planos: true, voltas: this.cfg.voltas, espera: dif.espera, largada: acertou ? 0 : Math.random() * 0.5 } })
       }
       this.c.est.set(j.id, { dist: c.dist, x: c.x, v: 0, y: 0, dir: 0, f: 0 })
     })

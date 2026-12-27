@@ -46,7 +46,7 @@ const FORMA = {
   ronin:   { b: 44, alt: 20, tb: 31, tt: 22, th: 18, luz: 'quatro', esc: 1, pw: 13, ph: 19 },
 }
 // no visual clássico, cada carro novo usa a forma em pixel mais parecida
-const PARECE = { ferrari: 'vespa', lambo: 'vespa', mclaren: 'vespa', porsche: 'vespa', supra: 'ronin', skyline: 'ronin', bmw: 'cobra', civic93: 'faisca', uno: 'faisca', fusca: 'faisca', mustang: 'trovao' }, forma = (c) => FORMA[c] || FORMA[PARECE[c] || 'cobra']
+const PARECE = { miata: 'ronin', ferrari: 'vespa', lambo: 'vespa', mclaren: 'vespa', porsche: 'vespa', supra: 'ronin', skyline: 'ronin', bmw: 'cobra', civic93: 'faisca', uno: 'faisca', fusca: 'faisca', mustang: 'trovao' }, forma = (c) => FORMA[c] || FORMA[PARECE[c] || 'cobra']
 export const CARRO_W = 124, CARRO_H = 78
 const ESCAPE = { 1: [20], 2: [-22, 22], 3: [-6, 0, 6] }
 // Onde sai o fogo: posição dos canos no desenho do carro naquela inclinação.

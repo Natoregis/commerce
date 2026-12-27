@@ -5,7 +5,7 @@ import { novoCarro, passo, entreCarros, pilotar } from './physics.js'
 import { figura, REAL_W, REAL_H } from './carros.js'
 import { spriteCarro, limparCache, CARRO_W, CARRO_H } from './sprites.js'
 import { bandeira } from './mundo.js'
-import { desenhoPeca, efeitoPeca, nomePeca, limparPecas } from './pecas.js'
+import { pintaPeca, efeitoPeca, nomePeca, limparPecas } from './pecas.js'
 import { abrirPodio, fecharPodio } from './podio.js'
 import { VOLTAS_RANK, ranking, recorde, anotar, juntar, pacote, pacotes } from './recordes.js'
 import { Fantasma, fantasma, fantasmaCasa, juntarFantasma, pacoteFantasma, pacotesFantasma } from './fantasma.js'
@@ -39,7 +39,7 @@ let estado = null, meuId = null, sala = null, con = null, corrida = null, codigo
 let etapa = -1 // etapa da carreira solo em andamento; -1 = outro modo
 const gp = () => CARREIRA[etapa >= 0 ? etapa : estado?.dupla?.n ?? -1] // país em disputa, sozinho ou em dupla
 const tela = new Tela($('pista'))
-$('bVisual').hidden = !tela.luz.ok; $('bVisual').onclick = () => { tela.luz.mostra(!tela.luz.liga); guarda.por('visual', tela.luz.liga ? 'novo' : 'classico') }
+$('cVisual').hidden = !tela.luz.ok; $('visual').checked = tela.luz.liga; $('visual').onchange = () => { tela.luz.mostra($('visual').checked); guarda.por('visual', tela.luz.liga ? 'novo' : 'classico') }
 const eu = () => estado?.js.find((j) => j.id === meuId)
 const souDono = () => !!sala
 
@@ -192,8 +192,8 @@ function laco(ag) {
 
 // ---------- peças de interface ----------
 function desenhaCarro(cv, look, pose = 0, freio = 0) {
-const re = figura(look, Math.round(pose * 2) / 2, freio, 0)
-  if (re) { const alto = look.car === 'perua', w = alto ? 176 : 138, h = alto ? 112 : 88, e = re[0].width / REAL_W, g = cv.getContext('2d'); cv.width = w * 2.4; cv.height = h * 2.4; cv.classList.add('liso'); const b = g.createRadialGradient(0, 0, 0, 0, 0, 1); b.addColorStop(0, look.neon || 'rgba(0,0,0,.6)'); b.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.translate(cv.width / 2, cv.height * 0.955); g.scale(cv.width * 0.42, cv.height * 0.07); g.fillStyle = b; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); g.drawImage(re[0], (REAL_W - w) / 2 * e, (REAL_H - h) * e, w * e, h * e, 0, 0, cv.width, cv.height); return cv }
+  const re = figura(look, Math.round(pose * 2) / 2, freio, 0)
+  if (re) { const alto = look.car === 'perua', w = alto ? 192 : 160, h = alto ? 123 : 102, e = re[0].width / REAL_W, g = cv.getContext('2d'); cv.width = w * 2.4; cv.height = h * 2.4; cv.classList.add('liso'); const b = g.createRadialGradient(0, 0, 0, 0, 0, 1); b.addColorStop(0, look.neon || 'rgba(0,0,0,.25)'); b.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.translate(cv.width / 2, cv.height * 0.85); g.scale(cv.width * 0.42, cv.height * 0.07); g.fillStyle = b; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); g.drawImage(re[0], (REAL_W - w) / 2 * e, (REAL_H - h) * e, w * e, h * e, 0, 0, cv.width, cv.height); return cv }
   cv.width = CARRO_W; cv.height = CARRO_H; cv.classList.remove('liso'); const g = cv.getContext('2d'); g.imageSmoothingEnabled = false
   if (look.neon) { g.globalAlpha = 0.6; g.fillStyle = look.neon; g.beginPath(); g.ellipse(CARRO_W / 2, CARRO_H - 5, 56, 5, 0, 0, 7); g.fill(); g.globalAlpha = 1 } g.drawImage(spriteCarro(look, pose | 0, freio), 0, 0); return cv
 }
@@ -296,13 +296,13 @@ function desenharLoja(j, clima) {
   const [txt, liga] = ver === n ? ['No carro', false] : ver < n ? ['Você já passou dessa', false] : ver > n + 1 ? ['Falta a anterior', false] : j.grana < custo ? [`Faltam ${dinheiro(custo - j.grana)}`, false] : [`Comprar ${dinheiro(custo)}`, true]
   $('nPecas').textContent = PECAS.filter((x) => pode(x.id)).length || ''
   $('pecas').replaceChildren(
-    h('div.prateleira', {}, ...PECAS.map((x) => h('button', { type: 'button', 'aria-pressed': String(x.id === peca), onclick: () => troca(x.id, null) }, copiar(h('canvas'), desenhoPeca(x.id, j.up[x.id])), h('b', {}, x.nome), h('span.nv', { role: 'img', 'aria-label': `Nível ${j.up[x.id]} de ${NIVEL_MAX}` }, ...Array.from({ length: NIVEL_MAX }, (_, i) => h(i < j.up[x.id] ? 'i.on' : 'i'))), pode(x.id) && h('em', { title: 'Dá para comprar' }, '$')))),
+    h('div.prateleira', {}, ...PECAS.map((x) => h('button', { type: 'button', 'aria-pressed': String(x.id === peca), onclick: () => troca(x.id, null) }, pintaPeca(h('canvas'), x.id, j.up[x.id]), h('b', {}, x.nome), h('span.nv', { role: 'img', 'aria-label': `Nível ${j.up[x.id]} de ${NIVEL_MAX}` }, ...Array.from({ length: NIVEL_MAX }, (_, i) => h(i < j.up[x.id] ? 'i.on' : 'i'))), pode(x.id) && h('em', { title: 'Dá para comprar' }, '$')))),
     h('div.bancada', {},
-      h('div.foco', {}, copiar(h('canvas'), desenhoPeca(peca, ver))),
+      h('div.foco', {}, pintaPeca(h('canvas'), peca, ver, true)),
       h('div.dados', {}, h('h3', {}, nomePeca(peca, ver)), h('small', {}, q.desc),
         ...novo.map(([rot, val, k], i) => h('div.efeito', {}, h('span', {}, rot), h('i', { style: `--a:${Math.min(agora[i][2], k).toFixed(3)};--b:${k.toFixed(3)}` }), h('b', {}, ver > n && agora[i][1] !== val ? `${agora[i][1].split(' ')[0]} → ${val}` : val))),
         h('button.bt' + (liga ? '.pri' : ''), { type: 'button', disabled: !liga, onclick: () => { som.fx('ok'); vendo = null; manda({ t: 'comprar', id: peca }); aviso(`${nomePeca(peca, ver)} no carro!`) } }, txt)),
-      h('div.degraus', {}, ...q.niveis.map((nome, i) => h('button' + (i <= n ? '.tem' : ''), { type: 'button', 'aria-label': nome + (i <= n ? ', já é sua' : ''), 'aria-pressed': String(i === ver), onclick: () => troca(peca, i) }, copiar(h('canvas'), desenhoPeca(peca, i)))))))
+      h('div.degraus', {}, ...q.niveis.map((nome, i) => h('button' + (i <= n ? '.tem' : ''), { type: 'button', 'aria-label': nome + (i <= n ? ', já é sua' : ''), 'aria-pressed': String(i === ver), onclick: () => troca(peca, i) }, pintaPeca(h('canvas'), peca, i))))))
 }
 
 // ---------- carreira ----------
@@ -537,7 +537,7 @@ function desenharFinal(novo) {
   $('bDenovo').hidden = !souDono(); $('fimDica').textContent = souDono() ? '' : 'Esperando o dono'
   if (novo) {
     const et = gp(), venci = ds ? ds[0].eq === 0 : cl[0]?.id === meuId
-    abrirPodio($('podio'), { pilotos: ds ? ds.map((d) => ({ nome: d.js[0].nome, look: d.js[0].look, par: d.js[1] })) : cl, titulo: et?.gp || 'Copa Nitro', pais: et?.pais }); som.fx('torcida'); if (venci) som.fx('chegada')
+    abrirPodio($('podio'), { pilotos: ds ? ds.map((d) => ({ nome: d.js[0].nome, look: d.js[0].look, bot: d.js[0].bot, par: d.js[1] })) : cl, titulo: et?.gp || 'Copa Nitro', pais: et?.pais }); som.fx('torcida'); if (venci) som.fx('chegada')
     $('fimTit').textContent = et?.gp || 'Pódio da copa'; $('bDenovo').textContent = et ? 'Continuar' : 'Voltar à sala'
   }
   if (gp()) $('fimDica').textContent = avisoEtapa

@@ -2,8 +2,10 @@
 // Medidas em metros. x = lado, y = altura, z = da traseira (0) até a frente (L). O resultado vira uma figura por posição do volante.
 import { tela, tom } from './sprites.js'
 const lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mis = (a, b, t) => a + (b - a) * t
-export const REAL_W = 176, REAL_H = 122, ESC = 3.4, POR_M = 55 // tamanho da figura (na mesma unidade dos carros antigos) e pontos por metro
-const CHAO = -6
+export const REAL_W = 200, REAL_H = 130, ESC = 3.4, POR_M = 55, PE = 28 // tamanho da figura (na mesma unidade dos carros antigos), pontos por metro e folga embaixo para a sombra
+// Câmera: na pista ela tem de ser a mesma da estrada (alta e perto), senão o carro parece colado por cima. ESTUDIO é a da oficina e a do retrovisor.
+const ESTUDIO = [6.6, 2.05], ALTA = 2.5, LARGO = 1.07, BAIXO = 0.95
+const camera = (D) => (D ? [D, ALTA] : ESTUDIO), pisa = ([D, H], M, frente) => H * (1 - D / (D + (frente ? M.L - M.rf : M.rz))) // altura na figura em que o pneu mais perto toca o chão
 
 // topo = perfil visto de lado; vt/vf = onde ficam o vidro de trás e o para-brisa (z); lat = janelas laterais; hw = meia largura; tw = meia largura do teto
 export const MODELOS = {
@@ -63,12 +65,15 @@ Object.assign(MODELOS, {
     tras(D) { D.lente([[0.55, 0.60], [0.55, 0.76], [0.60, 0.80], [0.67, 0.80], [0.72, 0.76], [0.72, 0.60]], (l) => { l(0.5, 0.58, 0.3, 0.07, '#e8e8ee', 0.2); l(0.5, 0.65, 0.3, 0.08, '#d01a1e', 1); l(0.5, 0.73, 0.3, 0.08, '#ff8a1e', 0.35) }); D.risco(-0.36, 0.52, -0.30, 0.96); D.risco(0.36, 0.52, 0.30, 0.96); D.linha(0.96, 0.30); for (let i = -4; i <= 4; i++) D.p('plastico', '#111116', i * 0.055, 0.90, 0.014, 0.09); D.placa(0.66); D.p('metal', '#dfe2ec', 0, 0.45, 0.80, 0.085, 0.04); for (const s of [-1, 1]) D.p('metal', '#dfe2ec', s * 0.40, 0.48, 0.025, 0.18, 0.02); D.txt('FUSCA', 0, 0.80, 0.06) } },
   cometa: { L: 4.7, hw: 0.40, tw: 0.16, base: 0.13, cinta: 0.52, topo: [[0.05, 0.42], [0.3, 0.52], [0.9, 0.74], [1.5, 1.0], [1.72, 0.98], [1.85, 0.66], [2.5, 0.58], [3.4, 0.46], [4.6, 0.24]], vt: [1.9, 1.95], vf: [2.5, 2.45], rz: 0.62, rf: 3.75, r: 0.36, quina: 0.06, aro: 'cinco', frente: 'f1', f1: 1, eixo: 0.97, pneu: 0.40, lat: [], porta: [9, 9.1],
     tras(D) { D.p('plastico', '#0e0e13', 0, 0.26, 0.36, 0.20, 0.03); D.lente([[0, 0.40], [0, 0.48], [0.045, 0.48], [0.045, 0.40]], (l) => l(0, 0.4, 0.1, 0.1, '#ff2028', 1)) } },
+  miata: { L: 3.95, hw: 0.84, tw: 0.60, base: 0.22, cinta: 0.84, topo: [[0.05, 0.77], [0.16, 0.84], [0.5, 0.875], [1.1, 0.88], [2.3, 0.89], [3.1, 0.80], [3.6, 0.70], [3.87, 0.52]], vt: [0.9, 1.1], vf: [2.12, 2.36], rz: 0.80, rf: 3.08, r: 0.29, quina: 0.24, aro: 'cinco', frente: 'baixa', aberto: 1, lat: [], porta: [1.25, 2.3],
+    tras(D) { D.lente([[0.44, 0.60], [0.40, 0.655], [0.44, 0.715], [0.74, 0.725], [0.81, 0.665], [0.76, 0.605]], (l, c) => { l(0.38, 0.58, 0.45, 0.16, '#c8141c', 1); l(0.72, 0.58, 0.10, 0.16, '#ff8a1e', 0.35); c(0.61, 0.662, 0.034, '#f0f0f4', 0.25) }); D.linha(0.76, 0.62); D.risco(-0.62, 0.76, -0.60, 0.88); D.risco(0.62, 0.76, 0.60, 0.88); D.txt('MIATA', 0, 0.71, 0.06); D.nicho(0.47) } },
   uno: { L: 3.65, hw: 0.78, tw: 0.62, base: 0.27, cinta: 0.92, topo: [[0.05, 0.93], [0.09, 0.96], [0.24, 1.36], [0.5, 1.43], [1.75, 1.43], [2.42, 0.98], [3.57, 0.84]], vt: [0.10, 0.23], vf: [1.88, 2.36], rz: 0.62, rf: 2.98, r: 0.275, quina: 0.05, aro: 'estrela', frente: 'reta', preto: 1,
     lat: [[0.36, 0.97, 0.44, 1.32, 1.02, 1.34, 1.02, 0.97], [1.08, 0.97, 1.08, 1.34, 1.72, 1.34, 2.12, 0.98]], porta: [1.05, 2.18],
     tras(D) { D.p('plastico', '#17171d', 0, 0.45, 0.77, 0.26, 0.03); D.p('luz', '#c3161c', 0, 0.50, 0.77, 0.018); D.lente([[0.60, 0.62], [0.755, 0.62], [0.755, 0.90], [0.60, 0.90]], (l) => { l(0.6, 0.62, 0.16, 0.07, '#e8e8ee', 0.2); l(0.6, 0.69, 0.16, 0.13, '#d01a1e', 1); l(0.6, 0.82, 0.16, 0.08, '#ff8a1e', 0.35) }); D.placa(0.76); D.txt('UNO', -0.44, 0.64, 0.07); D.txt('TURBO i.e.', 0.36, 0.64, 0.055, '#e23a3a'); D.limpador(0.99) } },
 })
 export const temReal = (car) => !!MODELOS[car]
 
+for (const M of Object.values(MODELOS)) if (!M.f1) { M.rz -= 0.12; M.r *= 1.09; M.base += 0.02 }
 // ---------- pintura: quatro vistas (traseira, frente, lado, cima) numa folha só ----------
 const PX = 256, FOLHA = 1280, VISTA = { tras: [0, 0, 512, 500], frente: [512, 0, 512, 500], lado: [0, 500, 1280, 500], cima: [0, 1000, 1280, 280] }
 function pintura(v, M, dano) {
@@ -96,10 +101,10 @@ function pintura(v, M, dano) {
     anel: (x, y, r, cromo) => dois((s) => { bol('metal', cromo ? '#e3e6f0' : '#4a4a55', x * s, y, r * 1.12); bol('plastico', '#0c0c10', x * s, y, r); a.fillStyle = freio ? '#ff2418' : '#c4161c'; b.fillStyle = `rgb(0,${freio ? 255 : 90},60)`; for (const g of [a, b]) { g.beginPath(); g.arc(x * s, y, r * 0.92, 0, 7); g.fill() } a.fillStyle = freio ? '#ff7a5c' : '#7d0c12'; a.beginPath(); a.arc(x * s, y, r * 0.45, 0, 7); a.fill(); a.fillStyle = 'rgba(255,255,255,.4)'; a.beginPath(); a.ellipse(x * s - r * 0.25, y + r * 0.45, r * 0.42, r * 0.18, 0.3, 0, 7); a.fill() }),
     limpador: (y) => traco('#0b0b10', 0.016, [[0.02, y], [0.34, y + 0.07]]),
   }
-  const vidro = (y0, y1, b0, b1) => { const l = [[-b0, y0], [-b1, y1], [b1, y1], [b0, y0]]; pol('plastico', '#0d0d12', l.map(([x, y]) => [x * 1.06, y + (y > (y0 + y1) / 2 ? 0.02 : -0.02)])); pol('vidro', '#10151f', l); a.save(); a.beginPath(); cam(l)(a); a.clip(); const hv = y1 - y0; a.fillStyle = '#05060a'; for (const x of [-0.30, 0.30]) { a.beginPath(); a.roundRect(x - 0.19, y0 - 0.2, 0.38, 0.2 + hv * 0.42, 0.06); a.fill(); a.beginPath(); a.roundRect(x - 0.10, y0 + hv * 0.40, 0.20, hv * 0.22, 0.04); a.fill() } a.fillStyle = v.c2; a.beginPath(); a.arc(-0.30, y0 + hv * 0.62, hv * 0.17, 0, 7); a.fill(); a.fillStyle = 'rgba(0,0,0,.55)'; a.fillRect(-1, y0 - 0.1, 2, hv + 0.2); a.restore() }
+  const vidro = (y0, y1, b0, b1) => { if (M.aberto) return; const l = [[-b0, y0], [-b1, y1], [b1, y1], [b0, y0]]; pol('plastico', '#0d0d12', l.map(([x, y]) => [x * 1.06, y + (y > (y0 + y1) / 2 ? 0.02 : -0.02)])); pol('vidro', '#10151f', l); a.save(); a.beginPath(); cam(l)(a); a.clip(); const hv = y1 - y0; a.fillStyle = '#05060a'; for (const x of [-0.30, 0.30]) { a.beginPath(); a.roundRect(x - 0.19, y0 - 0.2, 0.38, 0.2 + hv * 0.42, 0.06); a.fill(); a.beginPath(); a.roundRect(x - 0.10, y0 + hv * 0.40, 0.20, hv * 0.22, 0.04); a.fill() } a.fillStyle = v.c2; a.beginPath(); a.arc(-0.30, y0 + hv * 0.62, hv * 0.17, 0, 7); a.fill(); a.fillStyle = 'rgba(0,0,0,.55)'; a.fillRect(-1, y0 - 0.1, 2, hv + 0.2); a.restore() }
   const [t0, t1] = M.vt, [f0, f1] = M.vf, bv = M.hw * 0.80, bt = M.tw - 0.05
   if (M.f1) vista('tras', () => { listra('tras'); M.tras(D) }, PX, PX, 256)
-  else vista('tras', () => { listra('tras'); vidro(alt(t0) + 0.01, alt(t1) - 0.01, bv, bt); if (M.preto) cx('plastico', '#17171d', -1, 0, 2, M.base + 0.06); cx('plastico', '#131318', -M.hw * 0.70, M.base - 0.05, M.hw * 1.40, 0.135, 0.03); for (let i = -4; i <= 4; i++) cx('metal', '#2b2b34', i * M.hw * 0.15 - 0.008, M.base - 0.05, 0.016, 0.11); traco('rgba(255,255,255,.16)', 0.008, [[-M.hw * 0.9, M.base + 0.12], [M.hw * 0.9, M.base + 0.12]]); const tp = alt(0.12) - 0.02; dois((s) => D.risco(M.hw * 0.80 * s, tp, M.hw * 0.74 * s, 0.60)); M.tras(D); if (!M.cacamba && !M.teto) { cx('plastico', '#0c0c11', -0.13, alt(t0) + 0.035, 0.26, 0.032, 0.01); a.fillStyle = freio ? '#ff2418' : '#7d0c12'; b.fillStyle = freio ? '#0f0' : '#040'; for (const g of [a, b]) g.fillRect(-0.115, alt(t0) + 0.042, 0.23, 0.018) } }, PX, PX, 256)
+  else vista('tras', () => { listra('tras'); vidro(alt(t0) + 0.01, alt(t1) - 0.01, bv, bt); if (M.preto) cx('plastico', '#17171d', -1, 0, 2, M.base + 0.06); cx('plastico', '#131318', -M.hw * 0.70, M.base - 0.05, M.hw * 1.40, 0.135, 0.03); for (let i = -4; i <= 4; i++) cx('metal', '#2b2b34', i * M.hw * 0.15 - 0.008, M.base - 0.05, 0.016, 0.11); traco('rgba(255,255,255,.16)', 0.008, [[-M.hw * 0.9, M.base + 0.12], [M.hw * 0.9, M.base + 0.12]]); const tp = alt(0.12) - 0.02; dois((s) => D.risco(M.hw * 0.80 * s, tp, M.hw * 0.74 * s, 0.60)); M.tras(D); if (!M.cacamba && !M.teto && !M.aberto) { cx('plastico', '#0c0c11', -0.13, alt(t0) + 0.035, 0.26, 0.032, 0.01); a.fillStyle = freio ? '#ff2418' : '#7d0c12'; b.fillStyle = freio ? '#0f0' : '#040'; for (const g of [a, b]) g.fillRect(-0.115, alt(t0) + 0.042, 0.23, 0.018) } }, PX, PX, 256)
   vista('frente', () => {
     listra('frente'); if (M.f1) return; vidro(alt(f1) + 0.01, alt(f0) - 0.01, bv, bt); const y = alt(M.L - 0.12) - 0.10, w = M.hw, q = M.frente, farol = (l) => D.lente(l, (r) => r(0, 0, 1, 2, '#eef3ff', 0.65))
     if (q === 'reta') { cx('plastico', '#101015', -w * 0.88, y - 0.10, w * 1.76, 0.17, 0.02); farol([[w * 0.52, y - 0.08], [w * 0.86, y - 0.08], [w * 0.86, y + 0.05], [w * 0.52, y + 0.05]]) }
@@ -120,7 +125,7 @@ function pintura(v, M, dano) {
     if (!M.f1) for (const z of [M.rz, M.rf]) bol('plastico', '#060609', z, M.r, M.r * 1.17)
     if (M.pint !== 0 && !M.bicolor) { bol('tinta', '#f4f4f0', mis(...M.porta, 0.52), M.cinta * 0.60, 0.17); D.txt(String(v.num), mis(...M.porta, 0.52), M.cinta * 0.60, 0.2, '#16161e') }
   }, 256, 256, 0)
-  vista('cima', () => { listra('cima'); if (M.f1) return; for (const [z0, z1, i0, i1] of [[t0, t1, bv, bt], [f1, f0, bv, bt]]) { pol('plastico', '#0d0d12', [[z0 - (z1 > z0 ? 0.03 : -0.03), -i0 * 1.05], [z1, -i1 * 1.05], [z1, i1 * 1.05], [z0 - (z1 > z0 ? 0.03 : -0.03), i0 * 1.05]]); pol('vidro', '#1b2230', [[z0, -i0], [z1, -i1], [z1, i1], [z0, i0]]) }
+  vista('cima', () => { listra('cima'); if (M.f1) return; if (M.aberto) cx('plastico', '#101015', 1.12, -0.62, 0.98, 1.24, 0.1); else for (const [z0, z1, i0, i1] of [[t0, t1, bv, bt], [f1, f0, bv, bt]]) { pol('plastico', '#0d0d12', [[z0 - (z1 > z0 ? 0.03 : -0.03), -i0 * 1.05], [z1, -i1 * 1.05], [z1, i1 * 1.05], [z0 - (z1 > z0 ? 0.03 : -0.03), i0 * 1.05]]); pol('vidro', '#1b2230', [[z0, -i0], [z1, -i1], [z1, i1], [z0, i0]]) }
     if (M.ripas) for (let i = 0; i < 6; i++) { const z = mis(t0, t1, 0.08 + i * 0.16), h = mis(bv, bt, i / 6) * 0.94; cx('plastico', '#0d0d12', z, -h, 0.075, h * 2) }
     if (M.cacamba) { cx('plastico', '#1a1a20', M.cacamba[0], -M.hw * 0.86, M.cacamba[1] - M.cacamba[0], M.hw * 1.72); for (let i = 0; i < 7; i++) cx('plastico', '#25252d', M.cacamba[0], -0.6 + i * 0.18, M.cacamba[1] - M.cacamba[0], 0.05) } traco(sulco, 0.012, [[f1 + 0.05, -M.hw * 0.8], [M.L - 0.2, -M.hw * 0.72]]); traco(sulco, 0.012, [[f1 + 0.05, M.hw * 0.8], [M.L - 0.2, M.hw * 0.72]]) }, 256, 140, 0, 140)
   if (dano) { let s = 11; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647); vista('tras', () => { for (let i = 0; i < dano * 7; i++) { const x = R() * 1.6 - 0.8, y = 0.35 + R() * 0.5; traco(i % 3 ? 'rgba(190,192,204,.85)' : 'rgba(12,12,18,.8)', 0.008 + R() * 0.012, [[x, y], [x + 0.1 + R() * 0.16, y + (R() - 0.5) * 0.1]]) } if (dano > 1) { pol('plastico', '#0b0b10', [[-0.84, 0.44], [-0.62, 0.50], [-0.52, 0.42], [-0.66, 0.32], [-0.84, 0.30]]); for (let i = 0; i < 6; i++) traco('rgba(225,235,250,.75)', 0.008, [[0.22, alt(t0) + 0.18], [0.22 + Math.cos(i) * 0.22, alt(t0) + 0.18 + Math.sin(i) * 0.15]]) } if (dano > 2) { pol('plastico', '#0b0b10', [[0.40, 0.58], [0.84, 0.60], [0.86, 0.80], [0.64, 0.74]]); pol('metal', '#8d8f9c', [[0.1, 0.36], [0.5, 0.42], [0.42, 0.30]]) } }, PX, PX, 256) }
@@ -145,13 +150,17 @@ function malha(M, asa) {
   ponta(S[0], zs[0], -1); ponta(S.at(-1), zs.at(-1), 1)
   const bloco = (x0, x1, y0, y1, z0, z1, tipo) => { const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]; for (const [a, f] of [[0, x0], [0, x1], [1, y0], [1, y1], [2, z0], [2, z1]]) { const P = (i, j) => (a === 0 ? [f, i ? y1 : y0, j ? z1 : z0] : a === 1 ? [i ? x1 : x0, f, j ? z1 : z0] : [i ? x1 : x0, j ? y1 : y0, f]); P.c = c; grade(P, 1, 1, tipo) } }
   // rodas: tipo 1 = pneu, 2 = aro (desenhado no shader), 3 = lona/preto
-  for (const z of [M.rz, M.rf]) for (const s of [1, -1]) { const xe = s * (M.eixo || M.hw + 0.026), xi = s * ((M.eixo || M.hw) - (M.pneu || 0.215)), r = M.r, P = (i, j) => { const a = (i / 28) * Math.PI * 2, [x, k] = [[xi, 0.90], [mis(xi, xe, 0.10), 1], [mis(xi, xe, 0.88), 1], [xe, 0.93], [xe + s * 0.004, 0.72]][j]; return [x, r + Math.sin(a) * r * k, z + Math.cos(a) * r * k] }; P.c = [(xe + xi) / 2, r, z]; grade(P, 28, 4, 1)
+  for (const z of [M.rz, M.rf]) for (const s of [1, -1]) { const xe = s * (M.eixo || M.hw + 0.050), xi = s * ((M.eixo || M.hw) - (M.pneu || 0.20)), r = M.r, P = (i, j) => { const a = (i / 28) * Math.PI * 2, [x, k] = [[xi, 0.90], [mis(xi, xe, 0.10), 1], [mis(xi, xe, 0.88), 1], [xe, 0.93], [xe + s * 0.004, 0.72]][j]; return [x, r + Math.sin(a) * r * k, z + Math.cos(a) * r * k] }; P.c = [(xe + xi) / 2, r, z]; grade(P, 28, 4, 1)
     const A = (i, j) => { const a = (i / 28) * Math.PI * 2, k = (j / 3) * 0.72; return [xe + s * (0.004 - (1 - j / 3) * 0.03), r + Math.sin(a) * r * k, z + Math.cos(a) * r * k] }; A.c = [xi, r, z]; grade(A, 28, 3, 2) }
   bloco(-M.hw * 0.8, M.hw * 0.8, M.base - 0.05, M.base + 0.04, 0.3, M.L - 0.3, 3)
   const nc = M.escape || 1, cen = M.f1 ? 0 : 0.52, ye = M.f1 ? 0.42 : 0; dois2((s) => { const x = s * M.hw * cen, P = (i, j) => { const a = (i / 14) * Math.PI * 2, k = [0.052, 0.052, 0.038, 0.034][j]; return [x + Math.cos(a) * k, M.base + 0.035 + ye + Math.sin(a) * k, [0.25, -0.02, -0.02, 0.12][j]] }; P.c = [x, M.base, 0.1]; grade(P, 14, 3, 4) }, nc)
   if (M.f1) { const esf = (x, y, z, a, b, c, tipo) => { const P = (i, j) => { const u = (i / 16) * Math.PI * 2, w = (j / 10) * Math.PI; return [x + Math.cos(w) * a, y + Math.sin(u) * Math.sin(w) * b, z + Math.cos(u) * Math.sin(w) * c] }; P.c = [x, y, z]; grade(P, 16, 10, tipo) }
     esf(0, 0.80, 2.02, 0.15, 0.17, 0.17, 6); bloco(-0.13, 0.13, 0.79, 0.85, 2.14, 2.20, 7); for (const s of [1, -1]) { esf(s * 0.50, 0.36, 1.75, 0.26, 0.22, 0.85, 5); for (const [z, y] of [[M.rz, 0.42], [M.rz + 0.22, 0.30], [M.rf, 0.36], [M.rf - 0.24, 0.26]]) bloco(s * 0.2, s * 0.62, y - 0.018, y + 0.018, z - 0.025, z + 0.025, 3); bloco(s * 0.56 - 0.014, s * 0.56 + 0.014, 0.44, 0.99, -0.12, 0.42, 5); bloco(s * 0.95 - 0.012, s * 0.95 + 0.012, 0.08, 0.30, 4.30, 4.75, 5) }
     bloco(-0.56, 0.56, 0.90, 0.945, -0.06, 0.24, 6); bloco(-0.56, 0.56, 0.84, 0.865, 0.0, 0.34, 3); bloco(-0.56, 0.56, 0.50, 0.53, -0.04, 0.2, 3); bloco(-0.045, 0.045, 0.45, 0.86, 0.08, 0.2, 3); bloco(-0.95, 0.95, 0.10, 0.135, 4.35, 4.70, 6); bloco(-0.62, 0.62, 0.06, 0.12, 0.05, 3.2, 3) }
+  if (M.aberto) { const [w0] = M.vf // sem capota: bancos, piloto de capacete, arcos e moldura do para-brisa
+    const esf = (x, y, z, a, b, c, tipo) => { const P = (i, j) => { const u = (i / 16) * Math.PI * 2, w = (j / 10) * Math.PI; return [x + Math.cos(w) * a, y + Math.sin(u) * Math.sin(w) * b, z + Math.cos(u) * Math.sin(w) * c] }; P.c = [x, y, z]; grade(P, 16, 10, tipo) }
+    for (const s of [1, -1]) { bloco(s * 0.36 - 0.19, s * 0.36 + 0.19, 0.84, 1.00, 1.24, 1.34, 3); bloco(s * 0.36 - 0.10, s * 0.36 + 0.10, 1.00, 1.09, 1.25, 1.31, 3); bloco(s * 0.60, s * 0.635, 0.84, 1.20, w0 - 0.03, w0 + 0.02, 3) }
+    esf(-0.36, 1.15, 1.44, 0.145, 0.16, 0.16, 6); esf(-0.36, 0.88, 1.48, 0.22, 0.18, 0.13, 3); bloco(-0.635, 0.635, 1.18, 1.215, w0 - 0.03, w0 + 0.02, 3) }
   if (!M.f1) for (const s of [1, -1]) { const z = M.vf[1] - 0.24, y = M.cinta + 0.085, P = (i, j) => { const a = (i / 12) * Math.PI * 2, k = Math.sin((j / 6) * Math.PI), q = Math.cos((j / 6) * Math.PI); return [s * (M.hw + 0.055) + q * 0.105, y + Math.sin(a) * k * 0.066, z + Math.cos(a) * k * 0.055] }; P.c = [s * (M.hw + 0.055), y, z]; grade(P, 12, 6, 5); bloco(s * (M.hw + 0.055) - 0.082, s * (M.hw + 0.055) + 0.082, y - 0.045, y + 0.045, z - 0.062, z - 0.050, 7); bloco(s * M.hw * 0.86, s * (M.hw + 0.03), y - 0.055, y - 0.025, z - 0.02, z + 0.03, 3) }
   // aerofólios
   const deck = alt(0.12), w = M.hw, arco = (h, esp, z0, cd) => { const P = (i, j) => { const t = i / 24 - 0.5, x = t * 2 * w * 0.93, y = deck + h * (1 - Math.abs(t * 2) ** 5), a = [[0, 0], [0, esp], [cd, esp * 0.7], [cd, 0], [0, 0]][j]; return [x, y + a[1], z0 + a[0]] }; P.c = [0, deck + h * 0.6, z0 + cd / 2]; grade(P, 24, 4, 5) }
@@ -160,21 +169,30 @@ function malha(M, asa) {
   if (asa === 'gt') { const y = M.teto ? teto + 0.13 : Math.max(deck + 0.30, M.vt[0] < 0.4 ? teto + 0.06 : 0), z = M.vt[0] < 0.4 || M.teto ? 0.30 : 0.10, b = M.teto || M.vt[0] < 0.4 ? teto - 0.04 : deck, l = M.teto ? M.tw : w * 0.94; bloco(-l, l, y, y + 0.028, z, z + 0.27, 6); for (const s of [1, -1]) { bloco(s * l - 0.012, s * l + 0.012, y - 0.07, y + 0.09, z - 0.02, z + 0.30, 5); bloco(s * l * 0.5 - 0.014, s * l * 0.5 + 0.014, b - 0.02, y, z + 0.08, z + 0.24, 3) } }
   return [new Float32Array(V), new Uint32Array(I)]
 }
+// tapete no chão embaixo do carro: é onde o shader pinta a sombra que prende os pneus na pista
+const CHAO_N = 30 * 8 * 6
+function chao(M, [V, I]) {
+  const b = V.length / 7, x = (M.eixo || M.hw) + 0.45, q = [], t = [] // em quadradinhos, para a perspectiva não torcer a sombra
+  for (let i = 0; i <= 30; i++) for (let j = 0; j <= 8; j++) { q.push((j / 4 - 1) * x, 0, -0.35 + (i / 30) * (M.L + 0.7), 0, 1, 0, 9); if (i < 30 && j < 8) { const k = b + i * 9 + j; t.push(k, k + 1, k + 9, k + 1, k + 10, k + 9) } }
+  return [new Float32Array([...V, ...q]), new Uint32Array([...I, ...t])]
+}
 function dois2(f, n) { f(1); if (n > 1) f(-1) }
 
 // ---------- desenho ----------
 const VS = `#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in float aT; uniform float uG,uPiv; uniform vec4 uCam; uniform vec2 uTam; out vec3 vP,vN,vW,vM; out float vT;
-void main(){ float c=cos(uG),s=sin(uG); vec3 q=aP-vec3(0,0,uPiv); vec3 w=vec3(q.x*c+q.z*s,q.y,-q.x*s+q.z*c); vN=vec3(aN.x*c+aN.z*s,aN.y,-aN.x*s+aN.z*c); vP=aP; vM=aN; vW=w; vT=aT;
-  float d=w.z+uPiv+uCam.x; float k=uCam.x/d; vec2 t=vec2(w.x*k,(uCam.y+(w.y-uCam.y)*k))*uCam.z; gl_Position=vec4(t.x/uTam.x*2.,(t.y+(${CHAO}.))/uTam.y*2.-1.,(d-2.)/14.*2.-1.,1); }`
+void main(){ float c=cos(uG),s=sin(uG); vec3 q=(aP-vec3(0,0,uPiv))*vec3(${LARGO},${BAIXO},1.); vec3 w=vec3(q.x*c+q.z*s,q.y,-q.x*s+q.z*c); vN=vec3(aN.x*c+aN.z*s,aN.y,-aN.x*s+aN.z*c); vP=aP; vM=aN; vW=w; vT=aT;
+  float d=w.z+uPiv+uCam.x; float k=uCam.x/d; vec2 t=vec2(w.x*k,(uCam.y+(w.y-uCam.y)*k))*uCam.z; gl_Position=vec4(t.x/uTam.x*2.,(t.y-uCam.w*uCam.z+${PE}.)/uTam.y*2.-1.,(w.z+uPiv+2.)/10.*2.-1.,1); }`
 const FS = `#version 300 es
-precision highp float; in vec3 vP,vN,vW,vM; in float vT; out vec4 o; uniform sampler2D uCor,uMat,uRel; uniform float uG; uniform vec3 uC1,uC2; uniform vec4 uCam; uniform float uPiv,uAro,uR; uniform vec2 uZr;
+precision highp float; in vec3 vP,vN,vW,vM; in float vT; out vec4 o; uniform sampler2D uCor,uMat,uRel; uniform float uG; uniform vec3 uC1,uC2; uniform vec4 uCam; uniform float uPiv,uAro,uR; uniform vec4 uZr;
 const float F=${FOLHA}.;
 vec3 ceu(vec3 r){ float y=r.y; // estúdio ao ar livre: horizonte quente, céu azul, chão escuro, uma faixa de luz comprida e o sol
   vec3 c=y>0.?mix(vec3(1.02,.90,.80),vec3(.22,.38,.74),smoothstep(0.,.62,y)):mix(vec3(.20,.19,.22),vec3(.05,.05,.07),smoothstep(0.,-.45,y));
   c*=mix(.82,1.,smoothstep(-.02,.05,abs(y))); float f=abs(y-.50+.16*r.x-.10*r.x*r.x); c+=vec3(1.15,1.12,1.05)*smoothstep(.085,.05,f)*smoothstep(1.,.35,abs(r.x)); c+=vec3(2.6,2.2,1.6)*pow(max(dot(r,normalize(vec3(.50,.66,-.40))),0.),220.); return c; }
 float rel(vec2 q){ return textureLod(uRel,q/F,0.).r; }
-void main(){ vec3 n=normalize(vN), m=normalize(vM), v=normalize(vec3(vW.x,vW.y-uCam.y,vW.z+uPiv+uCam.x)); if(dot(n,v)>0.&&vT>.5) n=-n; int t=int(vT+.5); vec3 L=normalize(vec3(.42,.78,-.46)), c; vec2 q; float lado=0.;
+void main(){ vec3 n=normalize(vN), m=normalize(vM), v=normalize(vec3(vW.x,vW.y-uCam.y,vW.z+uPiv+uCam.x)); if(dot(n,v)>0.&&vT>.5) n=-n; int t=int(vT+.5);
+  if(t==9){ vec2 p=vec2(abs(vP.x),abs(vP.z-uZr.z*.5)), h=vec2(uZr.w-.10,uZr.z*.5-.22), e=max(p-h,0.); float s=1.-smoothstep(0.,.50,length(e)); vec2 r=vec2(p.x-uZr.w+.10,min(abs(vP.z-uZr.x),abs(vP.z-uZr.y))); s=max(s*s*.80,.92*(1.-smoothstep(.5,1.3,length(r/vec2(.15,.17))))); o=vec4(vec3(.012,.012,.022)*s,s); return; }
+  vec3 L=normalize(vec3(.40,.86,-.24)), c; vec2 q; float lado=0.;
   if(t==0){ float ax=abs(m.x);
     if(ax>.70&&vP.z>.09&&vP.z<9.){ q=vec2(clamp(vP.z,0.,4.98)*256.,1000.-vP.y*256.); lado=1.; } else if(m.z<-.62||vP.z<.09) q=vec2(256.+vP.x*256.,500.-vP.y*256.); else if(m.z>.62){ q=vec2(768.+vP.x*256.,500.-vP.y*256.); lado=2.; } else { q=vec2(clamp(vP.z,0.,4.98)*256.,1140.-vP.x*140.); lado=3.; }
     vec2 e=vec2(rel(q+vec2(1.5,0))-rel(q-vec2(1.5,0)),rel(q-vec2(0,1.5))-rel(q+vec2(0,1.5)))*1.5; vec3 bn=lado<.5||(lado>1.5&&lado<2.5)?vec3(-e.x,-e.y,0.):lado<1.5?vec3(0.,-e.y,-e.x):vec3(-e.y,0.,-e.x); float cg=cos(uG),sg=sin(uG); n=normalize(n+vec3(bn.x*cg+bn.z*sg,bn.y,-bn.x*sg+bn.z*cg)); }
@@ -187,7 +205,7 @@ void main(){ vec3 n=normalize(vN), m=normalize(vM), v=normalize(vec3(vW.x,vW.y-u
   else if(t==1) c=vec3(.045,.045,.052)*(.5+1.7*d)*(.75+.25*step(.35,fract(vP.x*34.)))+ceu(r)*fr*.25;
   else if(t==2){ float zc=abs(vP.z-uZr.x)<abs(vP.z-uZr.y)?uZr.x:uZr.y; vec2 w=vec2(vP.z-zc,vP.y-uR)/uR; float a=atan(w.y,w.x), l=length(w), N=uAro<.5?5.:uAro<1.5?10.:uAro<2.5?8.:5.; float p=.5+.5*cos(a*N), e=smoothstep(uAro<1.5&&uAro>.5?.45:.30,uAro<1.5&&uAro>.5?.62:.52,p); float bor=smoothstep(.60,.63,l); e=max(max(e,bor),1.-smoothstep(.15,.18,l)); if(uAro>3.5) e=1.; vec3 dn=normalize(n+vec3(0.,sin(a)*(bor>.5?.5:(p-.7)*.8),0.)); vec3 fu=mix(vec3(.02),vec3(.30,.30,.33)*(.7+.3*sin(l*60.)),step(l,.48)); c=mix(fu,vec3(.62,.63,.68)*(.25+.75*d)+ceu(reflect(v,dn))*.45,e); c*=1.-.55*smoothstep(.17,.14,l)*step(.09,l); }
   else if(t==3) c=vec3(.035,.035,.042)*(.5+d);
-  else if(t==4) c=vec3(.42,.43,.48)*(.2+.5*d)+ceu(r)*.65;
+  else if(t==4) c=vec3(.30,.31,.35)*(.25+.5*d)+min(ceu(r),1.)*.28;
   else if(t==7) c=vec3(.10,.12,.16)+ceu(r)*.55;
   else { vec3 b=t==5?uC1:uC2; c=b*(.16+1.02*d)+ceu(r)*(fr*1.25+.085); }
   c=c/(1.+max(max(c.r,max(c.g,c.b))-.92,0.)*.55); o=vec4(c,1); }`
@@ -198,23 +216,25 @@ function abre() {
   const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) { console.warn('carro', gl.getShaderInfoLog(h)); return {} } gl.attachShader(p, h) } gl.linkProgram(p); gl.useProgram(p)
   const u = {}; for (const n of ['uG', 'uPiv', 'uCam', 'uTam', 'uCor', 'uMat', 'uRel', 'uC1', 'uC2', 'uAro', 'uR', 'uZr']) u[n] = gl.getUniformLocation(p, n); return { cv, gl, u, malhas: new Map(), folhas: new Map() }
 }
-const CAM = [6.6, 2.05, POR_M], rgb = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 1.25)
+const rgb = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 1.25)
 const giro = (passo) => passo * 0.105
 const cache = new Map()
 const TETO = { 1: 30, 2: 90 }, quantos = { 1: 0, 2: 0 }
-export function spriteReal(v, passo = 0, freio = 0, dano = 0, frente = false, menor = 1) {
+export function spriteReal(v, passo = 0, freio = 0, dano = 0, frente = false, menor = 1, D = 0, solto = false) {
   if (!G) G = abre(); const M = MODELOS[v.car]; if (!G.gl || !M) return null
-  const k = [v.car, v.c1, v.c2, v.pint, v.asa, v.num, freio ? 1 : 0, dano].join(), kk = menor + k + '/' + passo + frente; let s = cache.get(kk); if (s) { cache.delete(kk); cache.set(kk, s); return s }
+  const k = [v.car, v.c1, v.c2, v.pint, v.asa, v.num, freio ? 1 : 0, dano].join(), kk = menor + k + '/' + passo + frente + D + solto, cam = camera(D); let s = cache.get(kk); if (s) { cache.delete(kk); cache.set(kk, s); return s }
   const { gl, u, cv } = G; if (quantos[menor] >= TETO[menor]) for (const [c, x] of cache) if (c[0] === String(menor)) { cache.delete(c); quantos[menor]--; visual.solta?.(x); break }
-  const km = v.car + v.asa; let m = G.malhas.get(km); if (!m) { const [V, I] = malha(M, v.asa), vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW); [[3, 0], [3, 12], [1, 24]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o) }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); G.malhas.set(km, m = { vao, n: I.length }) }
+  const km = v.car + v.asa; let m = G.malhas.get(km); if (!m) { const [V, I] = chao(M, malha(M, v.asa)), vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW); [[3, 0], [3, 12], [1, 24]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o) }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); G.malhas.set(km, m = { vao, n: I.length }) }
   let f = G.folhas.get(k); if (!f) { if (G.folhas.size > 10) { for (const l of G.folhas.values()) l.forEach((t) => gl.deleteTexture(t)); G.folhas.clear() } gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); f = pintura({ ...v, freio }, M, dano).map((c) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return t }); G.folhas.set(k, f) }
   gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.bindVertexArray(m.vao)
-  gl.uniform1f(u.uG, giro(passo) + (frente ? Math.PI : 0)); gl.uniform1f(u.uPiv, frente ? M.L * 0.66 : M.L * 0.34); gl.uniform4f(u.uCam, ...CAM, 0); gl.uniform2f(u.uTam, REAL_W, REAL_H); gl.uniform3fv(u.uC1, rgb(v.c1)); gl.uniform3fv(u.uC2, rgb(v.c2)); gl.uniform1f(u.uAro, AROS[M.aro]); gl.uniform1f(u.uR, M.r); gl.uniform2f(u.uZr, M.rz, M.rf)
-  f.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i([u.uCor, u.uMat, u.uRel][i], i) }); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0)
+  gl.uniform1f(u.uG, giro(passo) + (frente ? Math.PI : 0)); gl.uniform1f(u.uPiv, frente ? M.L * 0.66 : M.L * 0.34); gl.uniform4f(u.uCam, ...cam, POR_M, pisa(cam, M, frente)); gl.uniform2f(u.uTam, REAL_W, REAL_H); gl.uniform3fv(u.uC1, rgb(v.c1)); gl.uniform3fv(u.uC2, rgb(v.c2)); gl.uniform1f(u.uAro, AROS[M.aro]); gl.uniform1f(u.uR, M.r); gl.uniform4f(u.uZr, M.rz, M.rf, M.L, M.eixo || M.hw)
+  f.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i([u.uCor, u.uMat, u.uRel][i], i) }); if (!solto) { gl.depthMask(false); gl.drawElements(gl.TRIANGLES, CHAO_N, gl.UNSIGNED_INT, (m.n - CHAO_N) * 4); gl.depthMask(true) } gl.drawElements(gl.TRIANGLES, m.n - CHAO_N, gl.UNSIGNED_INT, 0)
   s = tela(Math.round(cv.width / menor), Math.round(cv.height / menor)); s.liso = true; { const g = s.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, s.width, s.height) } quantos[menor]++; cache.set(kk, s); return s
 }
 // figura do carro no visual novo: [imagem, quanto ela é mais larga que o desenho em pixel]; sem modelo ou no visual clássico devolve null
 export const visual = { real: false }
-export function figura(v, passo, freio, dano, frente, menor) { const s = visual.real && spriteReal(v, passo, freio, dano, frente, menor); return s ? [s, REAL_W / 124] : null }
-// boca do escapamento na figura, em pontos a partir do canto de cima
-export function canoReal(v, passo) { const M = MODELOS[v.car], a = giro(passo), piv = M.L * 0.34, x = M.f1 ? 0 : M.hw * 0.52, z = -0.04 - piv, X = x * Math.cos(a) + z * Math.sin(a), Z = -x * Math.sin(a) + z * Math.cos(a), k = CAM[0] / (Z + piv + CAM[0]); return [[REAL_W / 2 + X * k * POR_M, REAL_H - CHAO - (CAM[1] + (M.base + (M.f1 ? 0.42 : 0) - CAM[1]) * k) * POR_M]] }
+export function figura(v, passo, freio, dano, frente, menor, D, solto) { const s = visual.real && spriteReal(v, passo, freio, dano, frente, menor, D, solto); return s ? [s, REAL_W / 124] : null }
+// onde um ponto do carro (x para o lado, y altura, z a partir da traseira) cai na figura, contando do canto de cima
+export function pontoReal(v, passo, Dc, x, y, z) { const M = MODELOS[v.car], c = camera(Dc), a = giro(passo), piv = M.L * 0.34; x *= LARGO; z -= piv; const X = x * Math.cos(a) + z * Math.sin(a), k = c[0] / (z * Math.cos(a) - x * Math.sin(a) + piv + c[0]); return [REAL_W / 2 + X * k * POR_M, REAL_H - PE - (c[1] + (y * BAIXO - c[1]) * k - pisa(c, M)) * POR_M] }
+export function canoReal(v, passo, D) { const M = MODELOS[v.car]; return (M.f1 ? [0] : M.escape ? [-0.52, 0.52] : [0.52]).map((l) => pontoReal(v, passo, D, l * M.hw, M.base + (M.f1 ? 0.45 : 0.035), -0.04)) }
+export const freioReal = (v, passo, D) => { const M = MODELOS[v.car]; return (M.f1 ? [0] : [-0.74, 0.74]).map((l) => pontoReal(v, passo, D, l * M.hw, M.f1 ? 0.44 : M.teto ? 0.86 : 0.70, 0)) }

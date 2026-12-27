@@ -4,7 +4,7 @@ import { SEG, ROAD } from './tracks.js'
 import { mod } from './physics.js'
 import { sprite, spriteCarro, canos, fogo, tela, tom, FOGO_W, FOGO_H, FOGO_N, CARRO_W, CARRO_H, FUNDO_W, FUNDO_H } from './sprites.js'
 
-import { figura, visual, canoReal, REAL_W, REAL_H } from './carros.js'
+import { figura, visual, canoReal, freioReal, REAL_W, REAL_H, PE } from './carros.js'
 
 const VISAO = 170, CAM_H = 1050, CAM_D = 0.84, FRENTE = 1120, CARRO_MUNDO = 470 * 1.32
 const PNEU = (38 / CARRO_W) * CARRO_MUNDO / ROAD, LARG_PNEU = PNEU * 0.15
@@ -133,7 +133,7 @@ void main(){
   k*=mix(1.,smoothstep(-.12,.30,1.-vU.y)*.4+.6,q);
   if(uNeve>0.&&q>.5){ float c=0.; for(int i=1;i<4;i++) c=max(c,1.-A(vU-vec2(0.,float(i))/s,0.)); vec3 ne=mix(vec3(.72,.80,.98),vec3(1.,.97,.96),.5+.5*l); k=mix(k,ne,c*smoothstep(-.12,.1,g+n.y*-.3)*.95); }
   vec3 r=mix(k*uAmb,b*1.4,em); r+=k*vec3(1.,.88,.68)*vD.y*1.15*uNoite;
-  float bd=1.-A(vU+uDir*1.4/s,0.); r+=uCorSol*uForca*bd*(.35+.5*q)*.9; r+=vec3(.35,.55,.6)*uNoite*(1.-A(vU-vec2(0,1.2)/s,0.))*.16;
+  float bd=1.-A(vU+uDir*1.4/s,0.); float ch=smoothstep(.85,1.,t.a); if(q>.03&&q<.09){ float ct=min(min(A(vU+vec2(e.x,0),0.),A(vU-vec2(e.x,0),0.)),A(vU-vec2(0,e.y),0.)); r*=mix(.38,1.,smoothstep(.3,.95,ct)); } r+=uCorSol*uForca*bd*ch*(.35+.5*q)*.9; r+=vec3(.35,.55,.6)*uNoite*ch*(1.-A(vU-vec2(0,1.2)/s,0.))*.16;
   o=vec4(mix(uNevoa,r,vD.x)*t.a*vC.a,t.a*vC.a); }`
 
 const FS_CLARO = CAB + `uniform sampler2D uC; uniform float uCorte; void main(){ vec3 s=vec3(0); vec2 e=1./vec2(textureSize(uC,0)); for(int i=0;i<4;i++){ vec3 c=min(texture(uC,uv+(vec2(i&1,i>>1)*2.-1.)*e).rgb,vec3(4)); float m=max(c.r,max(c.g,c.b)); s+=c*smoothstep(uCorte,uCorte+.5,m); } o=vec4(s*.25,1); }`
@@ -246,11 +246,11 @@ export class Luz {
     const farol = (x, z) => { const dz = z - FRENTE; if (dz < 100) return 0; const q = ((x - v.x) * ROAD) / (420 + dz * 0.26); return Math.exp(-q * q) * Math.exp(-Math.max(0, dz - 2500) / 7000) }
     // sombra: o contorno do objeto deitado no chão, para o lado oposto ao sol
     const lx = -Math.sign(SX - W / 2) * (0.9 + 0.7 * forca), lz = 0.42, fs = (1 - noite) * (0.35 + 0.6 * forca)
-    const sombra = (im, x, z, w, alt, n) => {
+    const sombra = (im, x, z, w, alt, n, pe = 0) => {
       const f = lim((VISAO - n) / 40) * fs; if (f < 0.03) return
       const cp = Math.min(1, (z - 340) / (alt * lz)), l = Math.hypot(lx, lz), px = (lz / l) * w * 0.55, pz = (lx / l) * w * 0.55, dx = alt * cp * lx, dz = alt * cp * lz; if (cp <= 0.05) return
       const q = [[-px + dx, -pz - dz], [px + dx, pz - dz], [px, pz], [-px, -pz]].map(([a, b]) => [ponto(x + a / ROAD, Math.max(300, z + b)), z + b]), xs = q.map((c) => c[0][0]), zs = q.map((c) => c[1]); if (Math.max(...xs) < 0 || Math.min(...xs) > W) return
-      const c = q.flatMap((e) => [e[0][0], e[0][1]]); this.poe(chao, im, ...c, [f, 0, 0, 1], [Math.min(...zs) / SEG + frac, Math.max(...zs) / SEG + frac, 1.6, 0], 0, 1 - cp, 1, 1)
+      const c = q.flatMap((e) => [e[0][0], e[0][1]]); this.poe(chao, im, ...c, [f, 0, 0, 1], [Math.min(...zs) / SEG + frac, Math.max(...zs) / SEG + frac, 1.6, 0], 0, (1 - cp) * (1 - pe), 1, 1 - pe)
     }
     const mancha = (im, x, y, rx, ry, c, dd) => this.caixa(cena, im, x - rx, y - ry, rx * 2, ry * 2, c, dd || [1, 0, -1, 0])
     const ruaLuz = (x, y, rx, ry, c, f) => this.caixa(luzes, this.bola, x - rx, y - ry, rx * 2, ry * 2, [...c, f], [1, 0, 0, 0])
@@ -259,9 +259,9 @@ export class Luz {
     const porSeg = new Map(), perto = (z) => v.dist + (mod(z - v.dist + L / 2, L) - L / 2), guarda = (z, x, obj) => { const n = Math.floor((z - camZ) / SEG); if (n >= 1 && n < VISAO) { if (!porSeg.has(n)) porSeg.set(n, []); porSeg.get(n).push({ d: z, x, obj }) } }
     for (const k of v.carros) guarda(perto(k.dist), k.x, k); for (const k of v.manchas || []) guarda(perto(k.dist), k.x, { mancha: 1 })
     const nomes = []
-    const cola = (im, wm, x, y, k, n, claro, fl, rel, al = 1) => {
+    const cola = (im, wm, x, y, k, n, claro, fl, rel, al = 1, pe = 0) => { y += pe
       const w = wm * k * T.ex, h = (w * im.height) / im.width, some = Math.max(0, y - corte[n]); if (w < 1.5 || x + w / 2 < 0 || x - w / 2 > W || some >= h) return 0
-      const r = 1 - some / h; this.caixa(cena, im, x - w / 2, y - h, w, h * r, [1, 1, 1, al], [claro, fl, rel, 0], r); if (espelha && y - h < H && !some) this.poe(reflexo, im, x - w / 2, y + h, x + w / 2, y + h, x + w / 2, y, x - w / 2, y, [1, 1, 1, al], [claro, fl, 0, 0]); return w
+      const r = 1 - some / h; this.caixa(cena, im, x - w / 2, y - h, w, h * r, [1, 1, 1, al], [claro, fl, rel, 0], r); if (espelha && y - h < H && !some) this.poe(reflexo, im, x - w / 2, y + h - 2 * pe, x + w / 2, y + h - 2 * pe, x + w / 2, y - 2 * pe, x - w / 2, y - 2 * pe, [1, 1, 1, al], [claro, fl, 0, 0]); return w
     }
     const TIPO_LUZ = { poste: [1, 0.85, 0.55], lampiao: [1, 0.75, 0.42], neon: [0.35, 0.9, 1], cafe: [1, 0.7, 0.4], quiosque: [1, 0.75, 0.45], predio: [0.9, 0.35, 0.9], placa: [0.5, 0.6, 0.8] }
     for (let n = VISAO - 1; n >= 1; n--) {
@@ -301,13 +301,14 @@ export class Luz {
 
   carro(o, xm, zz, x, y, k, n, C) {
     const T = this.T, w = CARRO_MUNDO * k * T.ex, h = (w * CARRO_H) / CARRO_W, { v, al } = C; if (w < 2 || x < -w || x > T.W + w || y > T.corte[n] + h) return
-    const sobe = (o.y || 0) * k * T.ey, giro = (o.dir || 0) * 3, e = Math.round(giro) + (o.risca && Math.abs(giro) > 1.4 ? Math.sign(giro) : 0), passo = lim(e, -4, 4), suave = o.eu ? lim(Math.round((giro + (o.risca && Math.abs(giro) > 1.4 ? Math.sign(giro) : 0)) * 2) / 2, -4, 4) : passo, real = figura(o.look, suave, o.freio, o.dano, false, o.eu || w > 130 ? 1 : 2), im = real ? real[0] : spriteCarro(o.look, passo, o.freio, o.dano, false, o.vel > 1500 ? (T.t * 24 | 0) & 1 : 0), largo = CARRO_MUNDO * (real ? real[1] : 1)
+    const sobe = (o.y || 0) * k * T.ey, giro = (o.dir || 0) * 3, e = Math.round(giro) + (o.risca && Math.abs(giro) > 1.4 ? Math.sign(giro) : 0), passo = lim(e, -4, 4), dist = zz < 1700 ? 5 : zz < 2900 ? 9 : zz < 5200 ? 16 : 32, olha = -Math.atan(((xm - v.x * 0.86) * ROAD * 224) / (275 * Math.max(700, zz))) / 0.105, // de que lado e de que distância a câmera vê este carro
+      vira = giro + (o.risca && Math.abs(giro) > 1.4 ? Math.sign(giro) : 0) + olha, suave = o.eu ? lim(Math.round(vira * 2) / 2, -6, 6) : lim(Math.round(vira), -6, 6), solto = !!(o.y || o.fantasma), real = figura(o.look, suave, o.freio, o.dano, false, o.eu || w > 130 ? 1 : 2, dist, solto), pe = real ? (PE * w) / CARRO_W : 0, im = real ? real[0] : spriteCarro(o.look, passo, o.freio, o.dano, false, o.vel > 1500 ? (T.t * 24 | 0) & 1 : 0), largo = CARRO_MUNDO * (real ? real[1] : 1)
     const B = y - sobe, pulo = o.y ? 0 : Math.sin(T.t * 42 + x) * (o.vel > 1500 ? 0.35 : 0), luz = (dx, dy, r, ry, c, f) => this.caixa(C.cena, this.bola, x + dx * w - r, B + dy * h - ry, r * 2, ry * 2, [...c, f * al], [1, 0, -1, 1])
-    if (!o.fantasma) { C.sombra(im, xm, zz, largo, 260, n); this.caixa(C.chao, this.bola, x - w * 0.5, y - h * 0.15, w, h * 0.26, [0, 0, 1, 1], [n - 4, n + 2, 0, 0]); this.caixa(C.chao, this.bola, x - w * 0.4, y - h * 0.1, w * 0.8, h * 0.17, [0, 0, 1, 1], [n - 4, n + 2, 0, 0]) }
+    if (!o.fantasma) { C.sombra(im, xm, zz, largo, 260, n, real ? PE / REAL_H : 0); if (!real || solto) { this.caixa(C.chao, this.bola, x - w * 0.5, y - h * 0.15, w, h * 0.26, [0, 0, 1, 1], [n - 4, n + 2, 0, 0]); this.caixa(C.chao, this.bola, x - w * 0.4, y - h * 0.1, w * 0.8, h * 0.17, [0, 0, 1, 1], [n - 4, n + 2, 0, 0]) } }
     if (o.look.neon) C.ruaLuz(x, y, w * 0.85, h * 0.34, cor(o.look.neon), 1.1)
-    C.cola(im, largo, x, B + pulo, k, n, C.claro, o.eu ? 0.12 : Math.max(0.1, C.farol(xm, zz)), real ? 0.06 : 0.32, al)
-    const cometa = o.look.car === 'cometa', L = cometa ? [0] : [-0.27, 0.27]
-    if (w > 5 && !o.fantasma) for (const l of L) { const f = o.freio ? 1 : C.noite * 0.5; if (f > 0.05) { luz(l, real ? -0.52 : -0.3, w * 0.17, h * 0.2, [1.6, 0.16, 0.08], f * 0.75); C.ruaLuz(x + l * w, y + h * 0.05, w * 0.4, h * 0.2, [1, 0.08, 0.04], f * 0.7) } }
+    C.cola(im, largo, x, B + pulo, k, n, C.claro, o.eu ? 0.12 : Math.max(0.1, C.farol(xm, zz)), real ? 0.06 : 0.32, al, pe)
+    const L = real ? freioReal(o.look, suave, dist).map(([a, b]) => [(a - REAL_W / 2) / CARRO_W, ((b - REAL_H) / CARRO_W) * (w / h) + pe / h]) : (o.look.car === 'cometa' ? [0] : [-0.27, 0.27]).map((l) => [l, -0.3])
+    if (w > 5 && !o.fantasma) for (const [l, ly] of L) { const f = o.freio ? 1 : C.noite * 0.5; if (f > 0.05) { luz(l, ly, w * 0.17, h * 0.2, [1.6, 0.16, 0.08], f * 0.75); C.ruaLuz(x + l * w, y + h * 0.05, w * 0.4, h * 0.2, [1, 0.08, 0.04], f * 0.7) } }
     if (C.noite > 0.05 && !o.eu && !o.fantasma) C.ruaLuz(x, y - h * 0.35, w * 1.1, h * 0.35, [1, 0.88, 0.65], C.noite * 0.5) // farol dos rivais no chão à frente deles
     // neve, areia ou água que cada roda levanta
     const ti = this.amb.tipo, vel = lim((o.vel || 0) / 11000), fora = Math.abs(xm) > 1.02, chuva = this.p.def.clima === 'chuva'
@@ -316,7 +317,7 @@ export class Luz {
       for (let j = 0; j < 12; j++) { const s = j & 1 ? 1 : -1, f = (T.t * (1.9 + (j % 5) * 0.17) + j / 12 + sem) % 1, r = w * (0.07 + f * 0.33), X = x + s * w * (0.36 + f * (0.34 + (j % 3) * 0.12)) - (o.dir || 0) * f * w * 0.5, Y = y - h * 0.04 - Math.sin(f * 2.2) * h * (0.20 + (j % 4) * 0.13) * (0.5 + vel); this.caixa(C.cena, this.po, X - r, Y - r * 0.72, r * 2, r * 1.44, [...c, (1 - f) ** 1.2 * 0.95 * forca * vel * al], [1, 0, -1, 0]) }
       if (ti === 2 && w > 24) for (let j = 0; j < 14; j++) { const s = j & 1 ? 1 : -1, f = (T.t * (2.3 + (j % 4) * 0.3) + j * 0.271 + sem) % 1, X = x + s * w * (0.34 + f * (0.15 + (j % 5) * 0.11)), Y = y - Math.sin(f * 3) * h * (0.18 + (j % 5) * 0.11) * vel; this.caixa(C.cena, this.disco, X - 1.3, Y - 1.3, 2.6, 2.6, [...c, (1 - f) * al], [1, 0, -1, 0]) } }
     if ((o.nitro || o.estalo) && w > 8) { const fz = o.nitro ? 1 : 0.5, q = (T.t * 22) | 0, ez = w / CARRO_W; C.ruaLuz(x, y + h * 0.1, w * 1.05, h * 0.45, [1, 0.5, 0.14], 1.5 * fz)
-      ;(real ? canoReal(o.look, suave).map(([a, b]) => [a - (REAL_W - CARRO_W) / 2, b - (REAL_H - CARRO_H)]) : canos(o.look, passo)).forEach(([px, py], i, l) => { const kk = ez * (l.length > 2 ? 0.72 : l.length > 1 ? 0.9 : 1.15), lw = Math.max(2, FOGO_W * kk), lh = FOGO_H * kk * fz * (0.85 + Math.random() * 0.3), X = x - w / 2 + px * ez, Y = B - h + py * ez - 1; this.caixa(C.cena, fogo((q + i * 2) % FOGO_N), X - lw / 2, Y, lw, lh, [1.9, 1.6, 1.5, al], [1, 0, -1, 0]); this.caixa(C.cena, this.bola, X - lw * 1.4, Y - lh * 0.2, lw * 2.8, lh * 1.3, [1.3, 0.5, 0.12, 0.5 * al * fz], [1, 0, -1, 1]) }) }
+      ;(real ? canoReal(o.look, suave, dist).map(([a, b]) => [a - (REAL_W - CARRO_W) / 2, b - (REAL_H - CARRO_H)]) : canos(o.look, passo)).forEach(([px, py], i, l) => { const kk = ez * (l.length > 2 ? 0.72 : l.length > 1 ? 0.9 : 1.15), lw = Math.max(2, FOGO_W * kk), lh = FOGO_H * kk * fz * (0.85 + Math.random() * 0.3), X = x - w / 2 + px * ez, Y = B - h + py * ez - 1 + pe; this.caixa(C.cena, fogo((q + i * 2) % FOGO_N), X - lw / 2, Y, lw, lh, [1.9, 1.6, 1.5, al], [1, 0, -1, 0]); this.caixa(C.cena, this.bola, X - lw * 1.4, Y - lh * 0.2, lw * 2.8, lh * 1.3, [1.3, 0.5, 0.12, 0.5 * al * fz], [1, 0, -1, 1]) }) }
     if (o.escudo) this.caixa(C.cena, this.disco, x - w * 0.52, B - h * 1.04, w * 1.04, h * 1.24, [0.3, 0.95, 1.1, 0.24 + Math.sin(T.t * 9) * 0.07], [1, 0, -1, 0.6])
     if (o.pulso && w > 8) for (let i = 0; i < 6; i++) luz((Math.random() - 0.5) * 0.8, -Math.random(), w * 0.07, h * 0.1, [1.8, 1.6, 0.5], 0.9)
     if (o.eu) { T.euX = x; T.euY = B; T.euW = w }
