@@ -92,8 +92,8 @@ export const DIFICULDADES = [
   { id: 'supremo', nome: 'Supremo', mul: 1.03, freia: 1.15, nitro: 0.05, hab: [1, 1.1], busca: 1, espera: 0, larga: 0.8, verba: 2.3, junta: 1.2, preparo: 1.01 },
 ]
 export const niveis = (livre, atual) => DIFICULDADES.filter((d) => d.id !== 'supremo' || livre || atual === d.id)
-// O Supremo abre para quem passou por todos os países no Difícil. `duro` marca em quais isso já aconteceu.
-export const liberou = (viagem) => CARREIRA.every((_, i) => viagem.duro?.[i])
+// O Supremo abre para quem passou por todos os países no Difícil. `duro` marca em quais isso já aconteceu; `aberto` guarda a conquista de quem recomeçou a carreira depois.
+export const liberou = (viagem) => !!viagem.aberto || CARREIRA.every((_, i) => viagem.duro?.[i])
 // Viagens salvas antes dessa regra não guardavam o nível de cada país: vale o nível em que a viagem estava.
 export const duros = (v) => CARREIRA.map((_, i) => (Array.isArray(v?.duro) ? !!v.duro[i] : v?.dif === 'dificil' && v.medalhas?.[i] > 0))
 export const nivelDe = (id) => DIFICULDADES.find((d) => d.id === id) || DIFICULDADES[1]

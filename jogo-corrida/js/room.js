@@ -187,10 +187,15 @@ export class Sala {
   checarProntos() {
     if (this.fase === 'oficina' && this.humanos().length && this.humanos().every((j) => j.pronto)) this.largar()
   }
+  paraSala() {
+    this.fase = 'sala'; this.carreira = this.c = null; this.prazo = 0
+    this.js = this.js.filter((j) => j.bot || j.on); for (const j of this.js) { j.pronto = !!j.bot; j.espera = false }
+    this.ajustarBots(); this.avisar()
+  }
   seguir() {
     if (this.relogio) { if (this.fase === 'resultado') this.largar() }
     else if (this.fase === 'resultado') { this.etapa++; if (this.etapa >= this.ordem.length) { this.fase = 'final'; this.prazo = 0; this.avisar() } else this.oficina() }
-    else if (this.fase === 'final') { this.fase = 'sala'; this.carreira = null; this.js = this.js.filter((j) => j.bot || j.on); for (const j of this.js) j.pronto = !!j.bot; this.ajustarBots(); this.avisar() }
+    else if (this.fase === 'final') this.paraSala()
     else if (this.fase === 'oficina') this.largar()
   }
 

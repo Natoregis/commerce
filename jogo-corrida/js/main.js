@@ -317,7 +317,7 @@ function desenharCarreira() {
   if ($('garagem').parentNode !== $('lugarGar3')) { $('lugarGar3').append($('garagem')); desenharGaragem() }
   $('carGrana').textContent = dinheiro(carreira.grana)
   const r = desenharPaises($('lugarPaises'), { ...carreira, meio: carreira.foto, alvo, livre: liberou(comum) }, (i) => { alvo = i; desenharCarreira() }, mudarNivel)
-  $('bCorrer').disabled = r.presa; $('bCorrer').textContent = r.meio ? 'Continuar' : 'Correr!'
+  $('bRecom').hidden = !podeRecomecar(carreira); $('bCorrer').disabled = r.presa; $('bCorrer').textContent = r.meio ? 'Continuar' : 'Correr!'
 }
 // Mapa de países: o mesmo quadro serve à carreira solo e à sala da dupla. Sem `escolhe`, só mostra (convidado).
 function desenharPaises(lugar, c, escolhe, mudaDif, emDupla) {
@@ -342,7 +342,8 @@ const fimDoMundo = (p, sup, titulo) => (p === 1 ? `${titulo} ${sup ? 'do Supremo
 function salvarCarreira(f, antes) {
   const j = eu(); if (!j || !sala?.carreira || !['oficina', 'resultado', 'final'].includes(f)) return
   carreira.grana = j.grana; carreira.up = { ...j.up }
-  if (f !== 'final') carreira.foto = { n: etapa, ...sala.foto() }
+  // ini = dinheiro e peças de quando o país começou, para poder recomeçar só ele
+  if (f !== 'final') carreira.foto = { n: etapa, ini: carreira.foto?.n === etapa ? carreira.foto.ini : { grana: j.grana, up: { ...j.up } }, ...sala.foto() }
   else if (antes !== f) {
     carreira.foto = null
     const p = [...estado.js].sort((a, b) => b.pts - a.pts || b.vit - a.vit).findIndex((x) => x.id === meuId) + 1, inedita = etapa === carreira.aberta, antesLivre = liberou(comum)
@@ -361,7 +362,7 @@ const SUP = '|+' // a viagem suprema da dupla fica ao lado da comum
 const publicarDupla = (alvo) => { const d = doc || novaDupla(); Object.assign(sala.dupla, { livre: sala.dupla.sup || liberou(d), aberta: d.aberta, medalhas: d.medalhas, duro: d.duro, dif: d.dif, meio: d.foto && { n: d.foto.n, etapa: d.foto.etapa }, alvo: alvo ?? Math.min(d.foto?.n ?? d.aberta, CARREIRA.length - 1) }) }
 function cuidarDupla(f, antes) {
   const gente = estado.js.filter((j) => !j.bot), k = gente.length === 2 ? chaveDupla(gente[0].nome, gente[1].nome) : null
-  const { n: atual, dura, duro } = estado.dupla, abriu = dura && !liberou({ duro }) && liberou({ duro: CARREIRA.map((_, i) => i === atual || duro[i]) }) // antes de somar o país que acabou agora
+  const { n: atual, dura, duro, livre } = estado.dupla, abriu = dura && !livre && !liberou({ duro }) && liberou({ duro: CARREIRA.map((_, i) => i === atual || duro[i]) }) // antes de somar o país que acabou agora
   if (!sala) { // convidado: mostra a cópia que tem, caso seja mais nova
     const c = estado.dupla.chave
     if (c && c !== chaveVista) { chaveVista = c; const d = lerDupla(c); if (d) manda({ t: 'dupla', k: c, d }) }
@@ -372,7 +373,7 @@ function cuidarDupla(f, antes) {
   } else if (doc && sala.carreira) {
     const n = sala.carreira.n
     for (const j of gente) doc.pil[nomeChave(j.nome)] = { grana: j.grana, up: { ...j.up } }
-    if (f === 'oficina' || f === 'resultado') doc.foto = { n, ...sala.foto() }
+    if (f === 'oficina' || f === 'resultado') doc.foto = { n, ini: doc.foto?.n === n ? doc.foto.ini : structuredClone(doc.pil), ...sala.foto() }
     if (f === 'final' && antes !== f) {
       const p = duplas(estado.js).findIndex((d) => d.eq === 0) + 1; doc.foto = null
       if (p <= PASSA_DUPLA) { doc.medalhas[n] = Math.min(p, doc.medalhas[n] || 9); if (n === doc.aberta) doc.aberta++; if (sala.carreira.duro) doc.duro = CARREIRA.map((_, i) => i === n || !!doc.duro[i]) }
@@ -401,6 +402,40 @@ function desenharSalaDupla(du, gente) {
 function correrDupla() {
   const n = sala.dupla.alvo; if (!doc || n > doc.aberta) return
   sala.comecarEtapa({ n, pistas: CARREIRA[n].pistas.map(idxPista), voltas: 3, dif: doc.dif, pil: doc.pil, premio: n < doc.aberta ? 0.5 : 1, foto: doc.foto?.n === n ? doc.foto : null })
+}
+
+// ---------- recomeçar ----------
+// Vale para a carreira solo e, para quem abriu a sala, a em dupla. Recordes e conquistas nunca se perdem.
+const viagemAtual = () => (sala?.dupla ? doc : carreira)
+const podeRecomecar = (v) => !!v && (v.aberta > 0 || !!v.foto || (v.grana ?? DINHEIRO_INICIAL) !== DINHEIRO_INICIAL || Object.values(v.up || {}).some(Boolean))
+function abrirRecomeco() {
+  const v = viagemAtual(); if (!podeRecomecar(v)) return aviso('A carreira ainda está no começo')
+  const f = v.foto; $('rePais').hidden = !f; $('reTudo').dataset.certeza = ''
+  if (f) $('rePais').replaceChildren(h('b', {}, 'Só este país'), h('small', {}, `${CARREIRA[f.n].gp}: volta para a corrida 1${f.ini || (!f.n && !v.aberta) ? ', com o dinheiro e as peças de antes dele' : '. O dinheiro e as peças ficam'}.`))
+  $('reTudo').replaceChildren(h('b', {}, 'A carreira toda'), h('small', {}, `Começa do zero, no Brasil. Perde medalhas de países, dinheiro e peças.${v !== suprema && !sala?.dupla?.sup && liberou(v) ? ' O Supremo continua aberto.' : ''}`))
+  $('recomeco').showModal()
+}
+function recomecar(tudo) {
+  const v = viagemAtual(), du = !!sala?.dupla; if (!v) return
+  if (tudo) Object.assign(v, { aberto: liberou(v), aberta: 0, medalhas: [], duro: duros({ duro: [] }), foto: null }, du ? { pil: {} } : { grana: DINHEIRO_INICIAL, up: { ...zero } })
+  else {
+    const ini = v.foto?.ini || (!v.foto?.n && !v.aberta && (du ? {} : { grana: DINHEIRO_INICIAL, up: { ...zero } }))
+    if (ini) du ? (v.pil = ini) : Object.assign(v, ini)
+    v.foto = null
+  }
+  $('recomeco').close(); som.fx('ok')
+  if (du) {
+    doc.seq++; guardarDupla(sala.dupla.chave, doc); sala.todos({ t: 'dupla', k: sala.dupla.chave, d: doc }); publicarDupla()
+    if (sala.fase === 'sala') sala.avisar(); else sala.paraSala()
+  } else { guardarViagem(); if (etapa >= 0) sairSala(); else abrirCarreira() }
+  aviso(tudo ? 'Carreira recomeçada!' : 'País recomeçado!')
+}
+$('bRecom').onclick = () => { som.fx('clique'); abrirRecomeco() }
+$('bAjRecom').onclick = () => { $('ajustes').close(); abrirRecomeco() }
+$('rePais').onclick = () => recomecar(false)
+$('reTudo').onclick = (e) => { // apaga muita coisa: pede um segundo toque
+  const b = e.currentTarget; if (b.dataset.certeza) return recomecar(true)
+  b.dataset.certeza = '1'; som.fx('clique'); b.replaceChildren(h('b', {}, 'Tem certeza?'), h('small', {}, 'Toque de novo para apagar e começar do zero.'))
 }
 
 // ---------- conquistas ----------
@@ -527,7 +562,7 @@ $('bChamar').onclick = async () => {
   const d = { title: 'Copa Nitro', text: `${estado?.dupla ? 'Vem fazer a carreira em dupla comigo!' : 'Entra na minha corrida!'} Código ${codigo}`, url: linkSala() }
   try { if (navigator.share) return await navigator.share(d); await navigator.clipboard.writeText(d.url); aviso('Link copiado!') } catch (e) { if (e?.name !== 'AbortError') aviso('Copie o endereço abaixo do botão') }
 }
-document.querySelectorAll('[data-abre]').forEach((b) => (b.onclick = () => { $('bAbandonar').hidden = telaAtual === 'inicio'; $(b.dataset.abre).showModal() }))
+document.querySelectorAll('[data-abre]').forEach((b) => (b.onclick = () => { $('bAbandonar').hidden = telaAtual === 'inicio'; $('bAbandonar').textContent = etapa >= 0 ? 'Parar (fica salvo)' : 'Sair da sala'; $('bAjRecom').hidden = !(etapa >= 0 || (sala?.dupla && podeRecomecar(doc))); $(b.dataset.abre).showModal() }))
 document.querySelectorAll('[data-sair]').forEach((b) => (b.onclick = () => { if (solo || confirm(souDono() ? 'Sair fecha a sala para todos. Sair mesmo?' : 'Sair da sala?')) sairSala() }))
 $('ajustes').onclose = () => { if ($('ajustes').returnValue === 'sair') { $('ajustes').returnValue = ''; if (solo || confirm(souDono() ? 'Sair fecha a sala para todos. Sair mesmo?' : 'Sair da sala?')) sairSala() } }
 $('vMus').value = ajustes.mus; $('vFx').value = ajustes.fx; $('auto').checked = ajustes.auto
