@@ -272,7 +272,7 @@ function desenharOficina(nova) {
 // O bot a ser batido: quem lidera entre os rivais ou, na primeira corrida, quem tem o carro mais forte.
 function rivalForte() {
   const soma = (j) => Object.values(j.up).reduce((a, n) => a + n, 0), r = estado.js.filter((j) => j.bot && RIVAIS[j.nome]).sort((a, b) => b.pts - a.pts || soma(b) - soma(a))[0]
-  return r && h('p.dica.rival', {}, 'De olho em ', h('b', {}, r.nome), `: ${RIVAIS[r.nome].fala}. Motor ${nomePeca('motor', r.up.motor)}.`)
+  return r && h('p.dica.rival', {}, 'De olho em ', h('b', {}, r.nome), `: ${RIVAIS[r.nome].fala}. ${estado.cfg.dif === 'supremo' ? 'O motor não passa do seu' : `Motor ${nomePeca('motor', r.up.motor)}`}.`)
 }
 
 // Vitrine: à esquerda as cinco peças do carro, à direita a peça escolhida, o que ela muda e o preço.
@@ -328,7 +328,7 @@ function desenharPaises(lugar, c, escolhe, mudaDif, emDupla) {
   $('etapa').replaceChildren(
     h('h3', {}, bandeirinha(e.pais), e.gp + (sup ? ' 👑' : '')),
     h('div.roteiro', {}, ...lista.map((i) => h('div', {}, desenhaTracado(h('canvas'), i, 120, 9), h('b', {}, PISTAS[i].nome), h('small', {}, PISTAS[i].lugar)))),
-    h('p.dica', {}, presa ? 'Passe pelos países anteriores para liberar.' : meio ? `${emDupla ? 'Vocês pararam' : 'Você parou'} na corrida ${Math.min(c.meio.etapa + 1, lista.length)} de ${lista.length}.` : alvo < c.aberta ? (c.livre && !sup ? 'Mundial conquistado! Toque em Supremo e recomece contra rivais bem mais fortes.' : sup ? 'Já conquistado. Correr de novo paga metade do prêmio.' : c.duro[alvo] ? `Passou no Difícil 🔥 Com os ${CARREIRA.length} países assim, o Supremo abre (${conta}).` : `Já conquistado. Passe também no Difícil para abrir o Supremo (${conta}).`) : emDupla ? `Os pontos somam. Passam as ${PASSA_DUPLA} melhores duplas.` : `Termine entre os ${PASSA} primeiros para seguir viagem.`, !presa && !meio && h('span.deles', {}, ` Rivais com ${nomePeca('motor', motorRival(alvo, c.dif))}.`)),
+    h('p.dica', {}, presa ? 'Passe pelos países anteriores para liberar.' : meio ? `${emDupla ? 'Vocês pararam' : 'Você parou'} na corrida ${Math.min(c.meio.etapa + 1, lista.length)} de ${lista.length}.` : alvo < c.aberta ? (c.livre && !sup ? 'Mundial conquistado! Toque em Supremo e recomece contra pilotos bem melhores.' : sup ? 'Já conquistado. Correr de novo paga metade do prêmio.' : c.duro[alvo] ? `Passou no Difícil 🔥 Com os ${CARREIRA.length} países assim, o Supremo abre (${conta}).` : `Já conquistado. Passe também no Difícil para abrir o Supremo (${conta}).`) : emDupla ? `Os pontos somam. Passam as ${PASSA_DUPLA} melhores duplas.` : `Termine entre os ${PASSA} primeiros para seguir viagem.`, !presa && !meio && h('span.deles', {}, ` ${c.dif === 'supremo' ? 'Dinheiro, nitro e motor iguais aos seus' : `Rivais com ${nomePeca('motor', motorRival(alvo, c.dif))}`}.`)),
     h('div.opc.nivel', {}, h('span', {}, 'Nível'), chips(DIFICULDADES.map((d) => ({ ...d, presa: d.id === 'supremo' && !c.livre && `🔒 O Supremo abre ao passar pelos ${CARREIRA.length} países no Difícil (${conta})` })), c.dif, mudaDif, !mudaDif)))
   return { presa, meio }
 }

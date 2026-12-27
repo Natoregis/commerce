@@ -2,8 +2,8 @@
 // quem pegou cada item, dinheiro, ordem de chegada, pontos e bots.
 import { montarPista, PISTAS, leva, REPOE, repoe } from './tracks.js'
 import { nomeChave } from './dupla.js'
-import { atributos, novoCarro, passo, entreCarros, pilotar, mod } from './physics.js'
-import { EMOJIS, CARS, CORES, PINTURAS, ASAS, NEONS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, PONTOS, PREMIO, VALOR, DINHEIRO_INICIAL, MAX_JOGADORES, NOMES_BOT, RIVAIS, DIFICULDADES, nivelDe, rivais, gastar, limparNome, limparVisual } from './data.js'
+import { atributos, novoCarro, passo, entreCarros, pilotar, mod, retaLivre } from './physics.js'
+import { EMOJIS, CARS, CORES, PINTURAS, ASAS, NEONS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, PONTOS, PREMIO, VALOR, DINHEIRO_INICIAL, MAX_JOGADORES, NOMES_BOT, RIVAIS, DIFICULDADES, nivelDe, rivais, gastar, gastarIgual, patrimonio, limparNome, limparVisual } from './data.js'
 import { duracao } from './chegada.js'
 
 const sorte = (a) => a[(Math.random() * a.length) | 0]
@@ -155,24 +155,25 @@ export class Sala {
     this.ordem = pistas; this.etapa = 0; this.ultimo = null; this.mul = rivais(n, dif).mul
     const gente = this.js.filter((j) => !j.bot), verba = rivais(n, dif).verba
     for (const j of gente) { const q = pil ? pil[nomeChave(j.nome)] : { grana, up }; Object.assign(j, { grana: q?.grana ?? DINHEIRO_INICIAL, up: { ...zeradas(), ...q?.up }, pts: 0, vit: 0 }) }
-    for (const j of this.js) if (j.bot) { j.up = zeradas(); j.pts = j.vit = 0; j.grana = Math.round(verba * (0.8 + Math.random() * 0.25)); gastar(j) }
+    const { igual } = nivelDe(dif), junto = Math.round(gente.reduce((s, j) => s + patrimonio(j), 0) / Math.max(1, gente.length)) // Supremo: cada rival começa o país com tudo o que você já juntou
+    for (const j of this.js) if (j.bot) { j.up = zeradas(); j.pts = j.vit = 0; j.grana = igual ? junto : Math.round(verba * (0.8 + Math.random() * 0.25)); if (!igual) gastar(j) }
     if (foto?.etapa <= pistas.length && foto.js?.length === this.js.length) {
       this.etapa = foto.etapa; const bots = this.js.filter((j) => j.bot)
-      for (const f of foto.js) Object.assign((f.bot ? bots.shift() : gente.find((k) => nomeChave(k.nome) === nomeChave(f.nome)) || (!pil && gente[0])) || {}, f.bot ? { nome: f.nome, look: limparVisual(f.look), up: f.up, pts: f.pts, vit: f.vit } : { pts: f.pts, vit: f.vit })
+      for (const f of foto.js) Object.assign((f.bot ? bots.shift() : gente.find((k) => nomeChave(k.nome) === nomeChave(f.nome)) || (!pil && gente[0])) || {}, f.bot ? { nome: f.nome, look: limparVisual(f.look), pts: f.pts, vit: f.vit, ...(f.grana >= 0 ? { up: f.up, grana: f.grana } : !igual && { up: f.up }) } : { pts: f.pts, vit: f.vit })
     }
     let b = 0; for (const j of this.js) j.eq = !pil ? undefined : j.bot ? 1 + (b++ >> 1) : 0
     if (this.etapa >= pistas.length) { this.fase = 'final'; this.avisar() } else this.oficina()
   }
-  foto() { return { duro: this.carreira?.duro, etapa: this.etapa + (this.fase === 'resultado' ? 1 : 0), js: this.js.map((j) => ({ bot: !!j.bot, nome: j.nome, look: j.look, up: j.up, pts: j.pts, vit: j.vit })) } }
+  foto() { return { duro: this.carreira?.duro, etapa: this.etapa + (this.fase === 'resultado' ? 1 : 0), js: this.js.map((j) => ({ bot: !!j.bot, nome: j.nome, look: j.look, up: j.up, grana: j.grana, pts: j.pts, vit: j.vit })) } }
   oficina() {
     this.fase = 'oficina'; this.c = null
     while (this.js.length > MAX_JOGADORES && this.js.some((j) => j.bot)) this.tirarBot() // alguém entrou no meio da corrida
-    const clima = PISTAS[this.ordem[this.etapa]].clima
+    const clima = PISTAS[this.ordem[this.etapa]].clima, { igual } = nivelDe(this.cfg.dif)
     for (const j of this.js) {
       j.espera = false; j.pronto = !!j.bot || !j.on
       if (j.bot) { // bots também gastam o que ganharam
-        j.tire = Math.random() < 0.8 ? (clima === 'chuva' || clima === 'neve' ? 'chuva' : 'macio') : 'misto'
-        gastar(j)
+        j.tire = igual || Math.random() < 0.8 ? (clima === 'chuva' || clima === 'neve' ? 'chuva' : 'macio') : 'misto'
+        if (!igual) gastar(j) // no Supremo eles compram na largada, depois de ver o que você tem
       }
     }
     this.prazo = this.solo ? 0 : Date.now() + 75000
@@ -201,11 +202,13 @@ export class Sala {
 
   // ---------- corrida ----------
   largar() {
-    const idx = this.ordem[this.etapa], sorteio = this.relogio ? 0 : 1 + ((Math.random() * 9999) | 0), pista = montarPista(idx, sorteio), dif = nivelDe(this.cfg.dif), mul = this.carreira ? this.mul : dif.mul
+    const idx = this.ordem[this.etapa], sorteio = this.relogio ? 0 : 1 + ((Math.random() * 9999) | 0), pista = montarPista(idx, sorteio), dif = nivelDe(this.cfg.dif), mul = this.carreira && !dif.igual ? this.mul : dif.mul
     // quem tem menos pontos larga na frente
     const grid = this.js.filter((j) => j.on).sort((a, b) => a.pts - b.pts || Math.random() - 0.5)
     this.fase = 'corrida'; this.prazo = 0
     this.c = { pista, voltas: this.cfg.voltas, prontos: new Set(), pego: new Map(), repoe: new Map(), est: new Map(), bots: new Map(), fins: [], manchas: 0, t: -99, criada: Date.now(), ids: grid.map((j) => j.id), itens: new Map(), ganho: new Map(), volta: new Map() }
+    const donos = grid.filter((j) => !j.bot), daTurma = (f) => donos.reduce((s, j) => s + f(j), 0) / Math.max(1, donos.length)
+    if (dif.igual && donos.length) { const seu = { nitro: Math.round(daTurma((j) => j.up.nitro)), motor: Math.round(daTurma((j) => j.up.motor)) }; for (const j of grid) if (j.bot) gastarIgual(j, seu) }
     // Nitro igual para todos: os rivais largam com as mesmas cargas que você (em sala, a média da turma) e com sopro nunca mais longo.
     const gente = grid.filter((j) => !j.bot).map((j) => atributos(j, pista.def.clima)), cargas = Math.round(gente.reduce((a, s) => a + s.nitros, 0) / gente.length), sopro = Math.max(...gente.map((s) => s.nitroDur))
     grid.forEach((j, i) => {
@@ -214,7 +217,7 @@ export class Sala {
         const e = RIVAIS[j.nome] || {}, acertou = Math.random() < (e.gasta?.[0] === 'cambio' ? dif.larga * 1.5 : dif.larga)
         if (gente.length) { c.nitros = cargas; c.st.nitroDur = Math.min(c.st.nitroDur, sopro) }
         c.acertou = acertou; c.st.vmax *= dif.preparo || 1
-        this.c.bots.set(j.id, { c, inp: {}, b: { hab: num(dif.hab[0] + (dif.hab[1] - dif.hab[0]) * j.bot.hab + (e.hab || 0), 0.2, 1.1, 1), mul: mul - j.bot.var, freia: dif.freia + (e.freia || 0), nitro: dif.nitro * (e.nitro || 1), busca: dif.busca, plano: e.plano, planos: true, voltas: this.cfg.voltas, espera: dif.espera, largada: acertou ? 0 : Math.random() * 0.5 } })
+        this.c.bots.set(j.id, { c, inp: {}, b: { hab: num(dif.hab[0] + (dif.hab[1] - dif.hab[0]) * j.bot.hab + (e.hab || 0), 0.2, 1.1, 1), mul: mul - j.bot.var, freia: dif.freia + (e.freia || 0), nitro: dif.nitro * (e.nitro || 1), busca: dif.busca, esperto: dif.esperto, plano: e.plano, planos: true, voltas: this.cfg.voltas, espera: dif.espera, largada: acertou ? 0 : Math.random() * 0.5 } })
       }
       this.c.est.set(j.id, { dist: c.dist, x: c.x, v: 0, y: 0, dir: 0, f: 0 })
     })
@@ -259,6 +262,14 @@ export class Sala {
     if (tipo === 'nitro') c.nitros++
     if (tipo === 'chave') c.dano = Math.max(0, c.dano - 45)
     if (item) { c.item = item; c.usarEm = 1.5 + Math.random() * 5 }
+  }
+  // Rival esperto espera o momento: óleo com alguém colado atrás, pulso com alguém logo à frente, turbo na reta.
+  boaHora(k, carros) {
+    const perto = (a, b) => carros.some((o) => o !== k && o.dist - k.dist > a && o.dist - k.dist < b)
+    if (k.item === 'oleo') return perto(-5000, -600)
+    if (k.item === 'pulso') return perto(600, 9000)
+    if (k.item === 'turbo') return k.nitroT <= 0 && retaLivre(k, this.c.pista)
+    return true
   }
   usar(j) {
     const c = this.c, item = c?.itens.get(j.id), e = c?.est.get(j.id)
@@ -349,7 +360,7 @@ export class Sala {
           const antes = k.dist
           passo(k, b.inp, h, c.pista, ev); entreCarros(k, carros, h, ev)
           if (!chegou) for (const m of [...(c.derr || [])]) if (mod(m.dist - antes, c.pista.L) < k.v * h && Math.abs(m.x - k.x) < 0.28 && k.y < 200) this.pisou(id, m.n)
-          if (k.item && (k.usarEm -= h) <= 0) this.usar(j)
+          if (k.item && (k.usarEm -= h) <= 0 && (!b.b.esperto || k.usarEm < -10 || this.boaHora(k, carros))) this.usar(j)
           if (!chegou && k.dist >= c.voltas * c.pista.L) this.chegou(j, c.t)
         }
       }

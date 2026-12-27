@@ -32,7 +32,9 @@ eles largam com as mesmas cargas que você e só têm mais se pegarem na pista. 
 poucos ou guarda para o fim (`planoDeNitro`, em `js/physics.js`).
 
 **Supremo:** quem passa pelos 9 países no Difícil (cada um ganha um 🔥) abre o nível Supremo. É uma segunda viagem, do zero,
-contra rivais bem mais fortes; a primeira continua guardada. Vale também em dupla e, depois de aberto, nas salas livres.
+contra pilotos bem melhores e sem vantagem: mesmo dinheiro, mesmo nitro e motor que nunca passa do seu (`igual` e
+`gastarIgual`, em `js/data.js`); cada carro mantém o seu jeito. Com mais gente na sala, vale a média. A primeira viagem
+continua guardada. Vale também em dupla e, depois de aberto, nas salas livres.
 
 **Em dupla:** em *Carreira*, toque em **Em dupla** e mostre o código ao amigo. Os pontos dos dois somam contra 3 duplas de
 bots, e as 2 melhores duplas passam de país. Cada um tem o próprio dinheiro e as próprias peças. A viagem fica salva nos

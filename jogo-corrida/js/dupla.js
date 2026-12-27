@@ -22,7 +22,7 @@ export function limparDupla(d) {
   return {
     seq: int(d.seq, 0, 1e9), aberta: int(d.aberta, 0, CARREIRA.length), medalhas: Array.from({ length: CARREIRA.length }, (_, i) => int(d.medalhas?.[i], 0, 3)), duro: duros(d), aberto: !!d.aberto,
     dif: DIFICULDADES.some((x) => x.id === d.dif) ? d.dif : 'normal', pil,
-    foto: f && Array.isArray(f.js) && f.js.length <= 8 ? { n, ini: f.ini && limparPil(f.ini), duro: f.duro !== false, etapa: int(f.etapa, 0, CARREIRA[n].pistas.length), js: f.js.map((j) => ({ bot: !!j?.bot, nome: limparNome(j?.nome), look: limparVisual(j?.look || {}), up: limparUp(j?.up), pts: int(j?.pts, 0, 99), vit: int(j?.vit, 0, 9) })) } : null,
+    foto: f && Array.isArray(f.js) && f.js.length <= 8 ? { n, ini: f.ini && limparPil(f.ini), duro: f.duro !== false, etapa: int(f.etapa, 0, CARREIRA[n].pistas.length), js: f.js.map((j) => ({ bot: !!j?.bot, nome: limparNome(j?.nome), look: limparVisual(j?.look || {}), up: limparUp(j?.up), ...(j?.grana >= 0 && { grana: int(j.grana, 0, 999999) }), pts: int(j?.pts, 0, 99), vit: int(j?.vit, 0, 9) })) } : null,
   }
 }
 let D = {}

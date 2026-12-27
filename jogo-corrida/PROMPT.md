@@ -29,7 +29,7 @@ Crie um jogo de corrida multiplayer completo para navegador, no estilo dos clás
 
 **Recomeçar**: a qualquer momento, só o país atual (devolve o dinheiro e as peças de antes dele) ou a carreira toda, com segundo toque de confirmação. Conquistas, recordes e o Supremo aberto ficam.
 
-**Supremo**: abre só depois de passar por todos os países no Difícil. O mundial recomeça do zero, em uma viagem separada, contra rivais bem mais fortes, mas possíveis de vencer. A medalha de campeão supremo é o troféu.
+**Supremo**: abre só depois de passar por todos os países no Difícil. O mundial recomeça do zero, em uma viagem separada, contra pilotos bem melhores, sem vantagem: mesmo dinheiro e nitro que o jogador, motor que nunca passa do dele. Cada carro mantém o seu jeito. Eles ganham por gastar bem, frear no limite, desviar de tudo, pegar vácuo e usar nitro e itens na hora certa. A medalha de campeão supremo é o troféu.
 
 **Carreira em dupla**: o amigo entra pelo código; os pontos dos dois somam contra 3 duplas de bots e as 2 melhores passam. Progresso salvo nos dois aparelhos, qualquer um pode abrir a sala depois.
 
