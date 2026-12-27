@@ -76,9 +76,9 @@ export const temReal = (car) => !!MODELOS[car]
 for (const M of Object.values(MODELOS)) if (!M.f1) { M.rz -= 0.12; M.r *= 1.09; M.base += 0.02 }
 // ---------- pintura: quatro vistas (traseira, frente, lado, cima) numa folha só ----------
 const PX = 256, FOLHA = 1280, VISTA = { tras: [0, 0, 512, 500], frente: [512, 0, 512, 500], lado: [0, 500, 1280, 500], cima: [0, 1000, 1280, 280] }
-function pintura(v, M, dano) {
-  const cor = tela(FOLHA, FOLHA), mat = tela(FOLHA, FOLHA), rel = tela(FOLHA, FOLHA), a = cor.getContext('2d'), b = mat.getContext('2d'), h3 = rel.getContext('2d'), MAT = { vidro: '#f00', luz: '#0f0', metal: '#00f', plastico: '#000', tinta: '#fff' }
-  h3.fillStyle = '#808080'; h3.fillRect(0, 0, FOLHA, FOLHA); const ALT = { plastico: '#6a6a6a', vidro: '#585858', metal: '#b4b4b4' }
+function pintura(v, M, q = 1) {
+  const F = Math.round(FOLHA * q), cor = tela(F, F), mat = tela(F, F), rel = tela(F, F), a = cor.getContext('2d'), b = mat.getContext('2d'), h3 = rel.getContext('2d'), MAT = { vidro: '#f00', luz: '#0f0', metal: '#00f', plastico: '#000', tinta: '#fff' }
+  for (const g of [a, b, h3]) g.scale(q, q); h3.fillStyle = '#808080'; h3.fillRect(0, 0, FOLHA, FOLHA); const ALT = { plastico: '#6a6a6a', vidro: '#585858', metal: '#b4b4b4' }
   const vista = (n, fn, ex, ey, x0, y0 = 0) => { const [x, y, w, h] = VISTA[n]; for (const g of [a, b, h3]) { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x + x0, y + h - y0); g.scale(ex, -ey) } fn(); for (const g of [a, b, h3]) g.restore() }
   const usa = (m, c, fn) => { a.fillStyle = c; b.fillStyle = MAT[m]; for (const g of [a, b]) { g.beginPath(); fn(g); g.fill() } if (ALT[m]) { h3.fillStyle = ALT[m]; h3.beginPath(); fn(h3); h3.fill() } }
   const cam = (l) => (g) => l.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))), pol = (m, c, l) => usa(m, c, (g) => { cam(l)(g); g.closePath() })
@@ -86,7 +86,6 @@ function pintura(v, M, dano) {
   const traco = (c, w, l) => { a.strokeStyle = c; b.strokeStyle = '#000'; h3.strokeStyle = c === sulco ? '#303030' : '#8a8a8a'; for (const g of [a, b, h3]) { g.lineWidth = w; g.beginPath(); cam(l)(g); g.stroke() } }
   const dois = (f) => { f(1); f(-1) }, sulco = 'rgba(6,6,12,.62)', alt = (z) => perfil(M)(z)
   const listra = (n) => { const l = { faixa: [[-0.13, 0.26]], dupla: [[-0.21, 0.15], [0.06, 0.15]] }[v.pint]; if (l) for (const [x, w] of l) n === 'cima' ? cx('tinta', v.c2, 0, x, 5, w) : cx('tinta', v.c2, x, 0.3, w, 1.6); if (v.pint === 'meio' && n !== 'cima') cx('tinta', v.c2, -1, 0, 7, M.cinta * 0.66); if (M.bicolor) { if (n === 'cima') cx('tinta', '#f1eee2', 0, -1, 5, 2); else cx('tinta', '#f1eee2', -1, 1.03, 7, 1) } }
-  const freio = v.freio
   const D = {
     p: (m, c, x, y, hw, h, r) => cx(m, c, x - hw, y - h / 2, hw * 2, h, r), linha: (y, w = 0.95) => { traco(sulco, 0.012, [[-w, y], [w, y]]); traco('rgba(255,255,255,.22)', 0.006, [[-w, y - 0.010], [w, y - 0.010]]) }, risco: (...p) => traco(sulco, 0.012, [[p[0], p[1]], [p[2], p[3]]]),
     placa: (y) => { cx('plastico', '#101014', -0.235, y - 0.085, 0.47, 0.17, 0.015); cx('tinta', '#e9ebf0', -0.215, y - 0.068, 0.43, 0.136, 0.012); cx('tinta', '#1d3f9e', -0.215, y + 0.034, 0.43, 0.034); D.txt('NIT' + String(v.num).padStart(2, '0'), 0, y - 0.018, 0.082, '#16161e') },
@@ -94,17 +93,17 @@ function pintura(v, M, dano) {
     txt: (t, x, y, h, c = '#d5d8e2') => { for (const [g, k] of [[a, c], [b, '#00f']]) { g.save(); g.translate(x, y); g.scale(1, -1); g.fillStyle = k; g.font = `600 ${h * 1.12}px Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 0); g.restore() } },
     lente: (l, fn) => dois((s) => { const e = l.map(([x, y]) => [x * s, y]), gr = e.map(([x, y]) => [x, y]); a.strokeStyle = '#0c0c11'; b.strokeStyle = '#000'; h3.strokeStyle = '#2c2c2c'; for (const g of [a, b, h3]) { g.lineWidth = 0.022; g.lineJoin = 'round'; g.beginPath(); cam(gr)(g); g.closePath(); g.stroke() } h3.fillStyle = '#a4a4a4'; h3.beginPath(); cam(e)(h3); h3.closePath(); h3.fill()
       for (const g of [a, b]) { g.save(); g.beginPath(); cam(e)(g); g.closePath(); g.clip() }
-      const acende = (c, q) => (freio && q > 0.7 ? '#ff2418' : c), luz = (q) => `rgb(0,${Math.round(255 * lim(q * (freio ? 1 : 0.35)))},60)`
-      fn((x, y, w, h, c, q) => { a.fillStyle = acende(c, q); a.fillRect(s > 0 ? x : -x - w, y, w, h); b.fillStyle = luz(q); b.fillRect(s > 0 ? x : -x - w, y, w, h); a.fillStyle = 'rgba(0,0,0,.16)'; for (let k = 0.012; k < w; k += 0.026) a.fillRect((s > 0 ? x : -x - w) + k, y, 0.006, h); const gd = a.createLinearGradient(0, y, 0, y + h); gd.addColorStop(0, 'rgba(0,0,0,.42)'); gd.addColorStop(0.45, 'rgba(0,0,0,0)'); gd.addColorStop(0.75, 'rgba(255,255,255,.20)'); gd.addColorStop(1, 'rgba(0,0,0,.25)'); a.fillStyle = gd; a.fillRect(s > 0 ? x : -x - w, y, w, h) },
-        (x, y, r, c, q) => { bol('metal', '#3a3a44', x * s, y, r * 1.14); a.fillStyle = acende(c, q); b.fillStyle = luz(q); for (const g of [a, b]) { g.beginPath(); g.arc(x * s, y, r, 0, 7); g.fill() } a.fillStyle = 'rgba(255,255,255,.35)'; a.beginPath(); a.ellipse(x * s - r * 0.2, y + r * 0.42, r * 0.5, r * 0.24, 0, 0, 7); a.fill(); a.fillStyle = 'rgba(0,0,0,.25)'; a.beginPath(); a.arc(x * s, y, r * 0.34, 0, 7); a.fill() })
+      const luz = (q) => `rgb(0,${Math.round(255 * lim(q * 0.35))},60)` // de 0.245 para cima é luz de freio: quem acende é o sombreador
+      fn((x, y, w, h, c, q) => { a.fillStyle = c; a.fillRect(s > 0 ? x : -x - w, y, w, h); b.fillStyle = luz(q); b.fillRect(s > 0 ? x : -x - w, y, w, h); a.fillStyle = 'rgba(0,0,0,.16)'; for (let k = 0.012; k < w; k += 0.026) a.fillRect((s > 0 ? x : -x - w) + k, y, 0.006, h); const gd = a.createLinearGradient(0, y, 0, y + h); gd.addColorStop(0, 'rgba(0,0,0,.42)'); gd.addColorStop(0.45, 'rgba(0,0,0,0)'); gd.addColorStop(0.75, 'rgba(255,255,255,.20)'); gd.addColorStop(1, 'rgba(0,0,0,.25)'); a.fillStyle = gd; a.fillRect(s > 0 ? x : -x - w, y, w, h) },
+        (x, y, r, c, q) => { bol('metal', '#3a3a44', x * s, y, r * 1.14); a.fillStyle = c; b.fillStyle = luz(q); for (const g of [a, b]) { g.beginPath(); g.arc(x * s, y, r, 0, 7); g.fill() } a.fillStyle = 'rgba(255,255,255,.35)'; a.beginPath(); a.ellipse(x * s - r * 0.2, y + r * 0.42, r * 0.5, r * 0.24, 0, 0, 7); a.fill(); a.fillStyle = 'rgba(0,0,0,.25)'; a.beginPath(); a.arc(x * s, y, r * 0.34, 0, 7); a.fill() })
       for (const g of [a, b]) g.restore() }),
-    anel: (x, y, r, cromo) => dois((s) => { bol('metal', cromo ? '#e3e6f0' : '#4a4a55', x * s, y, r * 1.12); bol('plastico', '#0c0c10', x * s, y, r); a.fillStyle = freio ? '#ff2418' : '#c4161c'; b.fillStyle = `rgb(0,${freio ? 255 : 90},60)`; for (const g of [a, b]) { g.beginPath(); g.arc(x * s, y, r * 0.92, 0, 7); g.fill() } a.fillStyle = freio ? '#ff7a5c' : '#7d0c12'; a.beginPath(); a.arc(x * s, y, r * 0.45, 0, 7); a.fill(); a.fillStyle = 'rgba(255,255,255,.4)'; a.beginPath(); a.ellipse(x * s - r * 0.25, y + r * 0.45, r * 0.42, r * 0.18, 0.3, 0, 7); a.fill() }),
+    anel: (x, y, r, cromo) => dois((s) => { bol('metal', cromo ? '#e3e6f0' : '#4a4a55', x * s, y, r * 1.12); bol('plastico', '#0c0c10', x * s, y, r); a.fillStyle = '#c4161c'; b.fillStyle = 'rgb(0,90,60)'; for (const g of [a, b]) { g.beginPath(); g.arc(x * s, y, r * 0.92, 0, 7); g.fill() } a.fillStyle = '#7d0c12'; a.beginPath(); a.arc(x * s, y, r * 0.45, 0, 7); a.fill(); a.fillStyle = 'rgba(255,255,255,.4)'; a.beginPath(); a.ellipse(x * s - r * 0.25, y + r * 0.45, r * 0.42, r * 0.18, 0.3, 0, 7); a.fill() }),
     limpador: (y) => traco('#0b0b10', 0.016, [[0.02, y], [0.34, y + 0.07]]),
   }
   const vidro = (y0, y1, b0, b1) => { if (M.aberto) return; const l = [[-b0, y0], [-b1, y1], [b1, y1], [b0, y0]]; pol('plastico', '#0d0d12', l.map(([x, y]) => [x * 1.06, y + (y > (y0 + y1) / 2 ? 0.02 : -0.02)])); pol('vidro', '#10151f', l); a.save(); a.beginPath(); cam(l)(a); a.clip(); const hv = y1 - y0; a.fillStyle = '#05060a'; for (const x of [-0.30, 0.30]) { a.beginPath(); a.roundRect(x - 0.19, y0 - 0.2, 0.38, 0.2 + hv * 0.42, 0.06); a.fill(); a.beginPath(); a.roundRect(x - 0.10, y0 + hv * 0.40, 0.20, hv * 0.22, 0.04); a.fill() } a.fillStyle = v.c2; a.beginPath(); a.arc(-0.30, y0 + hv * 0.62, hv * 0.17, 0, 7); a.fill(); a.fillStyle = 'rgba(0,0,0,.55)'; a.fillRect(-1, y0 - 0.1, 2, hv + 0.2); a.restore() }
   const [t0, t1] = M.vt, [f0, f1] = M.vf, bv = M.hw * 0.80, bt = M.tw - 0.05
   if (M.f1) vista('tras', () => { listra('tras'); M.tras(D) }, PX, PX, 256)
-  else vista('tras', () => { listra('tras'); vidro(alt(t0) + 0.01, alt(t1) - 0.01, bv, bt); if (M.preto) cx('plastico', '#17171d', -1, 0, 2, M.base + 0.06); cx('plastico', '#131318', -M.hw * 0.70, M.base - 0.05, M.hw * 1.40, 0.135, 0.03); for (let i = -4; i <= 4; i++) cx('metal', '#2b2b34', i * M.hw * 0.15 - 0.008, M.base - 0.05, 0.016, 0.11); traco('rgba(255,255,255,.16)', 0.008, [[-M.hw * 0.9, M.base + 0.12], [M.hw * 0.9, M.base + 0.12]]); const tp = alt(0.12) - 0.02; dois((s) => D.risco(M.hw * 0.80 * s, tp, M.hw * 0.74 * s, 0.60)); M.tras(D); if (!M.cacamba && !M.teto && !M.aberto) { cx('plastico', '#0c0c11', -0.13, alt(t0) + 0.035, 0.26, 0.032, 0.01); a.fillStyle = freio ? '#ff2418' : '#7d0c12'; b.fillStyle = freio ? '#0f0' : '#040'; for (const g of [a, b]) g.fillRect(-0.115, alt(t0) + 0.042, 0.23, 0.018) } }, PX, PX, 256)
+  else vista('tras', () => { listra('tras'); vidro(alt(t0) + 0.01, alt(t1) - 0.01, bv, bt); if (M.preto) cx('plastico', '#17171d', -1, 0, 2, M.base + 0.06); cx('plastico', '#131318', -M.hw * 0.70, M.base - 0.05, M.hw * 1.40, 0.135, 0.03); for (let i = -4; i <= 4; i++) cx('metal', '#2b2b34', i * M.hw * 0.15 - 0.008, M.base - 0.05, 0.016, 0.11); traco('rgba(255,255,255,.16)', 0.008, [[-M.hw * 0.9, M.base + 0.12], [M.hw * 0.9, M.base + 0.12]]); const tp = alt(0.12) - 0.02; dois((s) => D.risco(M.hw * 0.80 * s, tp, M.hw * 0.74 * s, 0.60)); M.tras(D); if (!M.cacamba && !M.teto && !M.aberto) { cx('plastico', '#0c0c11', -0.13, alt(t0) + 0.035, 0.26, 0.032, 0.01); a.fillStyle = '#7d0c12'; b.fillStyle = 'rgb(0,90,0)'; for (const g of [a, b]) g.fillRect(-0.115, alt(t0) + 0.042, 0.23, 0.018) } }, PX, PX, 256)
   vista('frente', () => {
     listra('frente'); if (M.f1) return; vidro(alt(f1) + 0.01, alt(f0) - 0.01, bv, bt); const y = alt(M.L - 0.12) - 0.10, w = M.hw, q = M.frente, farol = (l) => D.lente(l, (r) => r(0, 0, 1, 2, '#eef3ff', 0.65))
     if (q === 'reta') { cx('plastico', '#101015', -w * 0.88, y - 0.10, w * 1.76, 0.17, 0.02); farol([[w * 0.52, y - 0.08], [w * 0.86, y - 0.08], [w * 0.86, y + 0.05], [w * 0.52, y + 0.05]]) }
@@ -128,8 +127,18 @@ function pintura(v, M, dano) {
   vista('cima', () => { listra('cima'); if (M.f1) return; if (M.aberto) cx('plastico', '#101015', 1.12, -0.62, 0.98, 1.24, 0.1); else for (const [z0, z1, i0, i1] of [[t0, t1, bv, bt], [f1, f0, bv, bt]]) { pol('plastico', '#0d0d12', [[z0 - (z1 > z0 ? 0.03 : -0.03), -i0 * 1.05], [z1, -i1 * 1.05], [z1, i1 * 1.05], [z0 - (z1 > z0 ? 0.03 : -0.03), i0 * 1.05]]); pol('vidro', '#1b2230', [[z0, -i0], [z1, -i1], [z1, i1], [z0, i0]]) }
     if (M.ripas) for (let i = 0; i < 6; i++) { const z = mis(t0, t1, 0.08 + i * 0.16), h = mis(bv, bt, i / 6) * 0.94; cx('plastico', '#0d0d12', z, -h, 0.075, h * 2) }
     if (M.cacamba) { cx('plastico', '#1a1a20', M.cacamba[0], -M.hw * 0.86, M.cacamba[1] - M.cacamba[0], M.hw * 1.72); for (let i = 0; i < 7; i++) cx('plastico', '#25252d', M.cacamba[0], -0.6 + i * 0.18, M.cacamba[1] - M.cacamba[0], 0.05) } traco(sulco, 0.012, [[f1 + 0.05, -M.hw * 0.8], [M.L - 0.2, -M.hw * 0.72]]); traco(sulco, 0.012, [[f1 + 0.05, M.hw * 0.8], [M.L - 0.2, M.hw * 0.72]]) }, 256, 140, 0, 140)
-  if (dano) { let s = 11; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647); vista('tras', () => { for (let i = 0; i < dano * 7; i++) { const x = R() * 1.6 - 0.8, y = 0.35 + R() * 0.5; traco(i % 3 ? 'rgba(190,192,204,.85)' : 'rgba(12,12,18,.8)', 0.008 + R() * 0.012, [[x, y], [x + 0.1 + R() * 0.16, y + (R() - 0.5) * 0.1]]) } if (dano > 1) { pol('plastico', '#0b0b10', [[-0.84, 0.44], [-0.62, 0.50], [-0.52, 0.42], [-0.66, 0.32], [-0.84, 0.30]]); for (let i = 0; i < 6; i++) traco('rgba(225,235,250,.75)', 0.008, [[0.22, alt(t0) + 0.18], [0.22 + Math.cos(i) * 0.22, alt(t0) + 0.18 + Math.sin(i) * 0.15]]) } if (dano > 2) { pol('plastico', '#0b0b10', [[0.40, 0.58], [0.84, 0.60], [0.86, 0.80], [0.64, 0.74]]); pol('metal', '#8d8f9c', [[0.1, 0.36], [0.5, 0.42], [0.42, 0.30]]) } }, PX, PX, 256) }
-  { const t = tela(FOLHA, FOLHA), g = t.getContext('2d'); g.filter = 'blur(1.6px)'; g.drawImage(rel, 0, 0); return [cor, mat, t] }
+  { const t = tela(F * (q < 1 ? 0.5 : 1), F * (q < 1 ? 0.5 : 1)), g = t.getContext('2d'); g.filter = `blur(${1.6 * t.width / FOLHA}px)`; g.drawImage(rel, 0, 0, t.width, t.height); return [cor, mat, t] }
+}
+
+// Amassados: uma folha só, igual para todos os carros, com os três graus e o trinco do vidro lado a lado
+function amassados() {
+  const t = tela(1024, 256), g = t.getContext('2d'); g.scale(0.5, 0.5)
+  const nesta = (n, fn) => { g.save(); g.beginPath(); g.rect(n * 512, 0, 512, 512); g.clip(); g.translate(n * 512 + 256, 500); g.scale(256, -256); fn(); g.restore() }
+  const traco = (c, w, l) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); l.forEach((q) => g.lineTo(...q)); g.stroke() }, pol = (c, l) => { g.fillStyle = c; g.beginPath(); l.forEach((q) => g.lineTo(...q)); g.fill() }
+  for (let d = 1; d < 4; d++) nesta(d - 1, () => { let s = 11; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647)
+    for (let i = 0; i < d * 7; i++) { const x = R() * 1.6 - 0.8, y = 0.35 + R() * 0.5; traco(i % 3 ? 'rgba(190,192,204,.85)' : 'rgba(12,12,18,.8)', 0.008 + R() * 0.012, [[x, y], [x + 0.1 + R() * 0.16, y + (R() - 0.5) * 0.1]]) }
+    if (d > 1) pol('#0b0b10', [[-0.84, 0.44], [-0.62, 0.50], [-0.52, 0.42], [-0.66, 0.32], [-0.84, 0.30]]); if (d > 2) { pol('#0b0b10', [[0.40, 0.58], [0.84, 0.60], [0.86, 0.80], [0.64, 0.74]]); pol('#8d8f9c', [[0.1, 0.36], [0.5, 0.42], [0.42, 0.30]]) } })
+  nesta(3, () => { for (let i = 0; i < 6; i++) traco('rgba(225,235,250,.75)', 0.008, [[0, 1], [Math.cos(i) * 0.22, 1 + Math.sin(i) * 0.15]]) }); return t
 }
 
 // ---------- malha ----------
@@ -180,11 +189,11 @@ function dois2(f, n) { f(1); if (n > 1) f(-1) }
 
 // ---------- desenho ----------
 const VS = `#version 300 es
-layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in float aT; uniform float uG,uPiv; uniform vec4 uCam,uBal; uniform vec2 uTam; out vec3 vP,vN,vW,vM; out float vT;
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in float aT; uniform float uG,uPiv; uniform vec4 uCam,uBal; uniform vec2 uTam; uniform float uVira; out vec3 vP,vN,vW,vM; out float vT;
 void main(){ float c=cos(uG),s=sin(uG); vec3 a=aP; if(aT<.5||(aT>2.5&&aT<8.5)) a+=vec3(-(aP.y-.35)*uBal.x,uBal.z+aP.x*uBal.x+(aP.z-uPiv)*uBal.y,0.); vec3 q=(a-vec3(0,0,uPiv))*vec3(${LARGO},${BAIXO},1.); vec3 w=vec3(q.x*c+q.z*s,q.y,-q.x*s+q.z*c); vN=vec3(aN.x*c+aN.z*s,aN.y,-aN.x*s+aN.z*c); vP=aP; vM=aN; vW=w; vT=aT;
-  float d=w.z+uPiv+uCam.x; float k=uCam.x/d; vec2 t=vec2(w.x*k,(uCam.y+(w.y-uCam.y)*k))*uCam.z; gl_Position=vec4(t.x/uTam.x*2.,(t.y-uCam.w*uCam.z+${PE}.)/uTam.y*2.-1.,(w.z+uPiv+2.)/10.*2.-1.,1); }`
+  float d=w.z+uPiv+uCam.x; float k=uCam.x/d; vec2 t=vec2(w.x*k,(uCam.y+(w.y-uCam.y)*k))*uCam.z; gl_Position=vec4(t.x/uTam.x*2.,(t.y-uCam.w*uCam.z+${PE}.)/uTam.y*2.-1.,(w.z+uPiv+2.)/10.*2.-1.,1); gl_Position.y*=uVira; }`
 const FS = `#version 300 es
-precision highp float; in vec3 vP,vN,vW,vM; in float vT; out vec4 o; uniform sampler2D uCor,uMat,uRel; uniform float uG; uniform vec3 uC1,uC2; uniform vec4 uCam; uniform float uPiv,uAro,uR,uAnda; uniform vec4 uZr,uBal,uSl; uniform vec3 uAr[3],uCs;
+precision highp float; in vec3 vP,vN,vW,vM; in float vT; out vec4 o; uniform sampler2D uCor,uMat,uRel,uAmassa; uniform vec2 uDano; uniform float uG; uniform vec3 uC1,uC2; uniform vec4 uCam; uniform float uPiv,uAro,uR,uAnda,uFreio; uniform vec4 uZr,uBal,uSl; uniform vec3 uAr[3],uCs;
 const float F=${FOLHA}.;
 vec3 ceu(vec3 r){ float y=r.y; // estúdio ao ar livre: horizonte quente, céu azul, chão escuro, uma faixa de luz comprida e o sol
   vec3 c=y>0.?mix(uAr[1],uAr[0],smoothstep(0.,.62,y)):mix(uAr[2],uAr[2]*.26,smoothstep(0.,-.45,y)); if(uAnda>0.){ float s=sin(vP.z*1.7+uAnda)*.6+sin(vP.z*2.9+uAnda*1.63+r.x*2.)*.4; c*=mix(1.,.62+.75*smoothstep(-.35,.55,s),smoothstep(.75,.15,abs(y-.12))); } c+=uCs*uSl.w*(2.4*pow(max(dot(r,uSl.xyz),0.),90.)+.38*pow(max(dot(r,uSl.xyz),0.),7.));
@@ -197,7 +206,7 @@ void main(){ vec3 n=normalize(vN), m=normalize(vM), v=normalize(vec3(vW.x,vW.y-u
     if(ax>.70&&vP.z>.09&&vP.z<9.){ q=vec2(clamp(vP.z,0.,4.98)*256.,1000.-vP.y*256.); lado=1.; } else if(m.z<-.62||vP.z<.09) q=vec2(256.+vP.x*256.,500.-vP.y*256.); else if(m.z>.62){ q=vec2(768.+vP.x*256.,500.-vP.y*256.); lado=2.; } else { q=vec2(clamp(vP.z,0.,4.98)*256.,1140.-vP.x*140.); lado=3.; }
     vec2 e=vec2(rel(q+vec2(1.5,0))-rel(q-vec2(1.5,0)),rel(q-vec2(0,1.5))-rel(q+vec2(0,1.5)))*1.5; vec3 bn=lado<.5||(lado>1.5&&lado<2.5)?vec3(-e.x,-e.y,0.):lado<1.5?vec3(0.,-e.y,-e.x):vec3(-e.y,0.,-e.x); float cg=cos(uG),sg=sin(uG); n=normalize(n+vec3(bn.x*cg+bn.z*sg,bn.y,-bn.x*sg+bn.z*cg)); }
   vec3 r=reflect(v,n); float nl=max(dot(n,L),0.), d=nl*.72+.28*(n.y*.5+.5), nv=clamp(-dot(n,v),0.,1.), fr=.04+.96*pow(1.-nv,5.);
-  if(t==0){ vec4 k=textureLod(uCor,q/F,.4), a=textureLod(uMat,q/F,.4); vec3 b=mix(uC1,k.a>0.?k.rgb/k.a:uC1,k.a); float pin=1.-k.a*(1.-step(.5,min(a.r,min(a.g,a.b)))), out1=(1.-pin)*k.a, gl=a.r*out1, lu=a.g*out1, me=a.b*out1*(1.-step(.1,a.g)), pl=clamp(out1-gl-me-step(.1,a.g)*out1,0.,1.);
+  if(t==0){ vec4 k=textureLod(uCor,q/F,.4), a=textureLod(uMat,q/F,.4); if(uDano.x>.5&&lado<.5){ vec2 g=vec2(clamp(q.x,3.,509.),clamp(q.y,0.,500.)); vec4 d=texture(uAmassa,vec2(g.x+(uDano.x-1.)*512.,g.y)/vec2(2048.,512.)); if(uDano.x>1.5){ g=q-vec2(312.,500.-uDano.y*256.)+vec2(256.,244.); if(all(greaterThan(g,vec2(3.)))&&all(lessThan(g,vec2(509.)))) d=max(d,texture(uAmassa,(g+vec2(1536.,0.))/vec2(2048.,512.))); } k=k*(1.-d.a)+d; a.rgb*=1.-d.a; } vec3 b=mix(uC1,k.a>0.?k.rgb/k.a:uC1,k.a); if(uFreio>.5&&lado<.5&&k.a*(1.-step(.5,min(a.r,min(a.g,a.b))))>.5){ float br=smoothstep(.225,.25,a.g)*step(a.r,.05); b=mix(b,vec3(1.,.14,.09)*(.75+.5*max(b.r,max(b.g,b.b))),br); k.rgb=mix(k.rgb,b,br); a.g=mix(a.g,1.,br); } float pin=1.-k.a*(1.-step(.5,min(a.r,min(a.g,a.b)))), out1=(1.-pin)*k.a, gl=a.r*out1, lu=a.g*out1, me=a.b*out1*(1.-step(.1,a.g)), pl=clamp(out1-gl-me-step(.1,a.g)*out1,0.,1.);
     vec3 E=ceu(r); float ao=mix(.55,1.,smoothstep(.18,.62,vP.y))*(lado==1.?mix(1.,.62,exp(-pow((min(abs(vP.z-uZr.x),abs(vP.z-uZr.y))-uR*1.15)/.05,2.))*step(vP.y,uR*2.3)):1.);
     vec3 fl=b*(.16+1.02*d)+b*b*pow(max(dot(r,L),0.),6.)*.42; // tinta metálica com verniz por cima
     c=fl*ao+E*(fr*1.25+.085)*mix(.6,1.,ao)*pin; c=mix(c,(k.rgb*.62+E*(.30+.95*fr))*mix(.8,1.,ao),gl); c=mix(c,b*(.25+.35*d)+E*.55*b,me); c=mix(c,b*(.45+.9*d)*ao+E*(.035+.35*fr),pl);
@@ -211,42 +220,78 @@ void main(){ vec3 n=normalize(vN), m=normalize(vM), v=normalize(vec3(vW.x,vW.y-u
   c=c/(1.+max(max(c.r,max(c.g,c.b))-.92,0.)*.55); o=vec4(c,1); }`
 const AROS = { cinco: 0, multi: 1, estrela: 2, rali: 3, calota: 4 }
 let G = null
-function abre() {
-  const cv = tela(REAL_W * ESC, REAL_H * ESC), gl = cv.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true }); if (!gl) return { }
+function abre() { const cv = tela(REAL_W * ESC, REAL_H * ESC), gl = cv.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true }); return gl ? { ...estudio(gl, 3), cv } : {} }
+// max = quantas pinturas ficam guardadas (cada uma ocupa bastante memória de vídeo)
+function estudio(gl, max) {
   const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) { console.warn('carro', gl.getShaderInfoLog(h)); return {} } gl.attachShader(p, h) } gl.linkProgram(p); gl.useProgram(p)
-  const u = {}; for (const n of ['uG', 'uPiv', 'uCam', 'uTam', 'uCor', 'uMat', 'uRel', 'uC1', 'uC2', 'uAro', 'uR', 'uZr', 'uBal', 'uAnda', 'uSl', 'uAr', 'uCs']) u[n] = gl.getUniformLocation(p, n); return { cv, gl, u, malhas: new Map(), folhas: new Map() }
+  const u = {}; for (const n of ['uG', 'uPiv', 'uCam', 'uTam', 'uCor', 'uMat', 'uRel', 'uC1', 'uC2', 'uAro', 'uR', 'uZr', 'uBal', 'uAnda', 'uSl', 'uAr', 'uCs', 'uFreio', 'uVira', 'uAmassa', 'uDano']) u[n] = gl.getUniformLocation(p, n); return { amassa: envia(gl, amassados()), gl, p, u, max, malhas: new Map(), folhas: new Map() }
 }
 const rgb = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 1.25)
 const giro = (passo) => passo * 0.105
 const cache = new Map()
 // Luz refletida na lataria: a da oficina, ou a do céu da pista em que se corre (visual.amb, posto por luz.js)
 const OFICINA = { id: '', ar: [0.22, 0.38, 0.74, 1.02, 0.90, 0.80, 0.20, 0.19, 0.22], sol: [0, 1, 0, 0], cs: [1, 1, 1] }
-function pinta(v, M, k, passo, freio, dano, frente, D, solto, bal = [0, 0, 0, 0], anda = 0) {
-  const { gl, u, cv } = G, cam = camera(D), am = (D && visual.amb) || OFICINA
+function envia(gl, c) { const t = gl.createTexture(); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return t }
+const base = (v) => [v.car, v.c1, v.c2, v.pint, v.asa, v.num].join()
+function folha(G, v, M, q) { // a pintura de um carro; a mais usada fica por último, a primeira é a que sai
+  const { gl } = G, k = base(v); let f = G.folhas.get(k); if (f) G.folhas.delete(k)
+  else { if (G.folhas.size >= G.max) { const [c, x] = G.folhas.entries().next().value; x.forEach((t) => gl.deleteTexture(t)); G.folhas.delete(c) } f = pintura(v, M, q).map((c) => envia(gl, c)) }
+  G.folhas.set(k, f); return f
+}
+function pinta(G, v, M, passo, freio, dano, frente, D, solto, bal, anda, w, h, q = 1, corrida = false) {
+  const { gl, u } = G, cam = camera(D), am = (D && visual.amb) || OFICINA
   const km = v.car + v.asa; let m = G.malhas.get(km); if (!m) { const [V, I] = chao(M, malha(M, v.asa)), vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW); [[3, 0], [3, 12], [1, 24]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o) }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); G.malhas.set(km, m = { vao, n: I.length }) }
-  let f = G.folhas.get(k); if (!f) { if (G.folhas.size > 7) { const [c, l] = G.folhas.entries().next().value; l.forEach((t) => gl.deleteTexture(t)); G.folhas.delete(c) } gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); f = pintura({ ...v, freio }, M, dano).map((c) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return t }) } else G.folhas.delete(k); G.folhas.set(k, f) // a mais usada fica por último, a primeira é a que sai
- 
-  gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.bindVertexArray(m.vao)
-  gl.uniform1f(u.uG, giro(passo) + (frente ? Math.PI : 0)); gl.uniform1f(u.uPiv, frente ? M.L * 0.66 : M.L * 0.34); gl.uniform4f(u.uCam, ...cam, POR_M, pisa(cam, M, frente)); gl.uniform2f(u.uTam, REAL_W, REAL_H); gl.uniform4f(u.uBal, ...bal); gl.uniform1f(u.uAnda, anda); gl.uniform3fv(u.uAr, am.ar); gl.uniform4f(u.uSl, ...am.sol); gl.uniform3fv(u.uCs, am.cs); gl.uniform3fv(u.uC1, rgb(v.c1)); gl.uniform3fv(u.uC2, rgb(v.c2)); gl.uniform1f(u.uAro, AROS[M.aro]); gl.uniform1f(u.uR, M.r); gl.uniform4f(u.uZr, M.rz, M.rf, M.L, M.eixo || M.hw)
-  f.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i([u.uCor, u.uMat, u.uRel][i], i) }); if (!solto) { gl.depthMask(false); gl.drawElements(gl.TRIANGLES, CHAO_N, gl.UNSIGNED_INT, (m.n - CHAO_N) * 4); gl.depthMask(true) } gl.drawElements(gl.TRIANGLES, m.n - CHAO_N, gl.UNSIGNED_INT, 0)
+  gl.activeTexture(gl.TEXTURE0); const f = folha(G, v, M, q)
+  gl.useProgram(G.p); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.bindVertexArray(m.vao)
+  gl.uniform1f(u.uVira, corrida ? -1 : 1); gl.uniform1f(u.uFreio, freio ? 1 : 0); gl.uniform1f(u.uG, giro(passo) + (frente ? Math.PI : 0)); gl.uniform1f(u.uPiv, frente ? M.L * 0.66 : M.L * 0.34); gl.uniform4f(u.uCam, ...cam, POR_M, pisa(cam, M, frente)); gl.uniform2f(u.uTam, REAL_W, REAL_H); gl.uniform4f(u.uBal, ...bal); gl.uniform1f(u.uAnda, anda); gl.uniform3fv(u.uAr, am.ar); gl.uniform4f(u.uSl, ...am.sol); gl.uniform3fv(u.uCs, am.cs); gl.uniform3fv(u.uC1, rgb(v.c1)); gl.uniform3fv(u.uC2, rgb(v.c2)); gl.uniform1f(u.uAro, AROS[M.aro]); gl.uniform1f(u.uR, M.r); gl.uniform4f(u.uZr, M.rz, M.rf, M.L, M.eixo || M.hw)
+  gl.uniform2f(u.uDano, dano || 0, perfil(M)(M.vt ? M.vt[0] : 0) + 0.18); [...f, G.amassa].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i([u.uCor, u.uMat, u.uRel, u.uAmassa][i], i) }); if (!solto) { gl.depthMask(false); gl.drawElements(gl.TRIANGLES, CHAO_N, gl.UNSIGNED_INT, (m.n - CHAO_N) * 4); gl.depthMask(true) } gl.drawElements(gl.TRIANGLES, m.n - CHAO_N, gl.UNSIGNED_INT, 0); gl.disable(gl.DEPTH_TEST)
 }
-const TETO = { 1: 30, 2: 90 }, quantos = { 1: 0, 2: 0 }
-export function spriteReal(v, passo = 0, freio = 0, dano = 0, frente = false, menor = 1, D = 0, solto = false) {
-  if (!G) G = abre(); const M = MODELOS[v.car]; if (!G.gl || !M) return null
-  const k = [v.car, v.c1, v.c2, v.pint, v.asa, v.num, freio ? 1 : 0, dano].join(), kk = menor + k + '/' + passo + frente + D + solto + (D && visual.amb ? visual.amb.id : ''); let s = cache.get(kk); if (s) { cache.delete(kk); cache.set(kk, s); return s }
-  const { cv } = G; if (quantos[menor] >= TETO[menor]) for (const [c, x] of cache) if (c[0] === String(menor)) { cache.delete(c); quantos[menor]--; visual.solta?.(x); break }
-  pinta(v, M, k, passo, freio, dano, frente, D, solto, [passo * 0.011, 0, 0, passo * 0.37])
-  s = tela(Math.round(cv.width / menor), Math.round(cv.height / menor)); s.liso = true; { const g = s.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, s.width, s.height) } quantos[menor]++; cache.set(kk, s); return s
-}
-// O seu carro, desenhado de novo a cada quadro: volante sem degraus, carroceria que balança, rodas girando e reflexo passando.
-// bal = [inclina para o lado, empina, sobe, giro da roda]. Devolve o canvas do estúdio, que só vale até o próximo carro ser desenhado.
-export function carroVivo(v, passo, freio, dano, D, solto, bal, anda) {
-  if (!G) G = abre(); const M = MODELOS[v.car]; if (!G.gl || !M || G.gl.isContextLost()) return null
-  pinta(v, M, [v.car, v.c1, v.c2, v.pint, v.asa, v.num, freio ? 1 : 0, dano].join(), passo, freio, dano, false, D, solto, bal, anda); return G.cv
-}
-// figura do carro no visual novo: [imagem, quanto ela é mais larga que o desenho em pixel]; sem modelo ou no visual clássico devolve null
+// Foto do carro para os menus: [imagem, quanto ela é mais larga que o desenho em pixel]; sem modelo ou no visual clássico devolve null
 export const visual = { real: false }
-export function figura(v, passo, freio, dano, frente, menor, D, solto) { const s = visual.real && spriteReal(v, passo, freio, dano, frente, menor, D, solto); return s ? [s, REAL_W / 124] : null }
+export function figura(v, passo = 0, freio = 0, dano = 0) {
+  if (!visual.real) return null
+  if (!G) G = abre(); const M = MODELOS[v.car], larga = REAL_W / 124; if (!G.gl || !M || G.gl.isContextLost()) return null
+  const k = [base(v), freio ? 1 : 0, dano, passo].join('/'); let s = cache.get(k); if (s) { cache.delete(k); cache.set(k, s); return [s, larga] }
+  if (cache.size >= 16) cache.delete(cache.keys().next().value)
+  pinta(G, v, M, passo, freio, dano, false, 0, false, [passo * 0.011, 0, 0, passo * 0.37], 0, G.cv.width, G.cv.height)
+  s = tela(G.cv.width, G.cv.height); s.getContext('2d').drawImage(G.cv, 0, 0); cache.set(k, s); return [s, larga]
+}
+// ---------- carros na corrida ----------
+// Desenhados direto na placa de vídeo da corrida, sem cópia. Cada carro tem uma imagem só, que é refeita: o seu a cada quadro
+// e, dos rivais, os que mais precisam (POR_QUADRO de cada vez). Assim o custo por quadro é fixo, com 2 ou com 8 carros.
+const POR_QUADRO = 2
+export class Garagem {
+  constructor(gl) {
+    this.G = estudio(gl, 10); this.gl = gl; this.ok = !!this.G.gl; this.c = new Map(); this.fila = new Map(); if (!this.ok) return
+    const w = this.w = REAL_W * ESC, h = this.h = REAL_H * ESC; this.ms = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.ms)
+    for (const [f, onde] of [[gl.RGBA8, gl.COLOR_ATTACHMENT0], [gl.DEPTH_COMPONENT16, gl.DEPTH_ATTACHMENT]]) { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, f, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, onde, gl.RENDERBUFFER, r) }
+    this.ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+  }
+  quadroDe(chave, menor) {
+    let im = this.c.get(chave); if (im) return im; const gl = this.gl, t = gl.createTexture(), f = gl.createFramebuffer(), w = Math.round(this.w / menor), h = Math.round(this.h / menor)
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1 + Math.floor(Math.log2(w)), gl.RGBA8, w, h); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); this.c.set(chave, im = { width: w, height: h, naPlaca: t, f, pose: null }); return im
+  }
+  desenha(im, v, passo, freio, dano, frente, D, solto, bal, anda, q) {
+    const gl = this.gl, { width: w, height: h } = im; gl.bindFramebuffer(gl.FRAMEBUFFER, this.ms); pinta(this.G, v, MODELOS[v.car], passo, freio, dano, frente, D, solto, bal, anda, w, h, q, true)
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, im.f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT])
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, im.naPlaca); gl.generateMipmap(gl.TEXTURE_2D)
+  }
+  // o seu carro, com volante sem degraus, molas, rodas e reflexo; bal = [inclina para o lado, empina, sobe, giro da roda]
+  meu(v, passo, freio, dano, D, solto, bal, anda) { if (!this.ok || !MODELOS[v.car]) return null; const im = this.quadroDe('eu', 1); this.desenha(im, v, passo, freio, dano, false, D, solto, bal, anda, 1); return im }
+  // rival: devolve a imagem que tem e, se a pose mudou, entra na fila; w = largura na tela, que dá a preferência
+  rival(o, passo, frente, D, solto, w, t) {
+    const v = o.look; if (!this.ok || !MODELOS[v.car]) return null
+    const chave = base(v) + frente + (o.nome || ''), im = this.quadroDe(chave, frente ? 2 : 1), freio = frente ? 0 : o.freio, pose = [passo, freio ? 1 : 0, o.dano, D, solto].join(), anda = !frente && w > 45 && o.vel > 1500
+    const faz = () => { im.pose = pose; this.desenha(im, v, passo, freio, o.dano || 0, frente, D, solto, [passo * 0.011, 0, 0, (t * 23) % 60], 0, 0.625) }
+    if (!im.pose) faz(); else if (im.pose !== pose || anda) { im.falta = (im.falta || 0) + (im.pose !== pose ? 4 : 1) * (w + 20); this.fila.set(im, faz) } return im
+  }
+  quadro() { // no começo de cada quadro: refaz os rivais que mais precisam
+    if (!this.fila.size) return
+    for (const [im, faz] of [...this.fila].sort((a, b) => b[0].falta - a[0].falta).slice(0, POR_QUADRO)) { faz(); im.falta = 0 } this.fila.clear()
+  }
+  limpa() { for (const im of this.c.values()) { this.gl.deleteTexture(im.naPlaca); this.gl.deleteFramebuffer(im.f) } this.c.clear(); this.fila.clear() }
+}
 // onde um ponto do carro (x para o lado, y altura, z a partir da traseira) cai na figura, contando do canto de cima
 export function pontoReal(v, passo, Dc, x, y, z) { const M = MODELOS[v.car], c = camera(Dc), a = giro(passo), piv = M.L * 0.34; x *= LARGO; z -= piv; const X = x * Math.cos(a) + z * Math.sin(a), k = c[0] / (z * Math.cos(a) - x * Math.sin(a) + piv + c[0]); return [REAL_W / 2 + X * k * POR_M, REAL_H - PE - (c[1] + (y * BAIXO - c[1]) * k - pisa(c, M)) * POR_M] }
 export function canoReal(v, passo, D) { const M = MODELOS[v.car]; return (M.f1 ? [0] : M.escape ? [-0.52, 0.52] : [0.52]).map((l) => pontoReal(v, passo, D, l * M.hw, M.base + (M.f1 ? 0.45 : 0.035), -0.04)) }

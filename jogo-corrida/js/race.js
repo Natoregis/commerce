@@ -34,7 +34,7 @@ export class Corrida {
     $('hud').classList.toggle('plateia', this.plateia); $('hud').classList.toggle('relogio', !!relogio); $('hud').classList.remove('lenta', 'fala', 'mira', 'esperando'); $('sinal').className = ''
     $('gapNm').textContent = fantasma ? 'Fantasma' : 'Gravando'; poe($('gap'), fantasma ? '0,00' : '●'); $('gap').className = ''
     for (const id of ['msg', 'submsg']) { $(id).textContent = ''; $(id)._v = '' }
-    $('oleo').style.opacity = 0; this.tela.cv.style.filter = ''
+    $('oleo').style.opacity = 0; this.tela.cv.style.filter = ''; this.tela.luz.oleo = 0
     this.lista(); this.item(null)
   }
   fazMapa() {
@@ -46,7 +46,7 @@ export class Corrida {
   }
   ja() { this.t = -4; som.motor(!this.plateia) }
   guardarVolta() { const v = this.voltaQ; this.voltaQ = null; if (v) this.aoGravar?.('v', v.tempo, v.q) }
-  fim() { this.guardarVolta(); som.motor(false); $('sinal').className = ''; $('hud').classList.remove('lenta', 'fala', 'mira', 'esperando'); this.tela.cv.style.filter = ''; $('oleo').style.opacity = 0 }
+  fim() { this.guardarVolta(); som.motor(false); $('sinal').className = ''; $('hud').classList.remove('lenta', 'fala', 'mira', 'esperando'); this.tela.cv.style.filter = ''; this.tela.luz.oleo = 0; $('oleo').style.opacity = 0 }
 
   // ---------- mensagens da sala ----------
   msg(m) {
@@ -88,7 +88,7 @@ export class Corrida {
   lenta(f) {
     if (!f?.length) return
     this.chegada.comecar(f); this.vendo = true; som.motor(false)
-    estilo(this.tela.cv, 'filter', 'none'); estilo($('oleo'), 'opacity', '0')
+    this.tela.luz.oleo = 0; estilo(this.tela.cv, 'filter', 'none'); estilo($('oleo'), 'opacity', '0')
     $('hud').classList.add('lenta'); $('hud').classList.remove('fala', 'retro'); poe($('ftNome'), ''); poe($('ftSub'), 'Chegada em câmera lenta'); $('foto').classList.remove('flash')
   }
   repetir(dt) {
@@ -266,7 +266,7 @@ export class Corrida {
     if ($('hud').classList.toggle('retro', !!Corrida.retro && !!c)) tl.retrovisor($('retrovisor'), cena)
     // óleo: tela borrada e respingada
     const b = c ? Math.min(1, c.oleoT / 1.2) : 0
-    for (const cv of [tl.cv, tl.luz.cv]) estilo(cv, 'filter', b > 0.03 ? `blur(${(b * 6).toFixed(1)}px) saturate(${(1 - b * 0.4).toFixed(2)})` : 'none'); estilo($('oleo'), 'opacity', (b * 0.92).toFixed(2))
+    tl.luz.oleo = b; estilo(tl.cv, 'filter', b > 0.03 && !tl.luz.liga ? `blur(${(b * 6).toFixed(1)}px) saturate(${(1 - b * 0.4).toFixed(2)})` : 'none'); estilo($('oleo'), 'opacity', (b * 0.92).toFixed(2))
     this.painel(dt, ord, foco, inp)
   }
   lista() { $('rank').replaceChildren(...[...this.js.values()].map(() => { const l = document.createElement('li'); l.append(document.createElement('i'), document.createElement('span')); return l })) }
