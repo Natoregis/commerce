@@ -6,7 +6,7 @@ import { som } from './audio.js'
 import { ITENS, EMOJIS } from './data.js'
 import { Chegada } from './chegada.js'
 import { Gravador } from './fantasma.js'
-import { leva } from './tracks.js'
+import { leva, REPOE, repoe } from './tracks.js'
 import { VOLTAS_RANK } from './recordes.js'
 import { ganhar, somar } from './conquistas.js'
 
@@ -22,7 +22,7 @@ export class Corrida {
   constructor({ tela, pista, eu, js, voltas, manda, recorde, relogio, fantasma, aoGravar }) {
     Object.assign(this, { tela, pista, voltas, manda, recorde, relogio, fantasma, aoGravar })
     this.js = new Map(js.map((j) => [j.id, j])); this.eu = eu
-    this.outros = new Map(); this.fins = []; this.pego = new Map(); this.manchas = []; this.palQ = new Map(); this.pipoco = new Map()
+    this.outros = new Map(); this.fins = []; this.pego = new Map(); this.voltaEm = new Map(); this.manchas = []; this.palQ = new Map(); this.pipoco = new Map()
     this.toques = []; this.t = -99; this.buzT = this.emoT = -1e9; this.emo = new Map(); this.chegada = new Chegada(pista.L * voltas); this.acum = 0; this.envio = 0; this.pedidos = new Map(); this.melhor = 0; this.iniVolta = 0; this.volta = 0; this.ganho = 0
     js.forEach((j, i) => { const c = novoCarro(j, i, pista.def.clima); if (eu && j.id === eu.id) this.c = c; else this.outros.set(j.id, { id: j.id, dist: c.dist, x: c.x, v: 0, y: 0, dir: 0, f: 0, dv: 0, ad: c.dist, ax: c.x, em: 0 }) })
     this.par = eu?.eq === undefined ? null : js.find((j) => j !== eu && j.eq === eu.eq)?.id // parceiro na carreira em dupla
@@ -107,8 +107,11 @@ export class Corrida {
     })
   }
   nome(id) { return this.js.get(id)?.nome || '?' }
+  // O item já foi levado? Nitro e caixa somem só por um instante; os outros, até a leva seguinte.
+  sumiu(o, volta) { const p = this.pego.get(o.i) ?? -1; return repoe(o) ? p === 99 || this.t < this.voltaEm.get(o.i) : p >= leva(o, volta, this.voltas) }
   foiPego(m) {
-    this.pego.set(m.i, Math.max(m.v, this.pego.get(m.i) ?? -1))
+    if (repoe(this.pista.objs[m.i])) this.voltaEm.set(m.i, this.t + REPOE)
+    else this.pego.set(m.i, Math.max(m.v, this.pego.get(m.i) ?? -1))
     if (!this.c || m.id !== this.eu.id) return
     const o = this.pista.objs[m.i], c = this.c
     if (m.g) { somar('notas'); this.ganho += m.g; som.fx(m.g > 100 ? 'saco' : 'grana'); this.tela.solta('grana', m.g > 100 ? 14 : 5); this.flutua('+$' + m.g) }
@@ -139,7 +142,7 @@ export class Corrida {
     if (!this.acabei) { if (tipo === 'batida' || tipo === 'palete') this.bateu = true; if (tipo === 'salto') somar('saltos'); if (tipo === 'nitro') somar('nitros') }
     switch (tipo) {
       case 'pega': { // pede ao anfitrião; ele responde a quem passou primeiro
-        const k = d.o.i, lv = leva(d.o, d.volta, this.voltas); if ((this.pego.get(k) ?? -1) >= lv || this.pedidos.get(k) === lv || d.volta >= this.voltas) return
+        const k = d.o.i, lv = leva(d.o, d.volta, this.voltas); if (this.sumiu(d.o, d.volta) || this.pedidos.get(k) === lv || d.volta >= this.voltas) return
         if (d.o.tipo === 'caixa' && this.meuItem) return
         this.pedidos.set(k, lv); this.manda({ t: 'pega', i: k, v: d.volta }); return
       }
@@ -256,7 +259,7 @@ export class Corrida {
     const volta = Math.max(0, Math.floor(foco.dist / this.pista.L)), seg = foco.dist / 200, N = this.pista.N
     const cena = {
       dist: foco.dist, x: foco.x, y: foco.y || 0, vel: foco.v, dt, carros, manchas: this.manchas, nitro: c && c.nitroT > 0,
-      escondido: (o) => { const vo = o.seg < seg % N - 1 ? volta + 1 : volta; return (this.pego.get(o.i) ?? -1) >= leva(o, vo, this.voltas) || (o.tipo === 'palete' && this.palQ.get(o.i) === vo) },
+      escondido: (o) => { const vo = o.seg < seg % N - 1 ? volta + 1 : volta; return this.sumiu(o, vo) || (o.tipo === 'palete' && this.palQ.get(o.i) === vo) },
     }
     tl.desenhar(cena)
     if (inp.pulso.retro) { Corrida.retro = !Corrida.retro; som.fx('clique') }

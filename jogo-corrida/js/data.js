@@ -86,10 +86,10 @@ export const NOMES_BOT = Object.keys(RIVAIS)
 //   espera = quanto tiram o pé quando abrem de você; larga = chance de acertar a largada; verba = dinheiro com que começam, junta = quanto ganham pela carreira (1 = igual a você); preparo = acerto do carro na velocidade final
 export const DIFICULDADES = [
   { id: 'facil', nome: 'Fácil', mul: 0.96, freia: 1.05, nitro: 0.004, hab: [0.4, 0.7], busca: 0.4, espera: 0.04, larga: 0, verba: 0.7, junta: 0.6 },
-  { id: 'normal', nome: 'Normal', mul: 1, freia: 1.1, nitro: 0.018, hab: [0.6, 0.9], busca: 0.8, espera: 0.02, larga: 0.25, verba: 1.4, junta: 1.2, preparo: 1.014 },
-  { id: 'dificil', nome: 'Difícil', mul: 1.03, freia: 1.12, nitro: 0.03, hab: [0.85, 1], busca: 1, espera: 0, larga: 0.5, verba: 2, junta: 1.25, preparo: 1.015 },
+  { id: 'normal', nome: 'Normal', mul: 1, freia: 1.1, nitro: 0.018, hab: [0.6, 0.9], busca: 0.8, espera: 0.02, larga: 0.25, verba: 1.4, junta: 1.2 },
+  { id: 'dificil', nome: 'Difícil', mul: 1.03, freia: 1.12, nitro: 0.03, hab: [0.85, 1], busca: 1, espera: 0, larga: 0.5, verba: 2, junta: 1.25, preparo: 1.003 },
   // liberado para quem termina a carreira: os rivais têm bem mais dinheiro que você e o carro mais acertado
-  { id: 'supremo', nome: 'Supremo', mul: 1.03, freia: 1.15, nitro: 0.05, hab: [1, 1.1], busca: 1, espera: 0, larga: 0.8, verba: 2.8, junta: 1.5, preparo: 1.02 },
+  { id: 'supremo', nome: 'Supremo', mul: 1.03, freia: 1.15, nitro: 0.05, hab: [1, 1.1], busca: 1, espera: 0, larga: 0.8, verba: 2.3, junta: 1.2, preparo: 1.01 },
 ]
 export const niveis = (livre, atual) => DIFICULDADES.filter((d) => d.id !== 'supremo' || livre || atual === d.id)
 // O Supremo abre para quem passou por todos os países no Difícil. `duro` marca em quais isso já aconteceu.
