@@ -4,11 +4,11 @@ import { SEG, ROAD } from './tracks.js'
 import { mod } from './physics.js'
 import { sprite, spriteCarro, canos, fogo, tela, tom, FOGO_W, FOGO_H, FOGO_N, CARRO_W, CARRO_H, FUNDO_W, FUNDO_H } from './sprites.js'
 
-import { figura, carroVivo, visual, canoReal, freioReal, REAL_W, REAL_H, PE } from './carros.js'
+import { Garagem, visual, canoReal, freioReal, REAL_W, REAL_H, PE } from './carros.js'
 
 const VISAO = 170, CAM_H = 1050, CAM_D = 0.84, FRENTE = 1120, CARRO_MUNDO = 470 * 1.32
 const PNEU = (38 / CARRO_W) * CARRO_MUNDO / ROAD, LARG_PNEU = PNEU * 0.15
-const NIVEL = [[3, true], [2.5, true], [2, true], [2, false], [1.5, false]] // [pontos desenhados para cada ponto do jogo (3 é a nitidez da tela do iPhone), carro animado quadro a quadro]
+const NIVEL = [2.5, 2, 1.6, 1.25] // pontos desenhados para cada ponto do jogo; os carros são sempre feitos na resolução cheia
 const lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 const cor = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
 const mist = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
@@ -139,14 +139,17 @@ void main(){
 
 const FS_CLARO = CAB + `uniform sampler2D uC; uniform float uCorte; void main(){ vec3 s=vec3(0); vec2 e=1./vec2(textureSize(uC,0)); for(int i=0;i<4;i++){ vec3 c=min(texture(uC,uv+(vec2(i&1,i>>1)*2.-1.)*e).rgb,vec3(4)); float m=max(c.r,max(c.g,c.b)); s+=c*smoothstep(uCorte,uCorte+.5,m); } o=vec4(s*.25,1); }`
 const FS_BORRA = CAB + `uniform sampler2D uC; uniform vec2 uD; void main(){ vec3 s=texture(uC,uv).rgb*.227; s+=(texture(uC,uv+uD*1.385).rgb+texture(uC,uv-uD*1.385).rgb)*.316; s+=(texture(uC,uv+uD*3.231).rgb+texture(uC,uv-uD*3.231).rgb)*.0703; o=vec4(s,1); }`
-const FS_FILME = CAB + `uniform sampler2D uC,uB1,uB2; uniform vec2 uSol,uFoco; uniform vec4 uFa; uniform float uForca,uNitro,uPoeira; uniform vec3 uCorSol;
+// raios de sol, calculados pequenos e só ampliados no fim
+const FS_RAIO = CAB + `uniform sampler2D uC; uniform vec2 uSol; void main(){ float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))); vec2 s=vec2(uSol.x/uR.x,1.-uSol.y/uR.y), dd=(s-uv)/14., q=uv+dd*j; vec3 r=vec3(0); float pe=1.; for(int i=0;i<14;i++){ r+=texture(uC,q).rgb*pe; q+=dd; pe*=.922; } o=vec4(r/14.,1); }`
+const FS_FILME = CAB + `uniform sampler2D uC,uB1,uB2,uRaio; uniform float uOleo; uniform vec2 uSol,uFoco; uniform vec4 uFa; uniform float uForca,uNitro,uPoeira; uniform vec3 uCorSol;
 float cone(vec2 p,vec2 a,vec2 b,float w0,float w1){ vec2 d=b-a; float t=dot(p-a,d)/dot(d,d); if(t<0.||t>1.) return 0.; float x=abs(d.x*(p.y-a.y)-d.y*(p.x-a.x))/length(d); return smoothstep(1.,.15,x/mix(w0,w1,t))*pow(1.-t,1.4)*smoothstep(0.,.06,t); }
 void main(){ vec2 p=vec2(uv.x,1.-uv.y)*uR; vec2 f=vec2(uFoco.x,1.-uFoco.y), v=uv-f; float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));
   vec2 dc=(p-vec2(uCar.x,uCar.y-uCar.z*.26))/(uCar.z*vec2(.72,.52)); float livre=smoothstep(.8,1.5,length(dc)); float forte=smoothstep(.10,.75,length(v*vec2(1.,1.25)))*livre*uVel*(.045+uNitro*.075);
-  vec3 c=vec3(0); for(int i=0;i<8;i++){ float k=(float(i)+j)/8.; vec2 q=uv-v*forte*k; c+=vec3(texture(uC,q-v*uNitro*.006*livre).r,texture(uC,q).g,texture(uC,q+v*uNitro*.006*livre).b); } c/=8.;
-  { vec2 e=1./vec2(textureSize(uC,0)); vec3 m=(texture(uC,uv+vec2(e.x,0)).rgb+texture(uC,uv-vec2(e.x,0)).rgb+texture(uC,uv+vec2(0,e.y)).rgb+texture(uC,uv-vec2(0,e.y)).rgb)*.25; c+=clamp(c-m,-.12,.12)*.7*(1.-smoothstep(.002,.012,forte)); }
+  vec3 c=texture(uC,uv).rgb; if(uOleo>.02){ for(int i=0;i<10;i++){ float k=float(i)+j, a=k*2.4; c+=texture(uC,uv+vec2(cos(a)*uR.y/uR.x,sin(a))*sqrt(k/10.)*uOleo*.030).rgb; } c/=11.; } // óleo na tela: tudo borrado
+  else if(forte>.0012){ for(int i=1;i<6;i++){ c+=texture(uC,uv-v*forte*(float(i)-.5+j)/6.).rgb; } c/=6.; if(uNitro>.02){ vec2 q=uv-v*forte*.5, d=v*uNitro*.006*livre; c.r=mix(c.r,texture(uC,q-d).r,.6); c.b=mix(c.b,texture(uC,q+d).b,.6); } }
+  else  { vec2 e=1./vec2(textureSize(uC,0)); vec3 m=(texture(uC,uv+vec2(e.x,0)).rgb+texture(uC,uv-vec2(e.x,0)).rgb+texture(uC,uv+vec2(0,e.y)).rgb+texture(uC,uv-vec2(0,e.y)).rgb)*.25; c+=clamp(c-m,-.12,.12)*.7; }
   c+=texture(uB1,uv).rgb*.34+texture(uB2,uv).rgb*.42;
-  if(uForca>.02){ vec2 s=vec2(uSol.x/uR.x,1.-uSol.y/uR.y), q=uv, dd=(s-uv)/18.; vec3 r=vec3(0); float pe=1.; q+=dd*j; for(int i=0;i<18;i++){ r+=texture(uB1,q).rgb*pe; q+=dd; pe*=.94; } c+=r/18.*uForca*.55*uCorSol; }
+  if(uForca>.02) c+=texture(uRaio,uv).rgb*uForca*.55*uCorSol;
   if(uNoite>.02){ float po=.55+.9*(texture(uRuido,p/260.+vec2(uT*.05,-uT*.12)).b*.6+texture(uRuido,p/90.+vec2(-uT*.09,uT*.2)).b*.4-.3); vec2 b=uFa.xy; float w=uCar.z; float cn=0.; for(int i=0;i<2;i++){ float s=float(i)*2.-1.; cn+=smoothstep(.9,1.35,length(dc))*cone(p,vec2(uCar.x+s*w*.27,uCar.y-w*.24),b+vec2(s*w*.20,0),w*.07,w*.62); } c+=vec3(1.,.90,.70)*cn*po*uNoite*(.30-uPoeira*.06); }
   // filme: contraste em S, sombras frias, luzes quentes, bordas escuras e um grão bem leve
   c=max(c,0.); vec3 h=max(c-.72,0.); c=min(c,.72)+.28*(1.-exp(-h/.28)); c=mix(c,c*c*(3.-2.*c),.42); float y=lum(c); c=mix(vec3(y),c,1.24); c=mix(c*vec3(.94,.99,1.08),c*vec3(1.045,1.,.95),smoothstep(.15,.75,y));
@@ -170,13 +173,13 @@ export class Luz {
     this.T = T; this.liga = false; this.cv = document.createElement('canvas'); this.cv.id = 'luz'; this.cv.hidden = true; T.cv.before(this.cv)
     const gl = this.gl = this.cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!gl) return
     this.hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); gl.getExtension('OES_texture_float_linear'); this.an = gl.getExtension('EXT_texture_filter_anisotropic')
-    try { this.P = { fundo: this.prog(VS_TELA, FS_FUNDO), q: this.prog(VS_Q, FS_Q), claro: this.prog(VS_TELA, FS_CLARO), borra: this.prog(VS_TELA, FS_BORRA), filme: this.prog(VS_TELA, FS_FILME), copia: this.prog(VS_TELA, FS_COPIA) } } catch (e) { console.warn('luz', e); return }
+    try { this.P = { fundo: this.prog(VS_TELA, FS_FUNDO), q: this.prog(VS_Q, FS_Q), claro: this.prog(VS_TELA, FS_CLARO), borra: this.prog(VS_TELA, FS_BORRA), filme: this.prog(VS_TELA, FS_FILME), raio: this.prog(VS_TELA, FS_RAIO), copia: this.prog(VS_TELA, FS_COPIA) } } catch (e) { console.warn('luz', e); return }
     this.tx = new Map(); this.ruido = this.textura(null, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, ruido()); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); if (this.an) gl.texParameterf(gl.TEXTURE_2D, this.an.TEXTURE_MAX_ANISOTROPY_EXT, 8)
     this.linhas = gl.createTexture(); this.buf = gl.createBuffer(); this.idx = gl.createBuffer(); this.vao = gl.createVertexArray(); this.vazio = gl.createVertexArray(); this.MAX = 3000; this.dados = new Float32Array(this.MAX * 48)
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, this.dados.byteLength, gl.DYNAMIC_DRAW); [[2, 0], [2, 8], [4, 16], [4, 32]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 48, o) })
     const ix = new Uint16Array(this.MAX * 6); for (let i = 0; i < this.MAX; i++) ix.set([0, 1, 2, 0, 2, 3].map((k) => k + i * 4), i * 6); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); gl.bindVertexArray(null)
     this.bola = macio(); this.po = macio(64, 0.9); this.cheio = tela(2, 2); { const g = this.cheio.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 2, 2) } this.disco = tela(64, 64); { const g = this.disco.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 31, 0, 7); g.fill() }
-    visual.solta = (im) => { const t = this.tx.get(im); if (t) { gl.deleteTexture(t); this.tx.delete(im) } }; this.flocos = Array.from({ length: 130 }, () => [Math.random(), Math.random(), Math.random()]); this.quadros = this.soma = 0; this.q = { vezes: 0 }; this.nivel(0); this.euIm = { width: 1, height: 1, liso: true }; this.ok = true
+    this.gar = new Garagem(gl); this.letras = new Map(); this.flocos = Array.from({ length: 130 }, () => [Math.random(), Math.random(), Math.random()]); this.quadros = this.soma = 0; this.q = { vezes: 0 }; this.nivel(0); this.ok = true
   }
   prog(vs, fs) {
     const gl = this.gl, p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h) }
@@ -191,24 +194,26 @@ export class Luz {
     const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); const w = repete ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
     if (im) { gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D) } return t
   }
-  tex(im) { let t = this.tx.get(im); if (!t) { if (this.tx.size > 500) this.limpa(); this.tx.set(im, t = this.textura(im)); if (im === this.bola || im === this.po || im === this.disco || im.liso) this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER, this.gl.LINEAR) } return t }
+  tex(im) { if (im.naPlaca) return im.naPlaca; let t = this.tx.get(im); if (!t) { if (this.tx.size > 500) this.limpa(); this.tx.set(im, t = this.textura(im)); if (im === this.bola || im === this.po || im === this.disco || im.liso) this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER, this.gl.LINEAR) } return t }
   limpa() { for (const t of this.tx.values()) this.gl.deleteTexture(t); this.tx.clear() }
   alvo(w, h, hdr, mip) {
     const gl = this.gl, t = gl.createTexture(), f = gl.createFramebuffer(); w = Math.max(2, Math.round(w)); h = Math.max(2, Math.round(h)); gl.bindTexture(gl.TEXTURE_2D, t); hdr && this.hdr ? gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null) : gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_NEAREST : gl.LINEAR); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w, h }
   }
   ajustar() {
-    const { W, H } = this.T, rev = this.rev, e = rev ? 2.5 : Math.min(this.esc, Math.max(1.5, ((devicePixelRatio || 1) * (innerHeight || H)) / H)); if (this.lados === W + 'x' + H + 'x' + e) return; this.lados = W + 'x' + H + 'x' + e
+    const { W, H } = this.T, rev = this.rev, e = rev ? 2.5 : Math.min(this.esc, Math.max(1.25, ((devicePixelRatio || 1) * (innerHeight || H)) / H)); if (this.lados === W + 'x' + H + 'x' + e) return; this.lados = W + 'x' + H + 'x' + e
     for (const a of Object.values(this.A || {})) { this.gl.deleteTexture(a.t); this.gl.deleteFramebuffer(a.f) }
     const w = Math.round(W * e), h = Math.round(H * e); if (!rev) { this.cv.width = w; this.cv.height = h; this.vidro = null }
-    this.A = { cena: this.alvo(w, h, 1), chao: this.alvo(W * Math.min(e, 2), H * Math.min(e, 2)), reflexo: this.alvo(W, H, 0, 1), luz: this.alvo(W / 2, H / 2, 1), b1: this.alvo(W / 2, H / 2, 1), b1b: this.alvo(W / 2, H / 2, 1), b2: this.alvo(W / 6, H / 6, 1), b2b: this.alvo(W / 6, H / 6, 1), ...(rev && { fim: this.alvo(w, h) }) }
+    this.A = { cena: this.alvo(w, h, 1), chao: this.alvo(W * Math.min(e, 2), H * Math.min(e, 2)), reflexo: this.alvo(W, H, 0, 1), luz: this.alvo(W / 2, H / 2, 1), b1: this.alvo(W / 2, H / 2, 1), b1b: this.alvo(W / 2, H / 2, 1), raio: this.alvo(W / 2, H / 2, 1), b2: this.alvo(W / 6, H / 6, 1), b2b: this.alvo(W / 6, H / 6, 1), ...(rev && { fim: this.alvo(w, h) }) }
     this.lin = new Float32Array(h * 4); const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.linhas); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, h, 1, 0, gl.RGBA, gl.FLOAT, this.lin); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST)
   }
-  mostra(v) { this.liga = !!v && !!this.ok; visual.real = this.liga; this.cv.hidden = !this.liga; this.T.cv.classList.toggle('sobre', this.liga); this.T.medida(this.liga ? 2.5 : 1) }
+  mostra(v) { this.liga = !!v && !!this.ok; visual.real = this.liga; this.cv.hidden = !this.liga; this.T.cv.classList.toggle('sobre', this.liga) }
   pista(p) {
-    this.p = p; this.limpa(); this.fundos = this.T.fundos.slice(0, 2).map((f) => { const t = this.textura(f, true); this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_T, this.gl.CLAMP_TO_EDGE); this.tx.set(f, t); return t })
+    this.p = p; this.limpa(); this.gar.limpa(); this.q.vezes = 0; this.fundos = this.T.fundos.slice(0, 2).map((f) => { const t = this.textura(f, true); this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_T, this.gl.CLAMP_TO_EDGE); this.tx.set(f, t); return t })
     const a = { ...padrao(p.def), ...AMB[p.def.id] }, pr = (o) => ({ ceu: o.ceu.map(cor).flat(), nevoa: cor(o.nevoa), corSol: cor(o.corSol), sol: o.sol, amb: o.amb, noite: o.noite || 0, forca: o.forca, aurora: o.aurora || 0 }); this.amb = a; this.de = pr(a); this.ate = a.ate ? pr({ ...a, ...a.ate }) : this.de
     { const c = a.ceu.map(cor), cl = (q, f, m = 0) => q.map((x) => x * f + m), dir = [(a.sol[0] - 0.5) * 1.7, 0.50, 0.80], l = Math.hypot(...dir); visual.amb = { id: '@' + p.idx, ar: [...cl(mist(c[0], c[1], 0.25), 0.85, 0.06), ...cl(c[2], 1.02, 0.06), ...cl(cor(p.def.cor.chao[0]), 0.34, 0.04)], sol: [...dir.map((x) => x / l), a.forca], cs: cor(a.corSol) } }
+    // tudo que aparece na pista vai para a placa de vídeo agora, e não no meio da corrida
+    { const ja = new Set(), leva = (tipo, x) => { const k = tipo + '/' + x; if (ja.has(k)) return; ja.add(k); const s = sprite(tipo, x); if (s?.img) this.tex(s.img) }; leva('largada'); for (const l of p.cena) for (const q of l) leva(q.tipo, q.v); for (const l of p.porSeg) for (const o of l) if (!/turbo|oleo|gelo|poca|rampa/.test(o.tipo)) leva(o.tipo); for (const im of [this.bola, this.po, this.cheio, this.disco]) this.tex(im); for (let i = 0; i < FOGO_N; i++) this.tex(fogo(i)) }
     // lagos: trechos quase retos, com a margem livre de cenário
     this.lagos = []; if (a.lago) for (let s = 60; s < p.N - 190; s += 10) { let c = 0; for (let k = 0; k < 150; k += 5) c = Math.max(c, Math.abs(p.curva[s + k])); if (c < 3.3 && !p.cena.slice(s, s + 150).some((l) => l.some((q) => q.x === 0))) { const lado = this.lagos.length & 1 ? -1 : 1; this.lagos.push([s * SEG, (s + 150) * SEG, lado]); for (let k = 0; k < 150; k++) p.cena[s + k] = p.cena[s + k].filter((q) => q.x * lado < 1.75); s += 330 } }
   }
@@ -219,7 +224,7 @@ export class Luz {
     const gl = this.gl, D = this.dados, n = Math.min(L.length, this.MAX); gl.bindFramebuffer(gl.FRAMEBUFFER, alvo.f); gl.viewport(0, 0, alvo.w, alvo.h); if (limpa) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT) } if (!n) return
     for (let i = 0, o = 0; i < n; i++) { const q = L[i], c = q[17], d = q[18]; for (let k = 0; k < 4; k++) { for (let j = 0; j < 4; j++) D[o++] = q[1 + k * 4 + j]; for (let j = 0; j < 4; j++) D[o++] = c[j]; for (let j = 0; j < 4; j++) D[o++] = d[j] } }
     const lote = []; for (let i = 0; i < n; i++) { const t = this.tex(L[i][0]); if (lote.length && lote.at(-1)[0] === t) lote.at(-1)[2]++; else lote.push([t, i, 1]) }
-    gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, this.dados.byteLength, gl.DYNAMIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * 48); gl.enable(gl.BLEND); modo === 1 ? gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR) : gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, D, gl.STREAM_DRAW, 0, n * 48); gl.enable(gl.BLEND); modo === 1 ? gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR) : gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
     this.usa(this.P.q, { uModo: modo, uTex: lote[0][0], uR: modo === 1 ? [alvo.w, alvo.h] : this.com.uR, ...vals }); if (modo === 1) gl.uniform2fv(this.P.q.u.uR.l, this.com.uR)
     gl.activeTexture(gl.TEXTURE0 + this.unTex); for (const [t, i, q] of lote) { gl.bindTexture(gl.TEXTURE_2D, t); gl.drawElements(gl.TRIANGLES, q * 6, gl.UNSIGNED_SHORT, i * 12) } gl.disable(gl.BLEND)
   }
@@ -236,7 +241,7 @@ export class Luz {
     else if (q.fase === 'sonda') { if (m > q.antes * 0.88) trava(0, q.antes); else if (lento) trava(fim, m); else { q.fase = 'sobe'; this.nivel(fim - 1) } }
     else if (lento) trava(this.n + 1, 0.0225); else if (this.n) this.nivel(this.n - 1); else trava(0, m)
   }
-  nivel(n) { this.n = n; [this.esc, this.anima] = NIVEL[n] }
+  nivel(n) { this.n = n; this.esc = NIVEL[n] }
   // ---- retrovisor: a mesma pista, com a mesma luz, percorrida ao contrário ----
   troca(o) { for (const k of ['T', 'A', 'lin', 'linhas', 'lados', 'lagos', 'p', 'ni']) [this[k], o[k]] = [o[k], this[k]] }
   espelho(cv, v) {
@@ -258,7 +263,8 @@ export class Luz {
   }
   desenhar(v) {
     const T = this.T, { W, H, p, hor } = T, N = p.N, L = p.L, d = p.def, gl = this.gl; if (this.p !== p) this.pista(p); this.ajustar(); T.t += v.dt; const t = T.t
-    if (!this.rev) this.medir(v)
+    if (!this.rev) { this.medir(v); this.gar.quadro() }
+    const V = this.rev ? 80 : VISAO // no retrovisor, o longe nem aparece
     const q0 = lim(v.prog ?? 0), hora = q0 * q0 * (3 - 2 * q0), A = this.de, B = this.ate, m = (k) => (typeof A[k] === 'number' ? A[k] + (B[k] - A[k]) * hora : mist(A[k], B[k], hora)), noite = m('noite'), forca = m('forca') * (this.rev ? 0.3 : 1), nev = d.neblina
     T.treme = Math.max(0, T.treme - v.dt * 3); const tx = T.treme > 0 ? (Math.random() - 0.5) * T.treme * 9 : 0, ty = T.treme > 0 ? (Math.random() - 0.5) * T.treme * 9 : 0
     const camZ = v.dist - FRENTE, base = Math.floor(camZ / SEG), frac = camZ / SEG - base, altEm = (z) => { const s = Math.floor(z / SEG), f = z / SEG - s, a = p.alt[mod(s, N)]; return a + (p.alt[mod(s + 1, N)] - a) * f }
@@ -266,9 +272,9 @@ export class Luz {
     T.par[0] += p.curva[sCar] * v.vel * v.dt * 0.0021; T.par[1] += p.curva[sCar] * v.vel * v.dt * 0.004
     // projeção, com a mesma câmera do desenho clássico
     const { sx, sy, sw, corte, cx, cy } = T; let ax = 0, dx = -p.curva[mod(base, N)] * frac
-    for (let n = 0; n <= VISAO + 1; n++) { const s = mod(base + n, N), z = Math.max(60, (base + n) * SEG - camZ), k = CAM_D / z; cx[n] = ax; cy[n] = p.alt[s]; sx[n] = W / 2 + (ax - camX) * k * T.ex + tx; sy[n] = hor + (camY - p.alt[s]) * k * T.ey + ty; sw[n] = ROAD * k * T.ex; ax += dx; dx += p.curva[s] }
+    for (let n = 0; n <= V + 1; n++) { const s = mod(base + n, N), z = Math.max(60, (base + n) * SEG - camZ), k = CAM_D / z; cx[n] = ax; cy[n] = p.alt[s]; sx[n] = W / 2 + (ax - camX) * k * T.ex + tx; sy[n] = hor + (camY - p.alt[s]) * k * T.ey + ty; sw[n] = ROAD * k * T.ex; ax += dx; dx += p.curva[s] }
     const F = this.lin, nl = F.length / 4; F.fill(0); let maxY = H
-    for (let n = 0; n < VISAO; n++) {
+    for (let n = 0; n < V; n++) {
       corte[n] = maxY; const y1 = sy[n], y2 = sy[n + 1]; if (y2 >= maxY || y2 >= y1) continue
       const z1 = Math.max(60, (base + n) * SEG - camZ), z2 = z1 + SEG, a = Math.max(0, Math.ceil((y2 / H) * nl - 0.5)), b = Math.min(nl - 1, Math.floor((Math.min(maxY, y1) / H) * nl))
       for (let r = a; r <= b; r++) { const f = lim((y1 - ((r + 0.5) / nl) * H) / (y1 - y2)), z = 1 / (1 / z1 + (1 / z2 - 1 / z1) * f), g = (z - z1) / SEG; F[r * 4] = mod((base + n + g) * SEG, L); F[r * 4 + 1] = sx[n] + (sx[n + 1] - sx[n]) * f; F[r * 4 + 2] = sw[n] + (sw[n + 1] - sw[n]) * f; F[r * 4 + 3] = n + g }
@@ -276,14 +282,14 @@ export class Luz {
     }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.linhas); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nl, 1, gl.RGBA, gl.FLOAT, F)
     const sol = m('sol'), SX = this.rev ? -W * 0.5 : W * sol[0], SY = hor * sol[1] - oy * 0.5, dirS = Math.hypot(SX - W / 2, hor * 0.7), uDir = [(SX - W / 2) / dirS || 0.5, -0.75]
-    const chao = [], reflexo = [], luzes = [], cena = [], molha = this.amb.molha, espelha = molha > 0.15 || this.lagos.length
+    const chao = [], reflexo = [], luzes = [], cena = [], molha = this.amb.molha, espelha = !this.rev && (molha > 0.15 || this.lagos.length)
     // onde um ponto do mundo (lado x em meias pistas, distância z da câmera) cai na tela
-    const ponto = (x, z) => { const i = lim(z / SEG + frac, 0, VISAO), n = Math.min(VISAO - 1, i | 0), f = i - n, k = CAM_D / Math.max(60, z); return [W / 2 + (cx[n] + (cx[n + 1] - cx[n]) * f + x * ROAD - camX) * k * T.ex + tx, hor + (camY - cy[n] - (cy[n + 1] - cy[n]) * f) * k * T.ey + ty, k] }
+    const ponto = (x, z) => { const i = lim(z / SEG + frac, 0, V), n = Math.min(V - 1, i | 0), f = i - n, k = CAM_D / Math.max(60, z); return [W / 2 + (cx[n] + (cx[n + 1] - cx[n]) * f + x * ROAD - camX) * k * T.ex + tx, hor + (camY - cy[n] - (cy[n + 1] - cy[n]) * f) * k * T.ey + ty, k] }
     const farol = (x, z) => { if (this.rev) return 0; const dz = z - FRENTE; if (dz < 100) return 0; const q = ((x - v.x) * ROAD) / (420 + dz * 0.26); return Math.exp(-q * q) * Math.exp(-Math.max(0, dz - 2500) / 7000) }
     // sombra: o contorno do objeto deitado no chão, para o lado oposto ao sol
     const lx = -Math.sign(SX - W / 2) * (0.9 + 0.7 * forca), lz = 0.42, fs = (1 - noite) * (0.35 + 0.6 * forca)
     const sombra = (im, x, z, w, alt, n, pe = 0) => {
-      const f = lim((VISAO - n) / 40) * fs; if (f < 0.03) return
+      if (this.rev) return; const f = lim((VISAO - n) / 40) * fs; if (f < 0.03) return
       const cp = Math.min(1, (z - 340) / (alt * lz)), l = Math.hypot(lx, lz), px = (lz / l) * w * 0.55, pz = (lx / l) * w * 0.55, dx = alt * cp * lx, dz = alt * cp * lz; if (cp <= 0.05) return
       const q = [[-px + dx, -pz - dz], [px + dx, pz - dz], [px, pz], [-px, -pz]].map(([a, b]) => [ponto(x + a / ROAD, Math.max(300, z + b)), z + b]), xs = q.map((c) => c[0][0]), zs = q.map((c) => c[1]); if (Math.max(...xs) < 0 || Math.min(...xs) > W) return
       const c = q.flatMap((e) => [e[0][0], e[0][1]]); this.poe(chao, im, ...c, [f, 0, 0, 1], [Math.min(...zs) / SEG + frac, Math.max(...zs) / SEG + frac, 1.6, 0], 0, (1 - cp) * (1 - pe), 1, 1 - pe)
@@ -292,7 +298,7 @@ export class Luz {
     const ruaLuz = (x, y, rx, ry, c, f) => this.caixa(luzes, this.bola, x - rx, y - ry, rx * 2, ry * 2, [...c, f], [1, 0, 0, 0])
     // marcas de pneu
     for (let n = 0; n < 70; n++) { const rs = T.riscos.get(mod(base + n, N)); if (!rs || sy[n + 1] >= corte[n] || sw[n] * LARG_PNEU < 0.3) continue; for (const [a, b] of rs) for (const s of [-PNEU, PNEU]) { const e = Math.max(LARG_PNEU, 0.6 / sw[n]); this.poe(chao, this.cheio, sx[n + 1] + sw[n + 1] * (b + s - e), sy[n + 1], sx[n + 1] + sw[n + 1] * (b + s + e), sy[n + 1], sx[n] + sw[n] * (a + s + e), sy[n], sx[n] + sw[n] * (a + s - e), sy[n], [0, 1, 0, 0.8], [n, n + 1, 0, 0]) } }
-    const porSeg = new Map(), perto = (z) => v.dist + (mod(z - v.dist + L / 2, L) - L / 2), guarda = (z, x, obj) => { const n = Math.floor((z - camZ) / SEG); if (n >= 1 && n < VISAO) { if (!porSeg.has(n)) porSeg.set(n, []); porSeg.get(n).push({ d: z, x, obj }) } }
+    const porSeg = new Map(), perto = (z) => v.dist + (mod(z - v.dist + L / 2, L) - L / 2), guarda = (z, x, obj) => { const n = Math.floor((z - camZ) / SEG); if (n >= 1 && n < V) { if (!porSeg.has(n)) porSeg.set(n, []); porSeg.get(n).push({ d: z, x, obj }) } }
     for (const k of v.carros) guarda(perto(k.dist), k.x, k); for (const k of v.manchas || []) guarda(perto(k.dist), k.x, { mancha: 1 })
     const nomes = []
     const cola = (im, wm, x, y, k, n, claro, fl, rel, al = 1, pe = 0) => { y += pe
@@ -300,8 +306,8 @@ export class Luz {
       const r = 1 - some / h; this.caixa(cena, im, x - w / 2, y - h, w, h * r, [1, 1, 1, al], [claro, fl, rel, 0], r); if (espelha && y - h < H && !some) this.poe(reflexo, im, x - w / 2, y + h - 2 * pe, x + w / 2, y + h - 2 * pe, x + w / 2, y - 2 * pe, x - w / 2, y - 2 * pe, [1, 1, 1, al], [claro, fl, 0, 0]); return w
     }
     const TIPO_LUZ = { poste: [1, 0.85, 0.55], lampiao: [1, 0.75, 0.42], neon: [0.35, 0.9, 1], cafe: [1, 0.7, 0.4], quiosque: [1, 0.75, 0.45], predio: [0.9, 0.35, 0.9], placa: [0.5, 0.6, 0.8] }
-    for (let n = VISAO - 1; n >= 1; n--) {
-      const s = mod(base + n, N), z = (base + n) * SEG - camZ, k = CAM_D / Math.max(60, z), claro = Math.exp(-((n / VISAO) ** 2) * nev), alfa = lim((VISAO - n) / 12), X0 = sx[n], Y0 = sy[n]
+    for (let n = V - 1; n >= 1; n--) {
+      const s = mod(base + n, N), z = (base + n) * SEG - camZ, k = CAM_D / Math.max(60, z), claro = Math.exp(-((n / VISAO) ** 2) * nev), alfa = lim((V - n) / 12), X0 = sx[n], Y0 = sy[n]
       if (s === 1) cola(sprite('largada').img, sprite('largada').w, X0, Y0, k, n, claro, farol(0, z), 0.4, alfa)
       for (const q of p.cena[s]) {
         const sp = sprite(q.tipo, q.v), x = X0 + sw[n] * q.x, w = cola(sp.img, sp.w, x, Y0, k, n, claro, farol(q.x, z), 1, alfa); if (n < 90 && Math.abs(q.x) < 7 && q.x) sombra(sp.img, q.x, z, sp.w, (sp.w * sp.img.height) / sp.img.width, n)
@@ -326,20 +332,20 @@ export class Luz {
     const foco = ponto(v.x * 0.5, 14000), fa = ponto(v.x, 7800)
     let lago = [0, 0, 0, 0]; const aqui = mod(v.dist, L); for (const l of this.lagos) if (aqui < l[1] + 500 && aqui > l[0] - VISAO * SEG) lago = [...l, 1]
     const D = d.cor; this.com = { uR: [W, H], uT: t % 600, uHor: hor, uVel: this.rev ? 0 : lim(v.vel / 12500, 0, 1.25), uNoite: noite, uCar: this.rev ? [-999, 0, 60] : [T.euX ?? W / 2, T.euY ?? H, T.euW ?? 60], uRuido: this.ruido, uPista: this.linhas, uCeu: m('ceu'), uNevoa: m('nevoa'), uCorSol: m('corSol'), uSol: [SX, SY], uForca: forca, uAmb: m('amb'), uDir, uNeve: this.amb.tipo === 2 ? 1 : 0 }
-    const Q = this.A; this.joga(chao, Q.chao, 1, true); this.joga(luzes, Q.luz, 3, true); this.joga(reflexo, Q.reflexo, 2, true); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, Q.reflexo.t); gl.generateMipmap(gl.TEXTURE_2D)
+    const Q = this.A; this.joga(chao, Q.chao, 1, true); this.joga(luzes, Q.luz, 3, true); this.joga(reflexo, Q.reflexo, 2, true); if (reflexo.length) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, Q.reflexo.t); gl.generateMipmap(gl.TEXTURE_2D) }
     this.passe(this.P.fundo, Q.cena, { uCar: [T.euX ?? 0, T.euY ?? 0, this.rev ? 60 : v.x], uF0: this.fundos[0], uF1: this.fundos[1] || this.fundos[0], uChao: Q.chao.t, uReflexo: Q.reflexo.t, uLuz: Q.luz.t, uTerra: D.chao.map(cor).flat(), uAsf: D.asfalto.map(cor).flat(), uZeb: D.zebra.map(cor).flat(), uLinha: cor(D.linha), uPar: [mod(T.par[0], FUNDO_W), mod(T.par[1], FUNDO_W)], uFy: [hor - FUNDO_H + 6 - oy * 0.6 + ty, this.fundos[1] ? hor - FUNDO_H + 6 - oy + ty : 9999], uLago: lago, uMolha: molha, uNeb: nev, uTipo: this.amb.tipo, uAurora: m('aurora'), uL: L, uEx: T.ex })
     this.joga(cena, Q.cena, 0, false)
-    this.passe(this.P.claro, Q.b1, { uC: Q.cena.t, uCorte: this.hdr ? 0.92 : 0.8 }); const b = (a, c, x, y) => this.passe(this.P.borra, c, { uC: a.t, uD: [x / a.w, y / a.h] }); b(Q.b1, Q.b1b, 1, 0); b(Q.b1b, Q.b1, 0, 1); b(Q.b1, Q.b2, 1.4, 0); b(Q.b2, Q.b2b, 0, 1.2); b(Q.b2b, Q.b2, 1.2, 0)
-    this.passe(this.P.filme, this.rev ? Q.fim : null, { uNoite: this.rev ? 0 : noite, uC: Q.cena.t, uB1: Q.b1.t, uB2: Q.b2.t, uFoco: [foco[0] / W, foco[1] / H], uFa: [fa[0], fa[1] - H * 0.02, 0, 0], uNitro: (this.ni = (this.ni || 0) + ((v.nitro ? 1 : 0) - (this.ni || 0)) * Math.min(1, v.dt * 6)), uPoeira: /neve|neblina|chuva/.test(d.clima) ? 1 : 0.2 })
+    if (!this.rev) { this.passe(this.P.claro, Q.b1, { uC: Q.cena.t, uCorte: this.hdr ? 0.92 : 0.8 }); const b = (a, c, x, y) => this.passe(this.P.borra, c, { uC: a.t, uD: [x / a.w, y / a.h] }); b(Q.b1, Q.b1b, 1, 0); b(Q.b1b, Q.b1, 0, 1); b(Q.b1, Q.b2, 1.4, 0); b(Q.b2, Q.b2b, 0, 1.2); b(Q.b2b, Q.b2, 1.2, 0); if (forca > 0.02) this.passe(this.P.raio, Q.raio, { uC: Q.b1.t }) }
+    this.passe(this.P.filme, this.rev ? Q.fim : null, { uNoite: this.rev ? 0 : noite, uC: Q.cena.t, uB1: Q.b1.t, uB2: Q.b2.t, uRaio: Q.raio.t, uOleo: this.rev ? 0 : this.oleo || 0, uFoco: [foco[0] / W, foco[1] / H], uFa: [fa[0], fa[1] - H * 0.02, 0, 0], uNitro: (this.ni = (this.ni || 0) + ((v.nitro ? 1 : 0) - (this.ni || 0)) * Math.min(1, v.dt * 6)), uPoeira: /neve|neblina|chuva/.test(d.clima) ? 1 : 0.2 })
     if (this.rev) return; if (this.esp) this.cola2(this.esp)
-    // por cima, no canvas de sempre: nomes, emojis, chuva e confete
-    const g = T.g; g.setTransform(T.cv.width / W, 0, 0, T.cv.height / H, 0, 0); g.clearRect(0, 0, W, H); this.escreve(g, nomes); if (d.clima === 'chuva') T.tempo(v)
+    // por cima do acabamento: chuva, nomes e emojis
+    const cima = []; if (d.clima === 'chuva') this.chuva(cima, v, W, H); this.escreve(cima, nomes); if (cima.length) this.joga(cima, { f: null, w: this.cv.width, h: this.cv.height }, 0, false)
   }
 
   carro(o, xm, zz, x, y, k, n, C) {
     const T = this.T, tam = CARRO_MUNDO * (this.rev ? 1.2 : 1), w = tam * k * T.ex, h = (w * CARRO_H) / CARRO_W, { v, al } = C; if (w < 2 || x < -w || x > T.W + w || y > T.corte[n] + h) return
     const sobe = (o.y || 0) * k * T.ey, giro = (o.dir || 0) * 3, e = Math.round(giro) + (o.risca && Math.abs(giro) > 1.4 ? Math.sign(giro) : 0), passo = lim(e, -4, 4), dist = zz < 1700 ? 5 : zz < 2900 ? 9 : zz < 5200 ? 16 : 32, olha = -Math.atan(((xm - v.x * 0.86) * ROAD * 224) / (275 * Math.max(700, zz))) / 0.105, // de que lado e de que distância a câmera vê este carro
-      vira = giro + (o.risca && Math.abs(giro) > 1.4 ? Math.sign(giro) : 0) + olha, suave = o.eu ? lim(Math.round(vira * 2) / 2, -6, 6) : lim(Math.round(vira), -6, 6), solto = !!(o.y || o.fantasma), vivo = o.eu && !this.rev && this.anima && visual.real ? this.vivo(o, vira, dist, solto, v) : null, real = vivo ? [this.euIm, REAL_W / CARRO_W] : figura(o.look, suave, this.rev ? 0 : o.freio, o.dano, !!this.rev, o.eu || w > 130 ? 1 : 2, dist, solto), pe = real ? (PE * w) / CARRO_W : 0, im = real ? real[0] : spriteCarro(o.look, passo, o.freio, o.dano, false, o.vel > 1500 ? (T.t * 24 | 0) & 1 : 0), largo = tam * (real ? real[1] : 1)
+      vira = giro + (o.risca && Math.abs(giro) > 1.4 ? Math.sign(giro) : 0) + olha, suave = lim(Math.round(vira * 2) / 2, -6, 6), solto = !!(o.y || o.fantasma), vivo = o.eu && !this.rev ? this.vivo(o, vira, dist, solto, v) : null, foto = vivo || this.gar.rival(o, suave, !!this.rev, dist, solto, w, T.t), real = foto ? [foto, REAL_W / CARRO_W] : null, pe = real ? (PE * w) / CARRO_W : 0, im = real ? real[0] : spriteCarro(o.look, passo, o.freio, o.dano, false, o.vel > 1500 ? (T.t * 24 | 0) & 1 : 0), largo = tam * (real ? real[1] : 1)
     const B = y - sobe, pulo = o.y ? 0 : Math.sin(T.t * 42 + x) * (o.vel > 1500 && !vivo ? 0.45 : 0), luz = (dx, dy, r, ry, c, f) => this.caixa(C.cena, this.bola, x + dx * w - r, B + dy * h - ry, r * 2, ry * 2, [...c, f * al], [1, 0, -1, 1])
     if (!o.fantasma) { C.sombra(im, xm, zz, largo, 260, n, real ? PE / REAL_H : 0); if (!real || solto) { this.caixa(C.chao, this.bola, x - w * 0.5, y - h * 0.15, w, h * 0.26, [0, 0, 1, 1], [n - 4, n + 2, 0, 0]); this.caixa(C.chao, this.bola, x - w * 0.4, y - h * 0.1, w * 0.8, h * 0.17, [0, 0, 1, 1], [n - 4, n + 2, 0, 0]) } }
     if (o.look.neon) C.ruaLuz(x, y, w * 0.85, h * 0.34, cor(o.look.neon), 1.1)
@@ -368,8 +374,7 @@ export class Luz {
     const r = lim(vel / 11000), fora = Math.abs(o.dist !== undefined ? o.x : 0) > 1.02, tr = r * (fora ? 0.028 : 0.0045), alvo = [lim(S.giro * 0.017 * (0.4 + r), -0.085, 0.085) * (o.risca ? 1.25 : 1), S.ac * 0.017 + (o.nitro ? 0.022 : 0) - (o.freio && vel > 1500 ? 0.026 : 0), 0]
     if (S.ar > 0 && !o.y) S.v[2] -= 1.3; S.ar = o.y || 0
     for (let i = 0; i < 3; i++) { S.v[i] += ((alvo[i] - S.x[i]) * 170 - S.v[i] * 13) * dt; S.x[i] = lim(S.x[i] + S.v[i] * dt, -0.11, 0.11) }
-    const cv = carroVivo(o.look, S.giro, o.freio, o.dano, dist, solto, [S.x[0] + Math.sin(t * 31) * tr * 0.5, S.x[1] + Math.sin(t * 23 + 1) * tr * 0.4, S.x[2] + (Math.sin(t * 43) * 0.6 + Math.sin(t * 27) * 0.4) * tr, S.roda], 1 + (mod(v.dist, 1e6) / 760)); if (!cv) return null
-    const gl = this.gl; let q = this.tx.get(this.euIm); this.euIm.width = cv.width; this.euIm.height = cv.height; if (!q) this.tx.set(this.euIm, q = this.textura(null)); gl.bindTexture(gl.TEXTURE_2D, q); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); return cv
+    return this.gar.meu(o.look, S.giro, o.freio, o.dano || 0, dist, solto, [S.x[0] + Math.sin(t * 31) * tr * 0.5, S.x[1] + Math.sin(t * 23 + 1) * tr * 0.4, S.x[2] + (Math.sin(t * 43) * 0.6 + Math.sin(t * 27) * 0.4) * tr, S.roda], 1 + (mod(v.dist, 1e6) / 760))
   }
   rampa(L, x, y, k, n, amb) {
     const T = this.T, w = 430 * k * T.ex, h = 190 * k * T.ey, y2 = T.sy[Math.min(VISAO, n + 2)], u = [1, 0, -1, 0], c = (h) => [...cor(h).map((q, i) => q * amb[i]), 1]; this.caixa(L, this.cheio, x - w, y2 - h, w * 2, h, c('#6b3f14'), u)
@@ -383,11 +388,22 @@ export class Luz {
     for (const [i, f] of this.flocos.entries()) { const z = 0.25 + f[2]; f[1] += dt * (0.10 + 0.12 * f[2]) + (f[1] - hy) * dt * p * 1.5 * z; f[0] += (f[0] - hx) * dt * p * 1.7 * z + Math.sin(T.t + i) * dt * 0.02; if (f[1] > 1.05 || f[0] < -0.05 || f[0] > 1.05 || f[1] < -0.05) { f[0] = Math.random(); f[1] = Math.random() * 0.75 - 0.02 }
       const X = f[0] * W, Y = f[1] * H, r = 0.7 + f[2] * f[2] * 2.4, dx = (f[0] - hx) * p * 20 * z, dy = (f[1] - hy) * p * 13 * z + 0.5, c = k === 'neve' ? amb.map((q) => q * 0.9 + 0.25) : i % 3 ? [1.7, 0.7, 0.2] : [0.3, 0.26, 0.28], l = Math.hypot(dx, dy) || 1, nx = (-dy / l) * r, ny = (dx / l) * r, ex = (dx / l) * r, ey = (dy / l) * r; this.poe(L, this.bola, X - nx - ex, Y - ny - ey, X + nx - ex, Y + ny - ey, X + nx + dx + ex, Y + ny + dy + ey, X - nx + dx + ex, Y - ny + dy + ey, [...c, 0.75 - f[2] * 0.25], u) }
   }
-  escreve(g, l) {
+  chuva(L, v, W, H) {
+    const p = v.vel / 12000, hor = this.T.hor, u = [1, 0, -1, 0], c = [0.80, 0.89, 0.92, 0.5]
+    for (let i = 0; i < 70; i++) { const x = Math.random() * W, y = Math.random() * H, dx = ((x - W / 2) / W) * 22 * p + 1, dy = 10 + 8 * p; this.poe(L, this.cheio, x - 0.4, y, x + 0.4, y, x + dx + 0.4, y + dy, x + dx - 0.4, y + dy, c, u) }
+    for (let i = 0; i < 26; i++) this.caixa(L, this.cheio, Math.random() * W, hor + Math.random() * (H - hor), 2, 0.8, c, u)
+  }
+  // texto ou emoji vira imagem uma vez só e depois é colado
+  letra(k, w, h, fn) { let c = this.letras.get(k); if (!c) { if (this.letras.size > 60) this.letras.clear(); c = tela(Math.ceil(w), h); c.liso = true; fn(c.getContext('2d'), c.width, h); this.letras.set(k, c) } return c }
+  escreve(L, l) {
+    const u = [1, 0, -1, 0], cola = (c, x, y, h) => { const w = (c.width / c.height) * h; this.caixa(L, c, x - w / 2, y, w, h, [1, 1, 1, 1], u) }
     for (const [o, x, B, w, h, comNome] of l) {
-      if (o.emo && w > 8) { const q = Math.min(1, (performance.now() - o.emo.ini) / 180), t = Math.round(lim(w * 0.34, 14, 24) * (0.5 + q * 0.5 + Math.sin(q * Math.PI) * 0.25)), yb = Math.round(B - h - t * 0.72 - (o.nome && !o.eu && comNome && w > 13 ? 18 : 4)); g.fillStyle = '#14121f'; g.beginPath(); g.arc(x, yb, t * 0.78 + 1, 0, 7); g.fill(); g.fillStyle = '#f4f1e4'; g.beginPath(); g.arc(x, yb, t * 0.78, 0, 7); g.fill(); g.font = `${t}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(o.emo.e, Math.round(x), yb + Math.round(t * 0.08)); g.textBaseline = 'alphabetic' }
-      if (!o.nome || o.eu || !comNome || w <= 13) continue
-      const t = Math.max(10, Math.min(20, Math.round(w / 50) * 10)), y0 = Math.round(B - h - 3); g.font = `${t}px "Jersey 10"`; g.textAlign = 'center'; g.fillStyle = '#14121f'; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.fillText(o.nome, Math.round(x) + a, y0 + b); g.fillStyle = o.par ? '#ffc81f' : o.fantasma ? '#fff' : tom(o.look.c1, 0.55); g.fillText(o.nome, Math.round(x), y0)
+      const nome = o.nome && !o.eu && comNome && w > 13
+      if (o.emo && w > 8) { const q = Math.min(1, (performance.now() - o.emo.ini) / 180), t = lim(w * 0.34, 14, 24) * (0.5 + q * 0.5 + Math.sin(q * Math.PI) * 0.25), r = t * 0.82
+        cola(this.letra('e' + o.emo.e, 128, 128, (g) => { for (const [c, k] of [['#14121f', 63], ['#f4f1e4', 59]]) { g.fillStyle = c; g.beginPath(); g.arc(64, 64, k, 0, 7); g.fill() } g.font = '76px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(o.emo.e, 64, 70) }), x, B - h - t * 0.72 - (nome ? 18 : 4) - r, r * 2) }
+      if (!nome) continue
+      const t = Math.max(10, Math.min(20, Math.round(w / 50) * 10)), c = o.par ? '#ffc81f' : o.fantasma ? '#ffffff' : tom(o.look.c1, 0.55)
+      cola(this.letra('n' + o.nome + c, 40 + o.nome.length * 30, 72, (g, W) => { g.font = '56px "Jersey 10"'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = '#14121f'; g.strokeText(o.nome, W / 2, 54); g.fillStyle = c; g.fillText(o.nome, W / 2, 54) }), x, B - h - 3 - t * 0.96, t * 1.286)
     }
   }
 }
