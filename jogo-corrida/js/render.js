@@ -27,7 +27,7 @@ export class Tela {
     this.cv = canvas; this.g = canvas.getContext('2d')
     for (const k of ['sx', 'sy', 'sw', 'corte', 'cx', 'cy']) this[k] = new Float32Array(VISAO + 2)
     this.par = [0, 0]; this.pts = []; this.t = 0; this.treme = 0; this.ajustar()
-    addEventListener('resize', () => this.ajustar()); this.luz = new Luz(this); this.luz.mostra(!/classico/.test(localStorage.getItem('copa-nitro-visual')))
+    addEventListener('resize', () => this.ajustar()); this.luz = new Luz(this); this.luz.mostra(/classico|alto|leve/.exec(localStorage.getItem('copa-nitro-visual'))?.[0] || 'auto')
   }
   ajustar() {
     const w = innerWidth || 800, h = innerHeight || 450, a = w / h

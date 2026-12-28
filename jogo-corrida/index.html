@@ -139,8 +139,9 @@
 <dialog id="ajustes"><h2>Ajustes</h2>
   <label class="campo">Música <input type="range" id="vMus" min="0" max="1" step=".05"></label>
   <label class="campo">Efeitos <input type="range" id="vFx" min="0" max="1" step=".05"></label>
+  <div class="campo" id="cVisual" role="group" aria-label="Gráficos">Gráficos <div class="chips"><button class="chip" type="button" data-g="auto">Auto</button><button class="chip" type="button" data-g="alto">Alto</button><button class="chip" type="button" data-g="leve">Leve</button><button class="chip" type="button" data-g="classico">Pixel</button></div></div>
+  <p class="dica" id="gDica"></p>
   <label class="chk"><input type="checkbox" id="auto"> Acelerar sozinho</label>
-  <label class="chk" id="cVisual"><input type="checkbox" id="visual"> Visual novo (desligue se o celular ficar lento)</label>
   <button class="tx" type="button" id="bAjRecom" hidden>Recomeçar a carreira</button>
   <form method="dialog" class="linha"><button class="bt lis" value="sair" id="bAbandonar">Sair da sala</button><button class="bt pri">Fechar</button></form></dialog>
 <dialog id="recomeco"><h2>Recomeçar</h2><div class="escolhas"><button type="button" id="rePais"></button><button type="button" id="reTudo"></button></div><p class="dica">Conquistas e recordes não se perdem.</p>
