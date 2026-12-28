@@ -6,6 +6,7 @@ import { atributos, novoCarro, passo, entreCarros, pilotar, mod, retaLivre } fro
 import { EMOJIS, CARS, CORES, PINTURAS, ASAS, NEONS, PECAS, NIVEL_MAX, precoPeca, COMPOSTOS, PONTOS, PREMIO, VALOR, DINHEIRO_INICIAL, MAX_JOGADORES, NOMES_BOT, RIVAIS, DIFICULDADES, nivelDe, rivais, gastar, gastarIgual, patrimonio, limparNome, limparVisual } from './data.js'
 import { duracao } from './chegada.js'
 
+const OLEO_BOT = 2 // no máximo tantas manchas de óleo de rivais ao mesmo tempo, para sobrar pista
 const sorte = (a) => a[(Math.random() * a.length) | 0]
 const zeradas = () => ({ motor: 0, cambio: 0, pneu: 0, nitro: 0, casco: 0 })
 const num = (v, a, b, d) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d)
@@ -252,12 +253,13 @@ export class Sala {
     if (o.tipo === 'caixa' && !c.itens.get(j.id)) {
       const pos = this.classificacao().indexOf(j.id) / Math.max(1, c.ids.length - 1) // quem está atrás tira itens melhores
       const urna = pos < 0.25 ? ['oleo', 'oleo', 'escudo', 'ima', 'ima'] : pos < 0.65 ? ['oleo', 'pulso', 'escudo', 'turbo', 'ima'] : ['pulso', 'pulso', 'turbo', 'turbo', 'escudo']
-      m.item = sorte(urna); c.itens.set(j.id, m.item)
+      m.item = sorte(urna); if (m.item === 'oleo' && c.bots.has(j.id) && (Math.random() < 0.4 || this.oleoDeBot() >= OLEO_BOT)) m.item = sorte(['escudo', 'ima']); c.itens.set(j.id, m.item)
     }
     this.todos(m)
     const b = c.bots.get(j.id)
     if (b) this.efeito(b.c, o.tipo, m.item)
   }
+  oleoDeBot() { const c = this.c; return (c.derr || []).filter((m) => c.bots.has(m.de)).length + [...c.itens].filter(([id, it]) => it === 'oleo' && c.bots.has(id)).length } // manchas de rivais na pista, mais os galões que eles ainda guardam
   efeito(c, tipo, item) {
     if (tipo === 'nitro') c.nitros++
     if (tipo === 'chave') c.dano = Math.max(0, c.dano - 45)
