@@ -159,7 +159,7 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 #retrovisor { display: none; position: absolute; left: 50%; top: calc(62px + var(--st)); transform: translateX(-50%); width: min(360px, 34vw); aspect-ratio: 240 / 72; image-rendering: pixelated; border: 4px solid var(--tinta); outline: 2px solid var(--fraco); border-radius: 10px } #hud.retro #retrovisor { display: block }
 
 dialog { margin: auto; background: var(--cx); color: inherit; border: 3px solid var(--tinta); box-shadow: inset 0 0 0 2px var(--fio); padding: 20px; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto } dialog::backdrop { background: #12101fb8 } dialog > * + * { margin-top: 14px } dialog ul { padding-left: 20px; display: grid; gap: 4px; margin-top: 10px } dialog p + p, .teclas { margin-top: 10px } .teclas td { font: 500 16px Barlow; text-align: left !important } kbd { font: 21px/1 var(--px); background: var(--tinta); padding: 2px 9px; display: inline-block }
-dialog form .bt { width: 100% }
+dialog form .bt { width: 100% } #cVisual .chips { flex-wrap: nowrap } #cVisual .chip { flex: 1; min-width: 0; padding: 4px 2px; font-size: 20px }
 #avisos { position: fixed; left: 50%; top: calc(64px + var(--st)); transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; pointer-events: none; z-index: 5; width: max-content; max-width: 94vw } #avisos > div { background: var(--tinta); border: 2px solid var(--sol); padding: 6px 14px; font: 23px/1.1 var(--px) }
 
 @media (pointer: coarse) {
@@ -206,5 +206,6 @@ dialog form .bt { width: 100% }
 .escolhas { display: flex; gap: 10px } .escolhas button { flex: 1; min-width: 0; display: grid; align-content: start; gap: 6px; padding: 12px; text-align: left; background: var(--tinta); box-shadow: inset 0 0 0 2px var(--fio) } .escolhas button:hover { background: var(--cx2) } .escolhas b { font: 25px/1 var(--px) } .escolhas small { font-size: 15px; line-height: 1.25; color: var(--fraco) } .escolhas button[data-certeza='1'], .escolhas button[data-certeza='1']:hover { background: #8c1f2b; box-shadow: inset 0 0 0 2px #ff8a7a } .escolhas [data-certeza='1'] small { color: #fff }
 #bRecom { font-size: 21px; padding: 8px 6px } .escolhas [hidden], #bRecom[hidden], #bAjRecom[hidden] { display: none }
 @media (max-width: 460px) { .escolhas { flex-direction: column } }
-@media (orientation: landscape) and (max-height: 440px) { #ajustes[open] { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; align-items: center } #ajustes > * { margin: 0 } #ajustes > h2, #ajustes > form { grid-column: 1 / -1 } #bAjRecom { justify-self: end; font-size: 21px } }
+@media (orientation: landscape) and (max-height: 440px) { #ajustes[open] { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; align-items: center } #ajustes { padding: 12px 18px } #ajustes > * { margin: 0 } #ajustes[open] { gap: 8px 20px } #cVisual .chip { min-height: 38px } #ajustes > h2, #ajustes > form { grid-column: 1 / -1 } #bAjRecom { justify-self: end; font-size: 21px } }
 .liso { image-rendering: auto !important }
+@media (orientation: landscape) and (max-height: 340px) { #ajustes > h2 { display: none } }

@@ -278,18 +278,19 @@ export class Garagem {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, im.naPlaca); gl.generateMipmap(gl.TEXTURE_2D)
   }
   // o seu carro, com volante sem degraus, molas, rodas e reflexo; bal = [inclina para o lado, empina, sobe, giro da roda]
-  meu(v, passo, freio, dano, D, solto, bal, anda) { if (!this.ok || !MODELOS[v.car]) return null; const im = this.quadroDe('eu', 1); this.desenha(im, v, passo, freio, dano, false, D, solto, bal, anda, 1); return im }
+  meu(v, passo, freio, dano, D, solto, bal, anda) { if (!this.ok || !MODELOS[v.car]) return null; const im = this.quadroDe('eu', this.leve ? 1.7 : 1); this.desenha(im, v, passo, freio, dano, false, D, solto, bal, anda, this.leve ? 0.6 : 1); return im }
   // rival: devolve a imagem que tem e, se a pose mudou, entra na fila; w = largura na tela, que dá a preferência
   rival(o, passo, frente, D, solto, w, t) {
     const v = o.look; if (!this.ok || !MODELOS[v.car]) return null
-    const chave = base(v) + frente + (o.nome || ''), im = this.quadroDe(chave, frente ? 2 : 1), freio = frente ? 0 : o.freio, pose = [passo, freio ? 1 : 0, o.dano, D, solto].join(), anda = !frente && w > 45 && o.vel > 1500
-    const faz = () => { im.pose = pose; this.desenha(im, v, passo, freio, o.dano || 0, frente, D, solto, [passo * 0.011, 0, 0, (t * 23) % 60], 0, 0.625) }
+    const chave = base(v) + frente + (o.nome || ''), im = this.quadroDe(chave, frente || this.leve ? 2 : 1), freio = frente ? 0 : o.freio, pose = [passo, freio ? 1 : 0, o.dano, D, solto].join(), anda = !frente && !this.leve && w > 45 && o.vel > 1500
+    const faz = () => { im.pose = pose; this.desenha(im, v, passo, freio, o.dano || 0, frente, D, solto, [passo * 0.011, 0, 0, (t * 23) % 60], 0, this.leve ? 0.4 : 0.625) }
     if (!im.pose) faz(); else if (im.pose !== pose || anda) { im.falta = (im.falta || 0) + (im.pose !== pose ? 4 : 1) * (w + 20); this.fila.set(im, faz) } return im
   }
   quadro() { // no começo de cada quadro: refaz os rivais que mais precisam
     if (!this.fila.size) return
-    for (const [im, faz] of [...this.fila].sort((a, b) => b[0].falta - a[0].falta).slice(0, POR_QUADRO)) { faz(); im.falta = 0 } this.fila.clear()
+    for (const [im, faz] of [...this.fila].sort((a, b) => b[0].falta - a[0].falta).slice(0, this.leve ? 1 : POR_QUADRO)) { faz(); im.falta = 0 } this.fila.clear()
   }
+  esvazia() { if (!this.ok) return; this.limpa(); for (const f of this.G.folhas.values()) f.forEach((t) => this.gl.deleteTexture(t)); this.G.folhas.clear() } // ao trocar de gráfico
   limpa() { for (const im of this.c.values()) { this.gl.deleteTexture(im.naPlaca); this.gl.deleteFramebuffer(im.f) } this.c.clear(); this.fila.clear() }
 }
 // onde um ponto do carro (x para o lado, y altura, z a partir da traseira) cai na figura, contando do canto de cima

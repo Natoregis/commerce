@@ -39,7 +39,11 @@ let estado = null, meuId = null, sala = null, con = null, corrida = null, codigo
 let etapa = -1 // etapa da carreira solo em andamento; -1 = outro modo
 const gp = () => CARREIRA[etapa >= 0 ? etapa : estado?.dupla?.n ?? -1] // país em disputa, sozinho ou em dupla
 const tela = new Tela($('pista'))
-$('cVisual').hidden = !tela.luz.ok; $('visual').checked = tela.luz.liga; $('visual').onchange = () => { tela.luz.mostra($('visual').checked); guarda.por('visual', tela.luz.liga ? 'novo' : 'classico') }
+// gráficos: Auto escolhe pelo aparelho; Leve é para celular mais simples
+const GRAF = { auto: () => 'O jogo escolhe pelo seu celular. Agora: ' + (tela.luz.leve ? 'leve.' : 'alto.'), alto: () => 'Mais bonito. Para celulares bons.', leve: () => 'Mesmo visual, com menos efeitos. Para celulares mais simples.', classico: () => 'Visual antigo em pixel. O mais leve de todos.' }
+function mostraGraf() { $('cVisual').hidden = $('gDica').hidden = !tela.luz.ok; for (const b of $('cVisual').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.g === tela.luz.modo)); $('gDica').textContent = GRAF[tela.luz.modo]() }
+$('cVisual').onclick = (e) => { const g = e.target.dataset.g; if (!g) return; if (g !== 'classico') try { localStorage.removeItem('copa-nitro-leve') } catch { } som.fx('clique'); tela.luz.mostra(g); guarda.por('visual', g); mostraGraf() }
+tela.luz.avisa = () => { mostraGraf(); aviso('Gráficos no modo leve, para o jogo rodar melhor') }; mostraGraf()
 const eu = () => estado?.js.find((j) => j.id === meuId)
 const souDono = () => !!sala
 
